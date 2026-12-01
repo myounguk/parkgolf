@@ -1,6 +1,7 @@
 [
   {
     "id": "pg_seoul_yeouido",
+    "region": "서울",
     "name": "[서울] 여의도 파크골프장",
     "holeCount": 18,
     "pars": [
@@ -10,6 +11,7 @@
   },
   {
     "id": "pg_seoul_noeul",
+    "region": "서울",
     "name": "[서울] 월드컵공원(노을) 파크골프장",
     "holeCount": 18,
     "pars": [
@@ -19,6 +21,7 @@
   },
   {
     "id": "pg_seoul_jamsil",
+    "region": "서울",
     "name": "[서울] 잠실 파크골프장",
     "holeCount": 9,
     "pars": [
@@ -26,7 +29,27 @@
     ]
   },
   {
+    "id": "pg_seoul_yanghwa",
+    "region": "서울",
+    "name": "[서울] 양화 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_seoul_gangdong",
+    "region": "서울",
+    "name": "[서울] 강동 파크골프장",
+    "holeCount": 9,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
     "id": "pg_gg_yangpyeong",
+    "region": "경기/인천",
     "name": "[경기] 양평 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -38,6 +61,7 @@
   },
   {
     "id": "pg_gg_gapyeong",
+    "region": "경기/인천",
     "name": "[경기] 가평 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -49,6 +73,7 @@
   },
   {
     "id": "pg_gg_suwon",
+    "region": "경기/인천",
     "name": "[경기] 수원 파크골프장",
     "holeCount": 18,
     "pars": [
@@ -57,7 +82,300 @@
     ]
   },
   {
+    "id": "pg_gg_hwaseong",
+    "region": "경기/인천",
+    "name": "[경기] 화성 동탄 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gg_yeoncheon",
+    "region": "경기/인천",
+    "name": "[경기] 연천 한탄강 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gg_namyangju",
+    "region": "경기/인천",
+    "name": "[경기] 남양주 삼패 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gg_paju",
+    "region": "경기/인천",
+    "name": "[경기] 파주 임진강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gg_pyeongtaek",
+    "region": "경기/인천",
+    "name": "[경기] 평택 팽성 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_incheon_cheongna",
+    "region": "경기/인천",
+    "name": "[인천] 청라 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_incheon_songdo",
+    "region": "경기/인천",
+    "name": "[인천] 송도 달빛축제공원 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_hwacheon",
+    "region": "강원",
+    "name": "[강원] 화천 산천어 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_chuncheon",
+    "region": "강원",
+    "name": "[강원] 춘천 소양강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_wonju",
+    "region": "강원",
+    "name": "[강원] 원주 원주천 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_gangneung",
+    "region": "강원",
+    "name": "[강원] 강릉 남대천 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_hongcheon",
+    "region": "강원",
+    "name": "[강원] 홍천 무궁화 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gangwon_cheorwon",
+    "region": "강원",
+    "name": "[강원] 철원 한탄강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_daejeon_gapcheon",
+    "region": "충청",
+    "name": "[대전] 갑천 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_sejong_geumgang",
+    "region": "충청",
+    "name": "[세종] 금강 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_cheongju",
+    "region": "충청",
+    "name": "[충북] 청주 미호강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_chungju",
+    "region": "충청",
+    "name": "[충북] 충주 호암 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_asan",
+    "region": "충청",
+    "name": "[충남] 아산 곡교천 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_cheonan",
+    "region": "충청",
+    "name": "[충남] 천안 도솔 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_chung_buyeo",
+    "region": "충청",
+    "name": "[충남] 부여 백제 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_gwangju_deokheung",
+    "region": "호남",
+    "name": "[광주] 덕흥 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_gwangju_seochang",
+    "region": "호남",
+    "name": "[광주] 서창 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_jeonju",
+    "region": "호남",
+    "name": "[전북] 전주 만경강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_iksan",
+    "region": "호남",
+    "name": "[전북] 익산 목천 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_gunsan",
+    "region": "호남",
+    "name": "[전북] 군산 은파 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_suncheon",
+    "region": "호남",
+    "name": "[전남] 순천 동천 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_mokpo",
+    "region": "호남",
+    "name": "[전남] 목포 영산강 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_honam_naju",
+    "region": "호남",
+    "name": "[전남] 나주 영산포 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
     "id": "pg_daegu_gangbyeon",
+    "region": "영남",
     "name": "[대구] 강변 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -69,6 +387,7 @@
   },
   {
     "id": "pg_daegu_geomdan",
+    "region": "영남",
     "name": "[대구] 검단 파크골프장",
     "holeCount": 27,
     "pars": [
@@ -79,6 +398,7 @@
   },
   {
     "id": "pg_daegu_suseong",
+    "region": "영남",
     "name": "[대구] 수성 파크골프장",
     "holeCount": 18,
     "pars": [
@@ -88,6 +408,7 @@
   },
   {
     "id": "pg_daegu_bullo",
+    "region": "영남",
     "name": "[대구] 불로 파크골프장",
     "holeCount": 18,
     "pars": [
@@ -97,6 +418,7 @@
   },
   {
     "id": "pg_gb_gumi",
+    "region": "영남",
     "name": "[경북] 구미 동락 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -108,6 +430,7 @@
   },
   {
     "id": "pg_gb_gyeongju",
+    "region": "영남",
     "name": "[경북] 경주 시민 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -119,6 +442,7 @@
   },
   {
     "id": "pg_gb_andong",
+    "region": "영남",
     "name": "[경북] 안동 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -129,7 +453,20 @@
     ]
   },
   {
+    "id": "pg_gb_pohang",
+    "region": "영남",
+    "name": "[경북] 포항 형산강 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
     "id": "pg_busan_samnak",
+    "region": "영남",
     "name": "[부산] 삼락생태공원 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -141,6 +478,7 @@
   },
   {
     "id": "pg_busan_daejeo",
+    "region": "영남",
     "name": "[부산] 대저생태공원 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -152,6 +490,7 @@
   },
   {
     "id": "pg_busan_hwamyeong",
+    "region": "영남",
     "name": "[부산] 화명생태공원 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -162,7 +501,20 @@
     ]
   },
   {
+    "id": "pg_ulsan_taehwa",
+    "region": "영남",
+    "name": "[울산] 태화강 파크골프장",
+    "holeCount": 36,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
     "id": "pg_gn_changwon",
+    "region": "영남",
     "name": "[경남] 창원 대산 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -174,6 +526,7 @@
   },
   {
     "id": "pg_gn_gimhae_sulmoe",
+    "region": "영남",
     "name": "[경남] 김해 술뫼 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -185,6 +538,7 @@
   },
   {
     "id": "pg_gn_gimhae_joman",
+    "region": "영남",
     "name": "[경남] 김해 조만강 파크골프장",
     "holeCount": 36,
     "pars": [
@@ -196,11 +550,42 @@
   },
   {
     "id": "pg_gn_yangsan",
+    "region": "영남",
     "name": "[경남] 양산 황산 파크골프장",
     "holeCount": 36,
     "pars": [
       4, 3, 4, 3, 5, 4, 3, 4, 3,
       4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_gn_miryang",
+    "region": "영남",
+    "name": "[경남] 밀양 가곡 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_jeju_hoecheon",
+    "region": "제주",
+    "name": "[제주] 제주시 회천 파크골프장",
+    "holeCount": 18,
+    "pars": [
+      4, 3, 4, 3, 5, 4, 3, 4, 3,
+      4, 3, 4, 3, 5, 4, 3, 4, 3
+    ]
+  },
+  {
+    "id": "pg_jeju_seogwipo",
+    "region": "제주",
+    "name": "[제주] 서귀포 강창학 파크골프장",
+    "holeCount": 18,
+    "pars": [
       4, 3, 4, 3, 5, 4, 3, 4, 3,
       4, 3, 4, 3, 5, 4, 3, 4, 3
     ]
