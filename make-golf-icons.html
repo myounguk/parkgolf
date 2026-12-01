@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>파크골프 아이콘 만들기</title>
+  <style>
+    body { max-width: 380px; margin: 28px auto; padding: 16px;
+           font: 17px system-ui, sans-serif; text-align: center; }
+    canvas { display: block; width: 160px; height: 160px;
+             margin: 20px auto; border-radius: 28px; }
+    button { display: block; width: 100%; margin: 9px 0; padding: 13px;
+             border: 0; border-radius: 10px; font: inherit;
+             background: #246738; color: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>파크골프 아이콘</h1>
+  <canvas id="preview" width="192" height="192"
+          aria-label="초록 잔디 위 노란 깃발과 흰 골프공"></canvas>
+  <button type="button" data-size="180">아이폰용 180px 저장</button>
+  <button type="button" data-size="192">안드로이드용 192px 저장</button>
+  <button type="button" data-size="512">안드로이드용 512px 저장</button>
+
+  <script>
+    function draw(canvas) {
+      const ctx = canvas.getContext('2d');
+      const scale = canvas.width / 512;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+      function ellipse(x, y, rx, ry, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const bg = ctx.createLinearGradient(0, 0, 512, 512);
+      bg.addColorStop(0, '#318153');
+      bg.addColorStop(1, '#103e29');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ellipse(256, 256, 171, 171, '#438d5a');
+      ellipse(256, 347, 132, 37, '#75b76d');
+      ellipse(202, 350, 43, 13, '#1c5034');
+
+      ctx.fillStyle = '#ffd365';
+      ctx.beginPath();
+      ctx.moveTo(202, 145);
+      ctx.quadraticCurveTo(251, 124, 286, 153);
+      ctx.quadraticCurveTo(311, 174, 353, 163);
+      ctx.lineTo(342, 222);
+      ctx.quadraticCurveTo(304, 232, 276, 211);
+      ctx.quadraticCurveTo(247, 189, 202, 208);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 15;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(202, 145);
+      ctx.lineTo(202, 349);
+      ctx.stroke();
+
+      ellipse(321, 351, 48, 13, '#3c7949');
+      ellipse(316, 304, 51, 51, '#fafff9');
+      [[316,289], [337,299], [301,310], [322,321], [342,319], [310,337]]
+        .forEach(([x, y]) => ellipse(x, y, 6, 6, '#afc9b8'));
+    }
+
+    draw(document.getElementById('preview'));
+    document.querySelectorAll('button[data-size]').forEach(button => {
+      button.addEventListener('click', () => {
+        const size = Number(button.dataset.size);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        draw(canvas);
+        const link = document.createElement('a');
+        link.download = 'golf-icon-' + size + '.png';
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+    });
+  </script>
+</body>
+</html>

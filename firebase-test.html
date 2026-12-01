@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Firebase 연결 테스트</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px;background:#f2f5f2;color:#222;font-size:16px;line-height:1.6;
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:600px;margin:0 auto}
+h1{font-size:20px;margin:0 0 14px;text-align:center}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{font-size:17px;margin:0 0 8px}
+.muted{color:#666;font-size:14px;margin:0 0 10px}
+button{width:100%;border:0;border-radius:11px;padding:14px;font-size:16px;font-weight:800;margin:6px 0;cursor:pointer}
+button:active{transform:scale(.98)}
+.b1{background:#2e7d32;color:#fff}
+.b2{background:#1976d2;color:#fff}
+.b3{background:#ef6c00;color:#fff}
+.b4{background:#eceff1;color:#333}
+input,textarea{width:100%;border:2px solid #ddd;border-radius:10px;padding:12px;font-size:15px;font-family:inherit}
+textarea{font-family:monospace;font-size:13px}
+.log{background:#111;color:#9fe89f;border-radius:10px;padding:12px;font-family:monospace;
+font-size:12px;white-space:pre-wrap;word-break:break-all;min-height:90px;max-height:280px;overflow:auto}
+.big{font-size:40px;font-weight:900;color:#1976d2;text-align:center;padding:10px}
+.info{background:#f5f5f5;border-radius:8px;padding:10px;font-size:13px;font-family:monospace;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔥 Firebase 연결 테스트</h1>
+
+<div class="card">
+<h2>0. 설정 붙여넣기</h2>
+<p class="muted">콘솔에서 복사한 firebaseConfig 블록을 통째로 붙여넣으세요.</p>
+<textarea id="cfg" rows="10" placeholder="const firebaseConfig = { ... };"></textarea>
+<button class="b1" id="btnSave">설정 저장</button>
+<div class="info" id="cfgInfo">저장된 설정 없음</div>
+</div>
+
+<div class="card">
+<h2>1. SDK 로드 + 연결</h2>
+<button class="b2" id="btnConnect">연결 테스트</button>
+</div>
+
+<div class="card">
+<h2>2. 쓰기 / 읽기</h2>
+<p class="muted">보안 규칙이 제대로 게시됐는지 확인합니다.</p>
+<button class="b2" id="btnWrite">쓰고 다시 읽기</button>
+</div>
+
+<div class="card">
+<h2>3. 실시간 동기화</h2>
+<p class="muted">이 페이지를 <b>두 휴대폰</b>에서 열고 양쪽 모두 구독 시작 후, 한쪽에서 전송하면 다른 쪽에 즉시 반영되는지 확인하세요.</p>
+<button class="b3" id="btnLive">실시간 구독 시작</button>
+<div class="big" id="liveCount">-</div>
+<input id="msg" type="text" placeholder="메시지 입력">
+<button class="b2" id="btnSend">메시지 전송</button>
+<button class="b3" id="btnCount">카운트 +1</button>
+<div class="info" id="liveMsg">수신 대기 중</div>
+</div>
+
+<div class="card">
+<h2>로그</h2>
+<div class="log" id="log">대기 중</div>
+<button class="b4" id="btnClear">로그 지우기</button>
+</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var NL = String.fromCharCode(10);
+  var Q = String.fromCharCode(34) + String.fromCharCode(39);
+  var CFG_KEY = 'parkgolf_firebase_cfg';
+  var SDK_VERSIONS = ['13.4.0', '12.18.0', '11.10.0'];
+
+  var db = null;
+  var liveOn = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  function log(msg) {
+    var el = $('log');
+    var t = new Date().toLocaleTimeString('ko-KR');
+    var line = '[' + t + '] ' + msg;
+    el.textContent = (el.textContent === '대기 중') ? line : el.textContent + NL + line;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function grab(key, text) {
+    var re = new RegExp(key + '[' + Q + ']?\\s*:\\s*[' + Q + ']([^' + Q + ']+)[' + Q + ']');
+    var m = text.match(re);
+    return m ? m[1] : '';
+  }
+
+  function readCfg() {
+    var raw = localStorage.getItem(CFG_KEY) || '';
+    if (!raw) return null;
+    return {
+      apiKey: grab('apiKey', raw),
+      authDomain: grab('authDomain', raw),
+      databaseURL: grab('databaseURL', raw),
+      projectId: grab('projectId', raw),
+      storageBucket: grab('storageBucket', raw),
+      messagingSenderId: grab('messagingSenderId', raw),
+      appId: grab('appId', raw)
+    };
+  }
+
+  function showCfg() {
+    var cfg = readCfg();
+    if (!cfg) { $('cfgInfo').textContent = '저장된 설정 없음'; return; }
+    var keys = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
+    var out = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = cfg[k];
+      if (!v) out.push(k + ': ❌ 없음');
+      else if (k === 'apiKey') out.push(k + ': ' + v.slice(0, 10) + '…');
+      else out.push(k + ': ' + v);
+    }
+    $('cfgInfo').innerHTML = out.join('<br>');
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('로드 실패: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function sdkReady() {
+    return (typeof firebase !== 'undefined') &&
+           firebase.apps &&
+           (typeof firebase.database === 'function');
+  }
+
+  function loadSdk() {
+    if (sdkReady()) return Promise.resolve('이미 로드됨');
+
+    var chain = Promise.reject(new Error('시작'));
+
+    SDK_VERSIONS.forEach(function (v) {
+      chain = chain.catch(function () {
+        log('SDK ' + v + ' 시도…');
+        var base = 'https://www.gstatic.com/firebasejs/' + v + '/';
+        return loadScript(base + 'firebase-app-compat.js')
+          .then(function () { return loadScript(base + 'firebase-database-compat.js'); })
+          .then(function () {
+            if (!sdkReady()) throw new Error('firebase.database를 찾을 수 없음');
+            log('✅ SDK ' + v + ' 로드 성공');
+            return v;
+          });
+      });
+    });
+
+    return chain;
+  }
+
+  function ensureDb() {
+    if (db) return Promise.resolve(db);
+    var cfg = readCfg();
+    if (!cfg) return Promise.reject(new Error('설정을 먼저 저장하세요'));
+    if (!cfg.apiKey) return Promise.reject(new Error('apiKey가 없습니다'));
+    if (!cfg.databaseURL) {
+      return Promise.reject(new Error('databaseURL이 없습니다. Realtime Database를 만들었는지 확인하세요'));
+    }
+    return loadSdk().then(function () {
+      if (!firebase.apps.length) firebase.initializeApp(cfg);
+      db = firebase.database();
+      return db;
+    });
+  }
+
+  $('btnSave').onclick = function () {
+    var txt = $('cfg').value;
+    if (!txt || !txt.trim()) { log('❌ 붙여넣은 내용이 없습니다'); return; }
+    try { localStorage.setItem(CFG_KEY, txt); }
+    catch (e) { log('❌ 저장 실패: ' + e.message); return; }
+    showCfg();
+    var cfg = readCfg();
+    if (!cfg.databaseURL) log('⚠️ databaseURL이 비어 있습니다. 콘솔에서 Realtime Database 생성 후 Config를 다시 복사하세요');
+    else log('✅ 설정 저장 완료');
+  };
+
+  $('btnConnect').onclick = function () {
+    log('연결 시작…');
+    ensureDb().then(function (d) {
+      log('✅ 초기화 성공');
+      d.ref('.info/connected').on('value', function (s) {
+        log(s.val() === true ? '🟢 서버 연결됨' : '🔴 서버 연결 끊김');
+      });
+      return d.ref('.info/connected').once('value');
+    }).then(function () {
+      log('✅ 1단계 통과');
+    }).catch(function (e) {
+      log('❌ 연결 실패: ' + (e.message || e));
+    });
+  };
+
+  $('btnWrite').onclick = function () {
+    ensureDb().then(function (d) {
+      var ref = d.ref('test/ping');
+      var val = { t: Date.now(), from: 'dev-' + Math.random().toString(36).slice(2, 6) };
+      return ref.set(val).then(function () {
+        log('✅ 쓰기 성공');
+        return ref.once('value');
+      });
+    }).then(function (snap) {
+      log('✅ 읽기 성공: ' + JSON.stringify(snap.val()));
+      log('✅ 2단계 통과 — 보안 규칙 정상');
+    }).catch(function (e) {
+      var m = String(e.message || e);
+      log('❌ 실패: ' + m);
+      if (m.indexOf('denied') >= 0 || m.indexOf('permission') >= 0) {
+        log('→ 보안 규칙이 게시되지 않았거나 test 경로가 빠져 있습니다');
+      }
+    });
+  };
+
+  $('btnLive').onclick = function () {
+    if (liveOn) { log('이미 구독 중입니다'); return; }
+    ensureDb().then(function (d) {
+      d.ref('test/live').on('value', function (snap) {
+        var v = snap.val() || {};
+        $('liveCount').textContent = (v.count == null ? 0 : v.count);
+        if (v.msg) {
+          var ts = v.time ? new Date(v.time).toLocaleTimeString('ko-KR') : '';
+          $('liveMsg').textContent = v.msg + '  (' + ts + ')';
+        }
+        log('📡 실시간 데이터 수신');
+      }, function (err) {
+        log('❌ 구독 실패: ' + (err.message || err));
+      });
+      liveOn = true;
+      log('✅ 3단계 구독 시작 — 다른 폰에서도 같은 버튼을 누르세요');
+    }).catch(function (e) {
+      log('❌ ' + (e.message || e));
+    });
+  };
+
+  $('btnSend').onclick = function () {
+    var m = $('msg').value.trim();
+    if (!m) { log('❌ 메시지를 입력하세요'); return; }
+    ensureDb().then(function (d) {
+      return d.ref('test/live').update({ msg: m, time: Date.now() });
+    }).then(function () {
+      log('✅ 메시지 전송 완료');
+      $('msg').value = '';
+    }).catch(function (e) { log('❌ 전송 실패: ' + (e.message || e)); });
+  };
+
+  $('btnCount').onclick = function () {
+    ensureDb().then(function (d) {
+      return d.ref('test/live/count').transaction(function (cur) { return (cur || 0) + 1; });
+    }).then(function () {
+      log('✅ 카운트 증가');
+    }).catch(function (e) { log('❌ 실패: ' + (e.message || e)); });
+  };
+
+  $('btnClear').onclick = function () { $('log').textContent = '대기 중'; };
+
+  var saved = localStorage.getItem(CFG_KEY) || '';
+  if (saved) $('cfg').value = saved;
+  showCfg();
+})();
+</script>
+</body>
+</html>
