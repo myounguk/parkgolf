@@ -38,7 +38,7 @@
     .row,.three{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .three{grid-template-columns:repeat(3,minmax(0,1fr))}
     label.field{display:block;font-weight:750;margin:12px 0}
-    input:not([type=checkbox]),select{display:block;width:100%;min-width:0;min-height:45px;padding:8px;border:1px solid var(--line);border-radius:9px;background:white;color:inherit}
+    input:not([type=checkbox]),select{display:block;width:100%;min-width:0;min-height:45px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:white;color:inherit}
     .check{display:flex;gap:10px;align-items:center;padding:9px 0}
     .check input{width:22px;height:22px}
     .person{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 76px;gap:6px;align-items:center;margin:8px 0}
@@ -68,11 +68,21 @@
     .eagle-text{color:#d81b60}
     .hio-text{color:#e65100}
     
-    /* 스코어카드 표 내부 뱃지 */
     .badge{display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:2px 6px;border-radius:8px;font-weight:850;font-size:14px}
     .badge.birdie{background:#e3f2fd;color:#1565c0;border:1px solid #bbdefb}
     .badge.eagle{background:#fce4ec;color:#c2185b;border:1px solid #f8bbd0}
     .badge.hio{background:#fff9c4;color:#b78103;border:1px solid #fbc02d;box-shadow:0 0 5px #ffd54f99}
+
+    /* 구장 검색 및 지역 필터 스타일 */
+    .region-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+    .region-tag{flex:1 0 auto;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:750;color:var(--muted)}
+    .region-tag.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .course-search-list{max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fafdfa}
+    .course-item{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;width:100%;border-top:0;border-left:0;border-right:0}
+    .course-item:last-child{border-bottom:0}
+    .course-item:hover,.course-item:active{background:var(--pale)}
+    .course-item.selected{background:#e2f0e4;font-weight:850;border-left:4px solid var(--green)}
+    .course-info-tag{font-size:12px;padding:2px 6px;border-radius:6px;background:#eef3ef;color:var(--dark);margin-left:6px;font-weight:700}
 
     .table-wrap{overflow-x:auto}
     table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap}
@@ -112,6 +122,7 @@
     const PUBLIC_KEY = 'parkgolf_public_courses_v1';
     const DONATION_URL = 'https://buymeacoffee.com/holiclab';
     const HOLE_COUNTS = [9, 18, 27, 36];
+    const REGIONS = ['전체', '내 구장', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
     const NL = String.fromCharCode(10);
     const $ = id => document.getElementById(id);
     const app = $('app');
@@ -129,6 +140,11 @@
     let busy = false;
     let installPrompt = null;
     let installedNow = false;
+
+    // 검색 및 지역 선택 상태
+    let selectedRegion = '전체';
+    let searchKeyword = '';
+
     const esc = value => String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -396,12 +412,13 @@
         if (!c || typeof c !== 'object') return;
         const id = text(c.id, '', 120);
         const name = text(c.name, '', 80);
+        const region = text(c.region, '기타', 20);
         const holeCount = Number(c.holeCount);
         if (!id || !name || !HOLE_COUNTS.includes(holeCount) || seen.has(id)) return;
         seen.add(id);
         const p = c.pars;
         const oldMap = p && typeof p === 'object' && !Array.isArray(p) && !(0 in p);
-        courses.push({id, name, holeCount, pars:parsOf(p, holeCount, !!oldMap)});
+        courses.push({id, name, region, holeCount, pars:parsOf(p, holeCount, !!oldMap)});
       });
       return courses;
     }
@@ -417,26 +434,27 @@
         a.holeCount === b.holeCount && a.pars.join(',') === b.pars.join(',');
       return [
         ...own.filter(c => !publicList.some(x => sameCourse(c,x)))
-          .map(c => ({...c, key:'local:' + c.id, label:'내 구장'})),
-        ...publicList.map(c => ({...c, key:'public:' + c.id, label:'공용'}))
+          .map(c => ({...c, key:'local:' + c.id, region:'내 구장', label:'내 구장'})),
+        ...publicList.map(c => ({...c, key:'public:' + c.id, label:c.region || '공용'}))
       ];
     }
     async function updateCourses() {
       if (!/^https?:$/.test(location.protocol)) {
-        throw new Error('공용 구장 업데이트는 Netlify에 올린 주소에서 실행해 주세요.');
+        throw new Error('공용 구장 업데이트는 배포된 주소에서 실행해 주세요.');
       }
       const data = await timed(
         fetch('./courses.json?t=' + Date.now(), {cache:'no-store'}).then(response => {
-          if (!response.ok) throw new Error('배포 폴더에 courses.json이 있는지 확인해 주세요.');
+          if (!response.ok) throw new Error('courses.json 파일을 불러오지 못했습니다.');
           return response.json();
         }),
         '구장 목록을 불러오는 데 시간이 너무 오래 걸립니다.'
       );
       if (!Array.isArray(data)) throw new Error('courses.json은 배열 형식이어야 합니다.');
       const list = decodeCourses(data);
-      if (list.length !== data.length) throw new Error('구장 ID 중복, 이름 누락 또는 홀 수 오류가 있습니다. 기존 목록은 유지됩니다.');
+      if (list.length !== data.length) throw new Error('구장 데이터에 오류가 있습니다. 기존 목록은 유지됩니다.');
       localStorage.setItem(PUBLIC_KEY, JSON.stringify(list));
-      alert('공용 구장 ' + list.length + '곳을 받았습니다. 저장한 내 구장과 진행 중인 경기는 그대로입니다.');
+      alert('공용 구장 ' + list.length + '곳을 업데이트했습니다!');
+      render();
     }
     function saveCourse() {
       const name = text(parEdit.courseName, '', 80);
@@ -450,12 +468,12 @@
       if (index >= 0 && !confirm(name + '의 내 구장 설정을 바꿀까요?')) return;
       const item = {
         id:index >= 0 ? list[index].id : 'course_' + uid(),
-        name, holeCount:parEdit.holeCount, pars:parEdit.pars.slice()
+        name, region:'내 구장', holeCount:parEdit.holeCount, pars:parEdit.pars.slice()
       };
       if (index >= 0) list[index] = item;
       else list.push(item);
       localStorage.setItem(COURSE_KEY, JSON.stringify(list));
-      alert('이 기기의 구장 목록에 저장했습니다.' + NL + '현재 경기에도 적용하려면 [설정 완료]를 누르세요.');
+      alert('이 기기의 [내 구장]에 저장했습니다.' + NL + '현재 경기에도 적용하려면 [설정 완료]를 누르세요.');
     }
     function defaultDraft() {
       return {
@@ -561,7 +579,6 @@
       }
     }
     
-    // 타수 결과에 하트/별/이모지 추가
     function parDiff(score, par) {
       if (!score || !par) return '';
       const d = score - par;
@@ -574,7 +591,6 @@
       return sign(d);
     }
 
-    // 스코어카드 표에 표시할 예쁜 뱃지 함수
     function scoreBadge(score, par) {
       if (!score) return '–';
       if (!par) return String(score);
@@ -660,25 +676,53 @@
         teams(draft.players).map(t => `<div>${t}조: ${draft.players.filter(p => p.team===t)
           .map(p => esc(p.name || '이름 없음') + (p.isRecorder?' 📝':'')).join(', ')}</div>`).join('');
     }
-    function setupView() {
+    
+    // 구장 필터링 함수
+    function getFilteredCourses() {
       const choices = courseChoices();
+      const kw = searchKeyword.trim().toLowerCase();
+      return choices.filter(c => {
+        const matchRegion = (selectedRegion === '전체') || 
+          (selectedRegion === '내 구장' && c.label === '내 구장') ||
+          (c.region === selectedRegion);
+        const matchKw = !kw || c.name.toLowerCase().includes(kw);
+        return matchRegion && matchKw;
+      });
+    }
+
+    function setupView() {
+      const filtered = getFilteredCourses();
       const teamCount = Math.max(6, ...teams(draft.players));
       return `<main><section class="card">
         <h2>새 경기 설정</h2>
         <label class="field">경기 이름<input id="game-name" maxlength="60" value="${esc(draft.gameName)}"></label>
-        <label class="field">저장된 구장 선택
-          <select id="course-choice">
-            <option value="">구장을 선택하세요</option>
-            ${choices.map(c => `<option value="${esc(c.key)}" ${draft.courseKey===c.key?'selected':''}>[${c.label}] ${esc(c.name)} (${c.holeCount}홀${c.pars.every(Boolean)?'':' · 파 미확인 포함'})</option>`).join('')}
-          </select>
-        </label>
-        ${button('load-course','선택한 구장 불러오기','blue')}
-        <label class="field">구장 이름<input id="course-name" maxlength="80" value="${esc(draft.courseName)}" placeholder="선택 또는 직접 입력"></label>
+        
+        <label class="field" style="margin-bottom:4px">구장 검색 및 선택</label>
+        <div class="region-tags">
+          ${REGIONS.map(r => `<button type="button" class="region-tag ${selectedRegion===r?'active':''}" data-a="filter-region" data-r="${esc(r)}">${esc(r)}</button>`).join('')}
+        </div>
+        <input id="course-search" type="search" placeholder="🔍 구장 이름 검색 (예: 양평, 월드컵, 삼락)" value="${esc(searchKeyword)}">
+        
+        <div class="course-search-list">
+          ${filtered.length === 0 ? '<div class="muted center" style="padding:16px">해당 조건의 구장이 없습니다.</div>' :
+            filtered.map(c => `
+              <button type="button" class="course-item ${draft.courseKey===c.key?'selected':''}" data-a="select-course" data-key="${esc(c.key)}">
+                <div>
+                  <strong>${esc(c.name)}</strong>
+                  <span class="course-info-tag">${esc(c.label)}</span>
+                </div>
+                <div class="muted" style="font-size:13px">${c.holeCount}홀 ${c.pars.every(Boolean)?'': '(파 일부미설정)'}</div>
+              </button>
+            `).join('')}
+        </div>
+
+        <label class="field" style="margin-top:14px">구장 이름 (직접 입력 가능)<input id="course-name" maxlength="80" value="${esc(draft.courseName)}" placeholder="구장을 선택하거나 직접 입력"></label>
         <label class="field">홀 수
           <select id="hole-count">${HOLE_COUNTS.map((n,i) =>
             `<option value="${n}" ${n===draft.holeCount?'selected':''}>${n}홀 (${'ABCD'.slice(0,i+1).split('').join('·')}코스)</option>`).join('')}</select>
         </label>
         <label class="check"><input type="checkbox" id="use-par" ${draft.usePar?'checked':''}> 구장 기준 타수(파) 사용</label>
+        
         <h3>참가자와 기록자</h3>
         ${draft.players.map((p,i) => `<div class="person">
           <span>${i+1}</span>
@@ -698,6 +742,7 @@
         ${button('go-home','취소')}
       </section></main>`;
     }
+
     function parView() {
       return `<main><section class="card">
         <h2>구장 홀별 파 설정</h2>
@@ -955,6 +1000,15 @@
       if (view === 'setup' && draft) {
         if (t.id === 'game-name') draft.gameName = t.value;
         if (t.id === 'course-name') draft.courseName = t.value;
+        if (t.id === 'course-search') {
+          searchKeyword = t.value;
+          render();
+          const searchInput = $('course-search');
+          if (searchInput) {
+            searchInput.focus();
+            searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+          }
+        }
         if (t.dataset.field === 'name' && draft.players[t.dataset.i]) {
           draft.players[t.dataset.i].name = t.value;
           $('team-summary').innerHTML = teamSummary();
@@ -1001,7 +1055,30 @@
       try {
         switch (btn.dataset.a) {
           case 'new':
-            draft = defaultDraft(); show('setup'); break;
+            draft = defaultDraft(); 
+            selectedRegion = '전체';
+            searchKeyword = '';
+            show('setup'); 
+            break;
+          case 'filter-region':
+            selectedRegion = btn.dataset.r;
+            render();
+            break;
+          case 'select-course': {
+            const key = btn.dataset.key;
+            const c = courseChoices().find(x => x.key === key);
+            if (c) {
+              Object.assign(draft, {
+                courseKey: c.key,
+                courseName: c.name,
+                holeCount: c.holeCount,
+                pars: c.pars.slice(),
+                usePar: c.pars.some(Boolean)
+              });
+              render();
+            }
+            break;
+          }
           case 'continue': {
             const saved = loadLocal();
             if (!saved) throw new Error('저장된 경기가 없습니다.');
@@ -1024,13 +1101,6 @@
             draft.players.pop(); fixRecorders(draft.players); render(); break;
           case 'auto-team':
             autoTeams(); render(); break;
-          case 'load-course': {
-            const c = courseChoices().find(x => x.key === $('course-choice').value);
-            if (!c) throw new Error('불러올 구장을 먼저 선택하세요.');
-            Object.assign(draft,{courseKey:c.key,courseName:c.name,holeCount:c.holeCount,
-              pars:c.pars.slice(),usePar:c.pars.some(Boolean)});
-            render(); break;
-          }
           case 'start':
             await withBusy(btn,'경기 준비 중…',startGame); break;
           case 'edit-par':
