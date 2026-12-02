@@ -37,9 +37,13 @@
     }
   </script>
 
-  <!-- Firebase Compat SDK -->
+  <!-- Realtime Engine 1: MQTT over WebSocket (Zero-Config Global Relay) -->
+  <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+
+  <!-- Realtime Engine 2: Firebase Compat SDK (Dual Fallback) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     body {
@@ -98,7 +102,7 @@
       <div class="bg-gradient-to-br from-brand-600 to-brand-800 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
         <div class="absolute -right-6 -bottom-6 text-8xl opacity-15">⛳</div>
         <div class="relative z-10">
-          <span class="inline-block px-2 py-0.5 bg-white/20 rounded-md text-[11px] font-semibold tracking-wider uppercase mb-2">실시간 멀티 동기화</span>
+          <span class="inline-block px-2 py-0.5 bg-white/20 rounded-md text-[11px] font-semibold tracking-wider uppercase mb-2">실시간 초고속 동기화</span>
           <h2 class="text-xl font-black mb-1 leading-snug">스마트 파크골프<br>스코어카드 & 대회 관리</h2>
           <p class="text-xs text-brand-100 font-light mt-1">방 코드로 입장하면 동반자들과 점수가 실시간 자동 공유됩니다.</p>
         </div>
@@ -109,15 +113,16 @@
         <label class="block text-xs font-bold text-slate-600 mb-2">방 코드(4자리)로 즉시 참가</label>
         <div class="flex space-x-2">
           <input type="tel" id="joinRoomCodeInput" maxlength="4" placeholder="방 코드 4자리" 
+                 onkeypress="if(event.key==='Enter') handleJoinByCode()"
                  class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-center font-black tracking-widest text-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
-          <button onclick="handleJoinByCode()" class="touch-btn bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 rounded-xl text-sm shadow">
-            입장
+          <button id="joinRoomSubmitBtn" onclick="handleJoinByCode()" class="touch-btn bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 rounded-xl text-sm shadow flex items-center justify-center">
+            <span>입장</span>
           </button>
         </div>
-        <p class="text-[11px] text-slate-400 mt-2">※ 동반자가 생성한 방의 4자리 숫자를 입력하세요.</p>
+        <p class="text-[11px] text-slate-400 mt-2">※ 동반자가 생성한 4자리 번호를 입력하면 바로 연결됩니다.</p>
       </div>
 
-      <!-- Active Ongoing Round Quick Return Alert (If in progress) -->
+      <!-- Active Ongoing Round Quick Return Alert -->
       <div id="ongoingSessionBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex justify-between items-center">
         <div>
           <div class="text-xs font-bold text-emerald-800">진행 중인 라운드가 있습니다</div>
@@ -256,7 +261,7 @@
             <h3 id="activeCourseName" class="font-black text-slate-800 text-sm">잠실 파크골프장</h3>
           </div>
           <div class="flex items-center space-x-2 mt-0.5">
-            <p id="activeRoomCodeText" class="text-[11px] text-slate-500 font-medium">방 코드: <b class="text-brand-600 font-mono tracking-wider text-sm" id="activeRoomCodeDisplay">----</b></p>
+            <p id="activeRoomCodeText" class="text-[11px] text-slate-500 font-medium">방 코드: <b class="text-brand-600 font-mono tracking-wider text-base" id="activeRoomCodeDisplay">----</b></p>
             <span id="myPlayerBadgeText" class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded font-bold">선수: --</span>
           </div>
         </div>
@@ -336,7 +341,6 @@
         <button onclick="closeCustomCourseModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg p-1">✕</button>
       </div>
 
-      <!-- Mode Switch: Register Form vs My Registered List -->
       <div class="flex bg-slate-100 p-1 rounded-xl">
         <button id="tabCustomForm" onclick="switchCustomTab('form')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-brand-700">
           신규 등록
@@ -346,7 +350,6 @@
         </button>
       </div>
 
-      <!-- FORM TAB -->
       <div id="customCourseFormView" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">구장명 <span class="text-rose-500">*</span></label>
@@ -378,7 +381,6 @@
           </div>
         </div>
 
-        <!-- Real-time Hole PAR/Distance Setup -->
         <div>
           <div class="flex justify-between items-center mb-1.5">
             <label class="text-xs font-bold text-slate-600">홀별 PAR & 거리 설정</label>
@@ -386,7 +388,6 @@
               총 PAR <span id="customTotalParSum">66</span>타
             </span>
           </div>
-
           <div id="customHolesGrid" class="max-h-56 overflow-y-auto no-scrollbar border border-slate-200 rounded-xl p-2 space-y-2 bg-slate-50"></div>
         </div>
 
@@ -395,7 +396,6 @@
         </button>
       </div>
 
-      <!-- LIST TAB -->
       <div id="customCourseListView" class="hidden space-y-2.5">
         <div id="customCoursesRegisteredList" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
       </div>
@@ -429,7 +429,7 @@
     </div>
   </div>
 
-  <!-- 3. JOIN PLAYER SELECT MODAL (FIXED & IMPROVED) -->
+  <!-- 3. JOIN PLAYER SELECT MODAL -->
   <div id="joinSelectPlayerModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="text-center">
@@ -437,7 +437,7 @@
           👤
         </div>
         <h3 class="text-base font-bold text-slate-800">본인의 이름을 선택하세요</h3>
-        <p class="text-xs text-slate-500 mt-0.5">선택하신 선수의 조로 화면이 즉시 이동하며 실시간 동기화됩니다.</p>
+        <p class="text-xs text-slate-500 mt-0.5">선택하신 선수의 조로 즉시 입장하며 실시간 동기화됩니다.</p>
       </div>
 
       <div id="joinCandidatePlayersList" class="space-y-2 max-h-64 overflow-y-auto no-scrollbar"></div>
@@ -573,31 +573,98 @@
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
     /* ----------------------------------------------------
-       0. FIREBASE CONFIGURATION & CONNECTION MONITORING
+       0. BULLETPROOF REALTIME SYNC ENGINE (HYBRID RELAY)
+       Uses global MQTT over WebSocket with Retained State
+       + Firebase Realtime Database Dual-Channel Backup
     ---------------------------------------------------- */
-    const firebaseConfig = {
-      databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/"
-    };
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    const db = firebase.database();
+    const MQTT_BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+    const MQTT_BACKUP_URL = "wss://broker.hivemq.com:8884/mqtt";
+    let mqttClient = null;
+    let activeMqttTopic = null;
 
-    // Monitor Firebase Connection State
-    const connectedRef = db.ref(".info/connected");
-    connectedRef.on("value", snap => {
-      const isConnected = snap.val() === true;
-      const badge = document.getElementById("netStatusBadge");
-      if (badge) {
-        if (isConnected) {
-          badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-white/20 text-emerald-200";
-          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span>동기화`;
-        } else {
-          badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-rose-500/80 text-white";
-          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white mr-1"></span>오프라인`;
-        }
+    // Firebase Init (with anonymous authentication)
+    let db = null;
+    try {
+      const firebaseConfig = { databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/" };
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      if (firebase.auth) {
+        firebase.auth().signInAnonymously().catch(() => {});
       }
-    });
+    } catch(e) {
+      console.log("Firebase standby mode.");
+    }
+
+    // Connect to WebSocket Relay Engine
+    function initRealtimeRelay(onConnected) {
+      if (mqttClient && mqttClient.connected) {
+        if (onConnected) onConnected();
+        return;
+      }
+
+      const clientId = "pg_" + Math.random().toString(16).substr(2, 8);
+      mqttClient = mqtt.connect(MQTT_BROKER_URL, {
+        clientId: clientId,
+        clean: true,
+        connectTimeout: 5000,
+        reconnectPeriod: 2000
+      });
+
+      mqttClient.on('connect', () => {
+        setNetworkStatusBadge(true);
+        if (onConnected) onConnected();
+      });
+
+      mqttClient.on('error', () => {
+        // Fallback to secondary broker if primary is unreachable
+        if (!mqttClient.connected) {
+          mqttClient = mqtt.connect(MQTT_BACKUP_URL, { clientId: clientId, clean: true });
+        }
+      });
+
+      mqttClient.on('close', () => setNetworkStatusBadge(false));
+      mqttClient.on('reconnect', () => setNetworkStatusBadge(false, '재연결 중...'));
+
+      mqttClient.on('message', (topic, payload) => {
+        try {
+          const parsed = JSON.parse(payload.toString());
+          if (parsed && parsed.roomCode) {
+            handleIncomingRealtimeGame(parsed);
+          }
+        } catch (err) {
+          console.error("Payload parse error:", err);
+        }
+      });
+    }
+
+    function setNetworkStatusBadge(connected, text = null) {
+      const badge = document.getElementById("netStatusBadge");
+      if (!badge) return;
+      if (connected) {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-white/20 text-emerald-200";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span>동기화 활성`;
+      } else {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/80 text-white";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white mr-1 animate-ping"></span>${text || '연결 대기'}`;
+      }
+    }
+
+    // Global Sync Helper: Broadcast State with Retained Flag (Ensures guests get latest score)
+    function broadcastGameState(gameData) {
+      if (!gameData || !gameData.roomCode) return;
+      const topic = `parkgolf_lab/room/${gameData.roomCode}`;
+      const payloadStr = JSON.stringify(gameData);
+
+      // 1. WebSocket Broadcast (Retained: true is key!)
+      if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(topic, payloadStr, { qos: 1, retain: true });
+      }
+
+      // 2. Firebase Backup (if reachable)
+      if (db) {
+        db.ref('games/' + gameData.roomCode).set(gameData).catch(() => {});
+      }
+    }
 
     /* ----------------------------------------------------
        1. BUILT-IN PUBLIC COURSES DATA
@@ -673,8 +740,7 @@
       groups: []
     };
 
-    let currentGame = null; // Synced Game Tree
-    let dbGameRef = null;
+    let currentGame = null; // Active live game tree
 
     let myPlayerIdentity = {
       groupId: null,
@@ -685,8 +751,7 @@
 
     let activeSelectedGroupTab = 0; // Current viewed group index
 
-    // Local Active Session Storage Key
-    const STORAGE_KEY_ACTIVE_SESSION = 'parkgolf_active_room_session_v2';
+    const STORAGE_KEY_ACTIVE_SESSION = 'parkgolf_active_room_session_v3';
 
     function saveActiveSessionLocally(roomCode, playerId, groupId) {
       localStorage.setItem(STORAGE_KEY_ACTIVE_SESSION, JSON.stringify({
@@ -740,7 +805,7 @@
         if (raw) {
           const session = JSON.parse(raw);
           if (session && session.roomCode) {
-            listenToGameSync(session.roomCode, session.playerId, session.groupId);
+            bindRoomSync(session.roomCode, session.playerId, session.groupId);
           }
         }
       } catch (e) {}
@@ -941,7 +1006,7 @@
     }
 
     /* ----------------------------------------------------
-       6. GAME CREATION & JOIN LOGIC (WITH ARRAY BUG FIX)
+       6. GAME CREATION & JOIN FLOW (PERFECT FIX)
     ---------------------------------------------------- */
     function handleStartGameSubmit() {
       if (setupState.mode === 'tournament') {
@@ -956,11 +1021,11 @@
         }
       }
 
-      // Generate Clean 4-Digit Room Code
+      // Safe clean 4-digit code
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const holeCount = getHoleCount(selectedSetupCourse);
 
-      // CRITICAL FIX: Use string key ("h_0", "h_1"...) instead of numerical keys to prevent Firebase array coerce bug
+      // Safe string keys for hole scores
       const initialScores = {};
       for (let h = 0; h < holeCount; h++) {
         const hKey = `h_${h}`;
@@ -990,10 +1055,10 @@
         groups: setupState.groups,
         currentHole: 0,
         scores: initialScores,
-        createdAt: firebase.database.ServerValue.TIMESTAMP
+        updatedAt: Date.now()
       };
 
-      // Set host identity
+      currentGame = newGameData;
       myPlayerIdentity = {
         groupId: hostGroup.id,
         playerId: hostPlayer.id,
@@ -1002,41 +1067,89 @@
       };
       activeSelectedGroupTab = 0;
 
-      // Save locally
       saveActiveSessionLocally(roomCode, hostPlayer.id, hostGroup.id);
 
-      // Write to Firebase
-      db.ref('games/' + roomCode).set(newGameData)
-        .then(() => {
-          listenToGameSync(roomCode, hostPlayer.id, hostGroup.id);
-        })
-        .catch(err => {
-          console.error("Firebase write error:", err);
-          alert("네트워크 연결을 확인해주세요. 방 생성에 실패했습니다.");
-        });
+      // Ensure relay connection & publish with retain
+      initRealtimeRelay(() => {
+        const topic = `parkgolf_lab/room/${roomCode}`;
+        if (activeMqttTopic && activeMqttTopic !== topic) {
+          mqttClient.unsubscribe(activeMqttTopic);
+        }
+        activeMqttTopic = topic;
+        mqttClient.subscribe(topic, { qos: 1 });
+        broadcastGameState(newGameData);
+      });
+
+      activateScorecardView();
     }
 
+    // Join Flow: Supports Instant WebSocket + Fallback
     function handleJoinByCode() {
-      const code = document.getElementById('joinRoomCodeInput').value.trim();
+      const codeInput = document.getElementById('joinRoomCodeInput');
+      const submitBtn = document.getElementById('joinRoomSubmitBtn');
+      const code = codeInput.value.replace(/[^0-9]/g, '').trim();
+
       if (!code || code.length !== 4) {
-        alert('4자리 방 코드를 정확히 입력해주세요.');
+        alert('4자리 방 번호를 정확하게 입력해주세요.');
+        codeInput.focus();
         return;
       }
 
-      // Check DB
-      db.ref('games/' + code).once('value')
-        .then(snapshot => {
-          const val = snapshot.val();
-          if (!val) {
-            alert(`방 코드 [${code}]를 찾을 수 없습니다.\n코드 번호를 다시 확인해주세요.`);
-            return;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>조회 중...</span>`;
+
+      let found = false;
+
+      // 1. Try search via WebSocket Relay first
+      initRealtimeRelay(() => {
+        const topic = `parkgolf_lab/room/${code}`;
+        mqttClient.subscribe(topic, { qos: 1 });
+
+        // Set one-time listener for discovery
+        const discoveryTimeout = setTimeout(() => {
+          if (!found) {
+            // 2. Fallback to Firebase search if relay didn't catch in 2 seconds
+            if (db) {
+              db.ref('games/' + code).once('value').then(snap => {
+                const val = snap.val();
+                if (val && !found) {
+                  found = true;
+                  submitBtn.disabled = false;
+                  submitBtn.innerHTML = `<span>입장</span>`;
+                  promptJoinPlayerSelect(val, code);
+                  return;
+                }
+                finishJoinFailure();
+              }).catch(finishJoinFailure);
+            } else {
+              finishJoinFailure();
+            }
           }
-          promptJoinPlayerSelect(val, code);
-        })
-        .catch(err => {
-          console.error(err);
-          alert('서버 연결 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
-        });
+        }, 2200);
+
+        function tempHandler(t, p) {
+          if (t === topic && !found) {
+            try {
+              const data = JSON.parse(p.toString());
+              if (data && data.roomCode === code) {
+                found = true;
+                clearTimeout(discoveryTimeout);
+                mqttClient.removeListener('message', tempHandler);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>입장</span>`;
+                promptJoinPlayerSelect(data, code);
+              }
+            } catch(e) {}
+          }
+        }
+        mqttClient.on('message', tempHandler);
+      });
+
+      function finishJoinFailure() {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>입장</span>`;
+        alert(`[${code}]번 방을 찾을 수 없습니다.\n\n방장이 '스코어카드 방 개설'을 완료한 후 생성된 4자리 코드를 입력해주세요.`);
+      }
     }
 
     function closeJoinModal() {
@@ -1065,8 +1178,7 @@
           `;
           btn.onclick = () => {
             closeJoinModal();
-            // Start listening & bind identity
-            listenToGameSync(code, player.id, group.id);
+            bindRoomSync(code, player.id, group.id);
           };
           listEl.appendChild(btn);
         });
@@ -1076,57 +1188,59 @@
     }
 
     /* ----------------------------------------------------
-       7. REALTIME SYNC ENGINE (FIREBASE ON VALUE)
+       7. REALTIME SYNC HANDLER (RECEIVED FROM RELAY)
     ---------------------------------------------------- */
-    function listenToGameSync(roomCode, designatedPlayerId = null, designatedGroupId = null) {
-      if (dbGameRef) {
-        dbGameRef.off();
+    function bindRoomSync(roomCode, playerId, groupId) {
+      initRealtimeRelay(() => {
+        const topic = `parkgolf_lab/room/${roomCode}`;
+        if (activeMqttTopic && activeMqttTopic !== topic) {
+          mqttClient.unsubscribe(activeMqttTopic);
+        }
+        activeMqttTopic = topic;
+        mqttClient.subscribe(topic, { qos: 1 });
+      });
+
+      // Firebase fallback listener
+      if (db) {
+        db.ref('games/' + roomCode).on('value', snap => {
+          const data = snap.val();
+          if (data) handleIncomingRealtimeGame(data);
+        });
       }
 
-      dbGameRef = db.ref('games/' + roomCode);
+      saveActiveSessionLocally(roomCode, playerId, groupId);
+    }
 
-      // Bind listener
-      dbGameRef.on('value', snapshot => {
-        const data = snapshot.val();
-        if (!data) {
-          alert('해당 방이 종료되었거나 존재하지 않습니다.');
-          clearActiveSessionLocally();
-          goHome();
-          return;
-        }
+    function handleIncomingRealtimeGame(incoming) {
+      if (!incoming || !incoming.roomCode) return;
+      
+      // Update memory state
+      currentGame = incoming;
 
-        currentGame = data;
-
-        // Auto restore or set player identity
-        if (designatedPlayerId) {
-          let foundPlayer = null;
-          let foundGroupIdx = 0;
-
-          currentGame.groups.forEach((g, gIdx) => {
-            g.players.forEach(p => {
-              if (p.id === designatedPlayerId) {
-                foundPlayer = p;
-                foundGroupIdx = gIdx;
-                designatedGroupId = g.id;
-              }
+      // Restore / Update my identity in current game
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ACTIVE_SESSION);
+        if (raw) {
+          const session = JSON.parse(raw);
+          if (session && session.playerId) {
+            currentGame.groups.forEach((g, gIdx) => {
+              g.players.forEach(p => {
+                if (p.id === session.playerId) {
+                  myPlayerIdentity = {
+                    groupId: g.id,
+                    playerId: p.id,
+                    playerName: p.name,
+                    isRecorder: (p.role === 'recorder')
+                  };
+                  activeSelectedGroupTab = gIdx;
+                }
+              });
             });
-          });
-
-          if (foundPlayer) {
-            myPlayerIdentity = {
-              groupId: designatedGroupId,
-              playerId: foundPlayer.id,
-              playerName: foundPlayer.name,
-              isRecorder: (foundPlayer.role === 'recorder')
-            };
-            activeSelectedGroupTab = foundGroupIdx;
-            saveActiveSessionLocally(roomCode, foundPlayer.id, designatedGroupId);
           }
         }
+      } catch(e) {}
 
-        // Render live game view
-        activateScorecardView();
-      });
+      activateScorecardView();
     }
 
     /* ----------------------------------------------------
@@ -1204,20 +1318,16 @@
       if (hIdx >= holeCount) hIdx = holeCount - 1;
       currentGame.currentHole = hIdx;
 
-      // Realtime Sync Current Hole for companions
-      if (dbGameRef) {
-        dbGameRef.child('currentHole').set(hIdx);
-      } else {
-        renderHoleDots();
-        renderActiveHoleView();
-      }
+      // Broadcast hole switch to companions
+      broadcastGameState(currentGame);
+      renderHoleDots();
+      renderActiveHoleView();
     }
 
     function navigateHole(delta) {
       setHole((currentGame.currentHole || 0) + delta);
     }
 
-    // Helper: Safely get score using string key "h_idx"
     function getPlayerHoleScore(hIdx, playerId) {
       if (!currentGame || !currentGame.scores) return 0;
       const hKey = `h_${hIdx}`;
@@ -1240,7 +1350,6 @@
       const container = document.getElementById('playersScoreContainer');
       container.innerHTML = '';
 
-      // Check edit permissions
       const isMyGroupTab = (targetGroup.id === myPlayerIdentity.groupId);
       const canEditGroup = isMyGroupTab && (myPlayerIdentity.isRecorder || currentGame.mode === 'normal');
 
@@ -1248,10 +1357,9 @@
         const canEditThisPlayer = canEditGroup || (player.id === myPlayerIdentity.playerId);
         const score = getPlayerHoleScore(hIdx, player.id);
 
-        // Badge evaluation
         let badgeHtml = '';
         if (score === 0) {
-          badgeHtml = `<span class="text-[11px] text-slate-400 font-medium">타수 입력 대기</span>`;
+          badgeHtml = `<span class="text-[11px] text-slate-400 font-medium">타수 대기</span>`;
         } else if (score === 1) {
           badgeHtml = `<span class="px-2 py-0.5 bg-amber-100 text-amber-700 font-black text-[11px] rounded-full border border-amber-300">🌟 홀인원!</span>`;
         } else {
@@ -1267,7 +1375,6 @@
           }
         }
 
-        // Total cumulative score
         let totalScore = 0;
         let totalParSoFar = 0;
         for (let h = 0; h < currentGame.course.holes; h++) {
@@ -1296,7 +1403,6 @@
             </div>
           </div>
 
-          <!-- Stepper Buttons -->
           <div class="flex items-center space-x-2">
             ${canEditThisPlayer ? `
               <button onclick="changeScore('${player.id}', -1)" class="touch-btn w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-lg flex items-center justify-center border border-slate-300">
@@ -1317,7 +1423,6 @@
       });
     }
 
-    // Single-leaf node realtime update (Precision sync)
     function changeScore(playerId, delta) {
       const hIdx = currentGame.currentHole || 0;
       const hKey = `h_${hIdx}`;
@@ -1325,17 +1430,13 @@
       let next = current + delta;
       if (next < 0) next = 0;
 
-      // Update in memory
       if (!currentGame.scores) currentGame.scores = {};
       if (!currentGame.scores[hKey]) currentGame.scores[hKey] = {};
       currentGame.scores[hKey][playerId] = next;
 
-      // Targeted single-node write to Firebase (prevents payload clobber)
-      if (dbGameRef) {
-        dbGameRef.child(`scores/${hKey}/${playerId}`).set(next);
-      } else {
-        renderActiveHoleView();
-      }
+      // Broadcast updated game tree to all phones
+      broadcastGameState(currentGame);
+      renderActiveHoleView();
     }
 
     /* ----------------------------------------------------
@@ -2127,6 +2228,7 @@
        17. INITIAL STARTUP
     ---------------------------------------------------- */
     window.addEventListener('DOMContentLoaded', () => {
+      initRealtimeRelay();
       updateCustomCountBadge();
       updatePedometerUI();
       checkOngoingSessionBanner();
