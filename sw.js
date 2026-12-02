@@ -1,5 +1,5 @@
 // sw.js - Service Worker for PWA
-const CACHE_NAME = 'parkgolf-v16'; 업데트시 수정
+const CACHE_NAME = 'parkgolf-v17';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
