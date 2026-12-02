@@ -348,11 +348,26 @@ let myIdentity = {
 
 let pendingJoinGame = null;
 let currentRegion = '전체';
-let pacerSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
+
+// Pedometer NaN 방어 로직 (안전한 정수 파싱)
+let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
+let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
+if (!Number.isFinite(rawSteps) || rawSteps < 0) {
+  localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+}
+
+function getSafeSteps() {
+  return (Number.isFinite(pacerSteps) && pacerSteps >= 0) ? pacerSteps : 0;
+}
+
+function getSafeKm() {
+  const steps = getSafeSteps();
+  const km = steps * 0.0007;
+  return (Number.isFinite(km) ? km : 0).toFixed(2);
+}
 
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
-// 로컬 백업용 프리셋 코스
 const FALLBACK_PRESET_COURSES = [
   { id: 'c_seoul_1', region: '서울', name: '여의도 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
   { id: 'c_gyeonggi_1', region: '경기/인천', name: '화성 동탄 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
@@ -365,9 +380,6 @@ const FALLBACK_PRESET_COURSES = [
 
 let loadedJsonCourses = [];
 
-/**
- * courses.json 데이터 정규화 및 불러오기 엔진
- */
 function normalizeCourseItem(item, idx) {
   if (!item) return null;
   const name = item.name || item.courseName || `구장 ${idx + 1}`;
@@ -415,7 +427,6 @@ async function loadCoursesJson(isManual = false) {
     }
   } catch (err) {
     console.warn("courses.json 로드 안내:", err.message);
-    // 캐시된 데이터 확인
     const cached = localStorage.getItem('parkgolf_json_courses_cache_v1');
     if (cached) {
       try {
@@ -431,8 +442,6 @@ async function loadCoursesJson(isManual = false) {
 function getAllCourses() {
   const base = loadedJsonCourses.length > 0 ? loadedJsonCourses : FALLBACK_PRESET_COURSES;
   const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
-  
-  // 중복 제거 병합
   const map = new Map();
   base.forEach(c => map.set(c.id, c));
   custom.forEach(c => map.set(c.id, c));
@@ -497,20 +506,24 @@ function startMotionListener() {
     const now = Date.now();
     if (delta > 3.8 && (now - lastStepTime) > 330) {
       lastStepTime = now;
-      pacerSteps++;
+      pacerSteps = getSafeSteps() + 1;
       localStorage.setItem('parkgolf_device_sensor_steps_v2', pacerSteps);
       const el = document.getElementById('homeStepCount');
       if (el) el.innerText = pacerSteps.toLocaleString() + '보';
       const kmEl = document.getElementById('homeStepKm');
-      if (kmEl) kmEl.innerText = (pacerSteps * 0.0007).toFixed(2) + ' km';
+      if (kmEl) kmEl.innerText = '(' + getSafeKm() + ' km)';
     }
   });
 }
 
 function resetSteps() {
-  if (confirm("걸음 수를 초기화하시겠습니까?")) {
+  if (confirm("걸음 수를 0보로 초기화하시겠습니까?")) {
     pacerSteps = 0;
     localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+    const el = document.getElementById('homeStepCount');
+    if (el) el.innerText = '0보';
+    const kmEl = document.getElementById('homeStepKm');
+    if (kmEl) kmEl.innerText = '(0.00 km)';
     renderHomeView();
   }
 }
@@ -560,9 +573,11 @@ function render() {
 function renderHomeView() {
   const container = document.getElementById('mainContent');
   const totalCoursesCount = getAllCourses().length;
+  const displaySteps = getSafeSteps();
+  const displayKm = getSafeKm();
 
   container.innerHTML = `
-    <!-- Sensor Pedometer Card -->
+    <!-- Sensor Pedometer Card (0보 / 0.00 km 기본 표기 보장) -->
     <div class="card" style="background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color:#fff;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
@@ -572,8 +587,8 @@ function renderHomeView() {
       </div>
       <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
         <div>
-          <span id="homeStepCount" style="font-size:1.9rem; font-weight:800; letter-spacing:-1px;">${pacerSteps.toLocaleString()}보</span>
-          <span id="homeStepKm" style="font-size:0.85rem; opacity:0.85; margin-left:6px;">(${(pacerSteps * 0.0007).toFixed(2)} km)</span>
+          <span id="homeStepCount" style="font-size:1.9rem; font-weight:800; letter-spacing:-1px;">${displaySteps.toLocaleString()}보</span>
+          <span id="homeStepKm" style="font-size:0.85rem; opacity:0.85; margin-left:6px;">(${displayKm} km)</span>
         </div>
         <button class="btn btn-sm" onclick="resetSteps()" style="background:rgba(255,255,255,0.2); color:#fff; border:none;">초기화</button>
       </div>
@@ -1131,12 +1146,12 @@ function applyCourseUpdate() {
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
   closeModal();
-  alert("구장 정보가 [" + 최선정보 + "]로 업데이트되었습니다.");
+  alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
   renderPlayView();
 }
 
 /**
- * 6. HOME COURSE MANAGER MODAL (WITH COURSES.JSON SYNC)
+ * 6. HOME COURSE MANAGER MODAL
  */
 function openCourseManageModal() {
   const modal = document.getElementById('modalContainer');
@@ -1151,7 +1166,6 @@ function openCourseManageModal() {
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
         </p>
 
-        <!-- courses.json 새로고침/업데이트 버튼 -->
         <button class="btn btn-green" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
           🔄 courses.json 최신 데이터 동기화
         </button>
@@ -1347,7 +1361,7 @@ function renderCoursesView() {
 }
 
 /**
- * 10. HISTORY VIEW
+ * 10. HISTORY VIEW (개별 삭제 + 전체 삭제 지원)
  */
 function renderHistoryView() {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
@@ -1355,16 +1369,24 @@ function renderHistoryView() {
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
-        <span>📜 내 라운드 기록장</span>
-        <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();">홈으로</button>
+        <span>📜 내 라운드 기록장 (${historyList.length}건)</span>
+        <div style="display:flex; gap:6px;">
+          ${historyList.length > 0 ? `
+            <button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>
+          ` : ''}
+          <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>
+        </div>
       </div>
       ${historyList.length === 0 ? `
-        <p style="text-align:center; color:var(--gray); padding:20px 0;">저장된 라운드 기록이 없습니다.</p>
-      ` : historyList.map(h => `
+        <p style="text-align:center; color:var(--gray); padding:30px 0;">저장된 라운드 기록이 없습니다.</p>
+      ` : historyList.map((h, idx) => `
         <div style="padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--pale);">
-          <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--dark); margin-bottom:6px;">
-            <span>${h.courseName}</span>
-            <span style="font-size:0.8rem; color:var(--gray);">${h.date}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <strong style="font-size:0.95rem; color:var(--dark);">${h.courseName}</strong>
+              <span style="font-size:0.75rem; color:var(--gray); margin-left:6px;">${h.date}</span>
+            </div>
+            <button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem;" onclick="deleteSingleHistoryRecord(${idx})">삭제</button>
           </div>
           ${h.groups.map(g => `
             <div style="font-size:0.85rem; color:#444; margin-top:4px;">
@@ -1375,6 +1397,28 @@ function renderHistoryView() {
       `).join('')}
     </div>
   `;
+}
+
+// 개별 기록 삭제 함수
+function deleteSingleHistoryRecord(index) {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (index < 0 || index >= historyList.length) return;
+  const target = historyList[index];
+  if (confirm(`[${target.courseName} - ${target.date}] 기록을 삭제하시겠습니까?`)) {
+    historyList.splice(index, 1);
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
+    renderHistoryView();
+  }
+}
+
+// 전체 기록 일괄 삭제 함수
+function clearAllHistoryRecords() {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (historyList.length === 0) return;
+  if (confirm("저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
+    localStorage.removeItem('parkgolf_my_history_records_v1');
+    renderHistoryView();
+  }
 }
 
 /**
@@ -1582,16 +1626,11 @@ function downloadDataUrl(url, filename) {
  * APP INITIALIZATION
  */
 window.addEventListener('DOMContentLoaded', async () => {
-  // 1. courses.json 자동 비동기 로딩
   await loadCoursesJson(false);
-
-  // 2. 로컬 게임 세션 복원
   loadActiveGameLocally();
   if (activeGame && activeGame.roomCode) {
     listenFirebaseRoom(activeGame.roomCode);
   }
-
-  // 3. UI 렌더링
   render();
 });
 </script>
