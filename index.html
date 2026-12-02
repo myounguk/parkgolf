@@ -10,10 +10,11 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./golf-icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./golf-icon-180.png">
+  
   <!-- Firebase CDN -->
   <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
-  <!-- html2canvas CDN (스코어카드 이미지 캡처용) -->
+  <!-- html2canvas CDN (고화질 스코어카드 이미지 캡처) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   
   <style>
@@ -29,7 +30,7 @@
     header{position:sticky;top:0;z-index:20;background:var(--dark);color:white;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;font-weight:800}
     .header-title{display:flex;align-items:center;gap:8px;font-size:18px}
     .header-actions{display:flex;align-items:center;gap:6px}
-    .icon-btn{background:rgba(255,255,255,0.15);border:0;color:white;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:4px}
+    .icon-btn{background:rgba(255,255,255,0.15);border:0;color:white;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:750;display:flex;align-items:center;gap:4px}
     #status{font-size:13px;font-weight:700}
     
     main{max-width:620px;margin:auto;padding:14px}
@@ -44,13 +45,15 @@
     .white{background:white;border:1px solid var(--green);color:var(--dark)}
     .red{background:#fff0ee;color:var(--red)}.orange{background:#fff0d9;color:var(--orange)}
     .coffee{background:#fff9f0}.coffee .btn{background:#694731;color:white}
+    .pedometer-card{background:#f3f8f4;border:1px solid #c7e3cb}
     .row,.three{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .three{grid-template-columns:repeat(3,minmax(0,1fr))}
     label.field{display:block;font-weight:750;margin:12px 0}
     input:not([type=checkbox]),select{display:block;width:100%;min-width:0;min-height:45px;padding:8px;border:1px solid var(--line);border-radius:9px;background:white;color:inherit}
     .check{display:flex;gap:10px;align-items:center;padding:9px 0}
     .check input{width:22px;height:22px}
-    .person{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 80px;gap:6px;align-items:center;margin:8px 0}
+    
+    .person{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 84px;gap:6px;align-items:center;margin:8px 0}
     .person input,.person select{padding:5px;font-size:15px}
     .group{border-radius:10px;background:var(--pale);color:var(--dark);padding:8px 10px;margin:12px 0 8px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
     .code{font-size:34px;letter-spacing:.12em;font-weight:900;margin:8px 0}
@@ -61,6 +64,7 @@
     .par-tile{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
     .par-tile button{padding:6px;min-height:40px;font-weight:800}
     .par-tile button.active{background:var(--green);color:white}
+    
     .hole-nav{display:grid;align-items:center;gap:8px;text-align:center;grid-template-columns:52px 1fr 52px}
     .hole-nav strong{font-size:23px;color:var(--dark)}
     
@@ -71,7 +75,7 @@
     .score-controls button{flex:0 0 44px;height:48px;border:0;border-radius:10px;background:var(--green);color:white;font-size:27px;font-weight:850;padding:0}
     .score-controls .minus{background:#765738}
     .score-number{min-width:33px;font-size:28px;font-weight:900}
-    .readonly-score{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--dark);background:#f1f5f1;border-radius:10px;margin-top:6px}
+    .readonly-score{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--dark);background:#f1f5f1;border-radius:10px;margin-top:6px}
     
     /* 점수 뱃지 및 상태 스타일 */
     .diff-text{font-size:15px;font-weight:850;margin-top:2px}
@@ -98,11 +102,11 @@
     .nav button{flex:1;min-height:52px;border:0;background:#fff;font-weight:800}
     .nav button.on{background:var(--green);color:white}
     
-    /* 모달 팝업 공통 */
-    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
-    .modal-box{background:white;border-radius:16px;max-width:480px;width:100%;padding:18px;max-height:85vh;overflow-y:auto;box-shadow:0 10px 25px rgba(0,0,0,0.2)}
+    /* 팝업 모달 */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
+    .modal-box{background:white;border-radius:16px;max-width:480px;width:100%;padding:18px;max-height:85vh;overflow-y:auto;box-shadow:0 10px 25px rgba(0,0,0,0.25)}
     
-    /* 캡처 전용 래퍼 */
+    /* 캡처 카드 */
     #capture-card{background:white;padding:16px;border-radius:12px;border:1px solid var(--line)}
     .capture-brand{text-align:right;font-size:12px;color:var(--muted);font-weight:bold;margin-top:8px}
 
@@ -114,7 +118,6 @@
   <header>
     <div class="header-title">⛳ 파크골프 <span id="status" role="status">연결 확인 중</span></div>
     <div class="header-actions">
-      <button type="button" class="icon-btn" data-a="open-pedometer" title="만보기">👟 만보기</button>
       <button type="button" class="icon-btn" data-a="open-history" title="내 기록장">📖 내 기록장</button>
     </div>
   </header>
@@ -123,7 +126,7 @@
     <main><section class="card">스코어카드를 불러오는 중입니다.</section></main>
   </div>
   
-  <!-- 모달 컨테이너 -->
+  <!-- 공용 모달 컨테이너 -->
   <div id="modal-root"></div>
   
   <noscript><main>이 스코어카드는 브라우저의 자바스크립트가 켜져 있어야 합니다.</main></noscript>
@@ -146,7 +149,7 @@
     const COURSE_KEY = 'parkgolf_courses_v2';
     const PUBLIC_KEY = 'parkgolf_public_courses_v1';
     const HISTORY_KEY = 'parkgolf_my_history_records_v1';
-    const PEDOMETER_KEY = 'parkgolf_pedometer_v1';
+    const PEDOMETER_KEY = 'parkgolf_device_sensor_steps_v2';
     const HOLE_COUNTS = [9, 18, 27, 36];
     const NL = String.fromCharCode(10);
     const $ = id => document.getElementById(id);
@@ -168,8 +171,13 @@
     let installPrompt = null;
     let installedNow = false;
 
-    // 만보기 데이터
-    let pedometerData = { date: new Date().toISOString().slice(0, 10), steps: 4850 };
+    // [기능 1: 휴대기기 가속도 센서 연동 만보기 변수]
+    let pedometerData = { date: new Date().toISOString().slice(0, 10), steps: 0 };
+    let isSensorListening = false;
+    let lastSensorMagnitude = 0;
+    let lastStepTimestamp = 0;
+    const STEP_PEAK_THRESHOLD = 11.8; // 걸음 판정 중력가속도 임계값
+    const MIN_STEP_INTERVAL = 330;     // 걸음 간격(ms) 최소치 (중복인식 방지)
 
     const esc = value => String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -230,15 +238,74 @@
       catch (_) { console.warn('이 기기에 경기 사본을 저장하지 못했습니다.'); }
     }
 
-    // 만보기 초기화 및 로드
+    // [기능 1 구현: 실제 기기 센서 연동 로직]
     function initPedometer() {
       const saved = readJSON(PEDOMETER_KEY, null);
       const today = new Date().toISOString().slice(0, 10);
       if (saved && saved.date === today) {
         pedometerData = saved;
       } else {
-        pedometerData = { date: today, steps: Math.floor(3800 + Math.random() * 1200) };
+        pedometerData = { date: today, steps: 0 };
         localStorage.setItem(PEDOMETER_KEY, JSON.stringify(pedometerData));
+      }
+    }
+
+    function handleDeviceMotion(event) {
+      const acc = event.accelerationIncludingGravity || event.acceleration;
+      if (!acc || acc.x === null) return;
+      const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+      const now = Date.now();
+
+      // 피크 감지 및 디바운싱(진짜 걸음 판별)
+      if (mag > STEP_PEAK_THRESHOLD && lastSensorMagnitude <= STEP_PEAK_THRESHOLD) {
+        if (now - lastStepTimestamp > MIN_STEP_INTERVAL) {
+          lastStepTimestamp = now;
+          pedometerData.steps += 1;
+          localStorage.setItem(PEDOMETER_KEY, JSON.stringify(pedometerData));
+          updateHomePedometerUI();
+        }
+      }
+      lastSensorMagnitude = mag;
+    }
+
+    async function toggleMotionSensor() {
+      if (isSensorListening) {
+        window.removeEventListener('devicemotion', handleDeviceMotion);
+        isSensorListening = false;
+        render();
+        return;
+      }
+
+      // iOS 13+ 권한 요청 처리
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const state = await DeviceMotionEvent.requestPermission();
+          if (state === 'granted') {
+            window.addEventListener('devicemotion', handleDeviceMotion, false);
+            isSensorListening = true;
+            render();
+          } else {
+            alert('기기 동작 센서 사용이 거부되었습니다. Safari 설정에서 동작 및 방향 접근을 허용해 주세요.');
+          }
+        } catch (e) {
+          alert('센서 권한을 확인하지 못했습니다: ' + e.message);
+        }
+      } else {
+        // 안드로이드 및 일반 환경
+        window.addEventListener('devicemotion', handleDeviceMotion, false);
+        isSensorListening = true;
+        render();
+      }
+    }
+
+    function updateHomePedometerUI() {
+      const countEl = $('home-steps-number');
+      const infoEl = $('home-steps-info');
+      if (countEl && infoEl) {
+        const dist = (pedometerData.steps * 0.0007).toFixed(2);
+        const kcal = Math.floor(pedometerData.steps * 0.038);
+        countEl.textContent = pedometerData.steps.toLocaleString() + ' 걸음';
+        infoEl.textContent = `${dist} km 이동 · ${kcal} kcal 소모`;
       }
     }
 
@@ -248,7 +315,7 @@
       if (!HOLE_COUNTS.includes(holeCount) || !validCode(code)) return null;
       const seen = new Set();
       const players = [];
-      Object.values(raw.players).slice(0, 24).forEach((p, i) => {
+      Object.values(raw.players).slice(0, 36).forEach((p, i) => {
         if (!p || typeof p.id !== 'string' || !/^p[A-Za-z0-9_-]{1,79}$/.test(p.id) || seen.has(p.id)) return;
         seen.add(p.id);
         const team = Number(p.team);
@@ -275,6 +342,7 @@
         gameCode:code,
         gameName:text(raw.gameName, '파크골프 모임', 60),
         courseName:text(raw.courseName, '', 80),
+        matchType:raw.matchType || 'normal', // 'normal' | 'team'
         holeCount,
         pars:parsOf(raw.pars, holeCount),
         usePar:raw.usePar === true,
@@ -295,7 +363,7 @@
     function serverPayload(g) {
       return {
         gameCode:g.gameCode, gameName:g.gameName, courseName:g.courseName,
-        holeCount:g.holeCount, pars:g.pars, usePar:g.usePar,
+        matchType:g.matchType, holeCount:g.holeCount, pars:g.pars, usePar:g.usePar,
         players:g.players, createdAt:g.createdAt
       };
     }
@@ -325,8 +393,8 @@
         room.textContent = !game ? '' :
           game.localOnly ? '이 기기에서만 기록하는 경기입니다.' :
           roomError || (pendingScores > 0 ? '⏳ 점수 전송 확인 중 · 창을 닫지 마세요.' :
-          canWrite() ? '여러 휴대폰에 점수가 실시간 공유됩니다.' :
-          '서버 연결을 기다리는 중입니다. 연결 전에는 점수를 확인만 할 수 있어요.');
+          canWrite() ? '여러 휴대폰에 점수가 실시간 동기화됩니다.' :
+          '서버 연결 대기 중입니다.');
       }
       app.querySelectorAll('[data-score-write]').forEach(button => {
         button.disabled = !canWrite();
@@ -372,7 +440,7 @@
     function initFirebase() {
       try {
         if (!window.firebase || typeof window.firebase.database !== 'function') {
-          throw new Error('Firebase 파일을 불러오지 못했습니다.');
+          throw new Error('Firebase 라이브러리를 불러오지 못했습니다.');
         }
         if (!window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
         db = window.firebase.database();
@@ -421,7 +489,7 @@
         const payload = serverPayload(next);
         const result = await timed(
           db.ref('games/' + code).transaction(old => old === null ? payload : undefined, undefined, false),
-          '서버에서 경기 생성을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.'
+          '경기 생성을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.'
         );
         if (result.committed) {
           next.localOnly = false;
@@ -508,13 +576,13 @@
           if (!response.ok) throw new Error('배포 폴더에 courses.json이 있는지 확인해 주세요.');
           return response.json();
         }),
-        '구장 목록을 불러오는 데 시간이 너무 오래 걸립니다.'
+        '구장 목록을 불러오는 데 시간이 초과되었습니다.'
       );
       if (!Array.isArray(data)) throw new Error('courses.json은 배열 형식이어야 합니다.');
       const list = decodeCourses(data);
-      if (list.length !== data.length) throw new Error('구장 ID 중복, 이름 누락 또는 홀 수 오류가 있습니다. 기존 목록은 유지됩니다.');
+      if (list.length !== data.length) throw new Error('구장 정보에 오류가 있습니다.');
       localStorage.setItem(PUBLIC_KEY, JSON.stringify(list));
-      alert('공용 구장 ' + list.length + '곳을 받았습니다. 저장한 내 구장과 진행 중인 경기는 그대로입니다.');
+      alert('공용 구장 ' + list.length + '곳을 성공적으로 업데이트했습니다.');
     }
 
     function saveCourse() {
@@ -534,14 +602,23 @@
       if (index >= 0) list[index] = item;
       else list.push(item);
       localStorage.setItem(COURSE_KEY, JSON.stringify(list));
-      alert('이 기기의 구장 목록에 저장했습니다.' + NL + '현재 경기에도 적용하려면 [설정 완료]를 누르세요.');
+      alert('이 기기의 구장 목록에 저장했습니다.');
     }
 
-    function defaultDraft() {
+    // [기능 3 구현: 일반대회 vs 단체대회 설정]
+    function defaultDraft(mode = 'normal') {
+      const count = mode === 'normal' ? 4 : 4;
       return {
-        gameName:'파크골프 모임', courseName:'', courseKey:'',
-        holeCount:18, pars:parsOf([], 18), usePar:true,
-        players:indexes(4).map(i => ({id:uid(),name:'선수'+(i+1),team:1,isRecorder:i===0}))
+        matchType: mode, // 'normal' (일반 1개 조) | 'team' (단체 다수 조)
+        gameName: mode === 'normal' ? '파크골프 친선 라운드' : '파크골프 단체대회',
+        courseName: '', courseKey: '',
+        holeCount: 18, pars: parsOf([], 18), usePar: true,
+        players: indexes(count).map(i => ({
+          id: uid(),
+          name: '선수' + (i + 1),
+          team: 1,
+          isRecorder: i === 0
+        }))
       };
     }
 
@@ -553,32 +630,86 @@
       });
     }
 
-    function autoTeams() {
-      draft.players.forEach((p,i) => {
-        p.team = Math.floor(i / 4) + 1;
-        p.isRecorder = i % 4 === 0;
-      });
+    // 단체대회에서 새로운 조(3~4인) 통째로 추가하기
+    function addTeamGroup() {
+      const currentTeams = teams(draft.players);
+      const nextTeamNumber = currentTeams.length > 0 ? Math.max(...currentTeams) + 1 : 1;
+      const startNum = draft.players.length + 1;
+      
+      // 4인 1조 추가
+      for (let i = 0; i < 4; i++) {
+        draft.players.push({
+          id: uid(),
+          name: '선수' + (startNum + i),
+          team: nextTeamNumber,
+          isRecorder: i === 0 // 첫 번째 선수가 👑 조장(기록원)
+        });
+      }
+      fixRecorders(draft.players);
     }
 
     function addPlayer() {
-      if (draft.players.length >= 24) throw new Error('최대 24명까지 추가할 수 있습니다.');
-      let team = 1;
-      while (draft.players.filter(p => p.team === team).length >= 4) team++;
-      draft.players.push({
-        id:uid(), name:'선수' + (draft.players.length + 1), team,
-        isRecorder:!draft.players.some(p => p.team === team)
-      });
+      if (draft.matchType === 'normal') {
+        if (draft.players.length >= 4) {
+          throw new Error('일반대회는 1개 조 최대 4인까지만 가능합니다.');
+        }
+        draft.players.push({
+          id: uid(),
+          name: '선수' + (draft.players.length + 1),
+          team: 1,
+          isRecorder: false
+        });
+      } else {
+        // 단체대회
+        if (draft.players.length >= 36) throw new Error('최대 36명까지 등록 가능합니다.');
+        let targetTeam = 1;
+        while (draft.players.filter(p => p.team === targetTeam).length >= 4) {
+          targetTeam++;
+        }
+        draft.players.push({
+          id: uid(),
+          name: '선수' + (draft.players.length + 1),
+          team: targetTeam,
+          isRecorder: !draft.players.some(p => p.team === targetTeam)
+        });
+      }
+      fixRecorders(draft.players);
+    }
+
+    function removePlayer() {
+      if (draft.matchType === 'normal' && draft.players.length <= 3) {
+        throw new Error('일반대회는 최소 3인 이상이어야 합니다.');
+      }
+      if (draft.players.length <= 1) throw new Error('선수가 한 명 이상 필요합니다.');
+      draft.players.pop();
+      fixRecorders(draft.players);
     }
 
     async function startGame() {
+      if (draft.matchType === 'normal') {
+        if (draft.players.length < 3 || draft.players.length > 4) {
+          throw new Error('일반대회는 3인 또는 4인으로만 시작할 수 있습니다.');
+        }
+      } else {
+        // 단체대회 검증
+        const tList = teams(draft.players);
+        for (const t of tList) {
+          const count = draft.players.filter(p => p.team === t).length;
+          if (count < 3 || count > 4) {
+            throw new Error(`[${t}조] 인원이 ${count}명입니다. 각 조는 3인 또는 4인이어야 합니다.`);
+          }
+        }
+      }
+
       const players = draft.players.map((p,i) => ({...p, name:text(p.name, '선수' + (i+1), 30)}));
       fixRecorders(players);
       const next = {
         gameCode:'', gameName:text(draft.gameName, '파크골프 모임', 60),
-        courseName:text(draft.courseName, '', 80), holeCount:draft.holeCount,
-        usePar:draft.usePar, pars:draft.pars.slice(), players, scores:{},
-        createdAt:Date.now(), currentPlayerId:null, currentHole:0, localOnly:false
+        courseName:text(draft.courseName, '', 80), matchType:draft.matchType,
+        holeCount:draft.holeCount, usePar:draft.usePar, pars:draft.pars.slice(),
+        players, scores:{}, createdAt:Date.now(), currentPlayerId:null, currentHole:0, localOnly:false
       };
+
       if (next.usePar && !draft.courseKey) {
         parEdit = {next, back:'setup', courseName:next.courseName, holeCount:next.holeCount, pars:next.pars.slice()};
         show('par');
@@ -604,10 +735,9 @@
         await publish({...edit.next, ...patch});
         return;
       }
-      if (!canWrite()) throw new Error('경기 연결이 끊겼습니다. 다시 연결된 뒤 저장해 주세요.');
+      if (!canWrite()) throw new Error('경기 연결이 끊겼습니다.');
       if (game.localOnly) Object.assign(game, patch);
-      else await timed(subscription.ref.update(patch),
-        '파 설정 저장을 확인하지 못했습니다. 연결을 확인해 주세요.');
+      else await timed(subscription.ref.update(patch), '파 설정 저장 실패');
       remember();
       parEdit = null;
       show(edit.back);
@@ -625,7 +755,8 @@
       const recorder = me();
       const player = game && game.players.find(p => p.id === pid);
       if (!player || !recorder || !recorder.isRecorder || recorder.team !== player.team) return;
-      if (!canWrite()) throw new Error('서버가 다시 연결된 뒤 점수를 입력해 주세요.');
+      if (!canWrite()) throw new Error('서버가 연결된 후 입력해 주세요.');
+      
       const hole = game.currentHole;
       const next = old => Math.max(0, Math.min(20, scoreValue(old) + delta));
       if (game.localOnly) {
@@ -642,7 +773,7 @@
       refreshStatus();
       try {
         const result = await ref.transaction(old => next(old) || null);
-        if (!result.committed) throw new Error('점수가 저장되지 않았습니다. 다시 확인해 주세요.');
+        if (!result.committed) throw new Error('점수 저장 실패');
       } finally {
         pendingScores--;
         remember();
@@ -650,7 +781,7 @@
       }
     }
 
-    // [기능: 👑 기록원 위임 / 넘기기]
+    // [기능: 👑 기록원 위임]
     async function delegateRecorder(targetPlayerId) {
       const recorder = me();
       if (!recorder || !recorder.isRecorder) return;
@@ -667,7 +798,7 @@
         remember();
         closeModal();
       }
-      alert('조장(기록원) 권한이 위임되었습니다.');
+      alert('기록 권한이 새 조장에게 위임되었습니다.');
     }
 
     function openDelegateModal() {
@@ -680,10 +811,10 @@
         <div class="modal-backdrop">
           <div class="modal-box">
             <h2>👑 기록원 권한 넘기기</h2>
-            <p class="muted">${team}조에서 점수를 입력할 새 기록원을 선택하세요.</p>
+            <p class="muted">${team}조에서 점수를 대신 입력할 조원을 선택하세요.</p>
             ${teamPlayers.map(p => `
               <button type="button" class="btn ${p.id === recorder.id ? 'green' : 'white'}" data-a="do-delegate" data-id="${p.id}">
-                ${esc(p.name)} ${p.id === recorder.id ? '(현재 기록원)' : '선택'}
+                ${esc(p.name)} ${p.id === recorder.id ? '(현재 조장)' : '선택하여 조장 위임'}
               </button>
             `).join('')}
             ${button('close-modal', '닫기')}
@@ -692,8 +823,35 @@
       `;
     }
 
-    // [기능: 📖 내 스코어 기록장 저장 및 관리]
-    function saveMyGameToHistory() {
+    // [기능 2 구현: 경기 종료 팝업 분기 (저장 후 종료 vs 그냥 종료)]
+    function openExitModal() {
+      modalRoot.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-box center">
+            <h2 style="color:var(--dark)">🏁 경기 종료</h2>
+            <p class="muted" style="margin:10px 0 16px">경기를 종료하고 홈 화면으로 이동합니다.<br>어떻게 종료하시겠습니까?</p>
+            ${button('exit-save', '💾 내 기록장에 저장하고 종료', 'green')}
+            ${button('exit-nosave', '🚪 저장하지 않고 그냥 종료', 'red')}
+            ${button('close-modal', '계속 플레이 (취소)', 'white')}
+          </div>
+        </div>
+      `;
+    }
+
+    function exitGame(save) {
+      if (save) {
+        saveMyGameToHistory(false);
+      }
+      localStorage.removeItem(GAME_KEY);
+      stopListening();
+      game = null;
+      closeModal();
+      show('home');
+      alert(save ? '내 기록장에 저장 후 정상 종료되었습니다.' : '저장하지 않고 경기를 종료했습니다.');
+    }
+
+    // [내 스코어 기록장 저장 및 열람]
+    function saveMyGameToHistory(alertMsg = true) {
       if (!game) return;
       const myP = me() || game.players[0];
       const stats = playerStats(myP);
@@ -714,7 +872,7 @@
 
       historyList.unshift(record);
       localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList));
-      alert('내 스코어 기록장에 안전하게 저장되었습니다!');
+      if (alertMsg) alert('내 스코어 기록장에 저장되었습니다!');
     }
 
     function openHistoryModal() {
@@ -723,7 +881,7 @@
         <div class="modal-backdrop">
           <div class="modal-box">
             <h2>📖 내 스코어 기록장</h2>
-            <p class="muted">이 기기에 저장된 나의 라운드 통계입니다.</p>
+            <p class="muted">이 기기에 저장된 나의 개인 라운드 기록입니다.</p>
             ${historyList.length === 0 ? `<div class="notice center">저장된 경기 기록이 없습니다.</div>` : ''}
             <div style="max-height:50vh;overflow-y:auto;margin-bottom:12px">
               ${historyList.map(h => `
@@ -746,48 +904,14 @@
       `;
     }
 
-    // [기능: 👟 라운드 만보기 모달]
-    function openPedometerModal() {
-      const dist = (pedometerData.steps * 0.0007).toFixed(2);
-      const kcal = Math.floor(pedometerData.steps * 0.038);
-      modalRoot.innerHTML = `
-        <div class="modal-backdrop">
-          <div class="modal-box center">
-            <h2>👟 오늘의 라운드 만보기</h2>
-            <p class="muted">${pedometerData.date} 측정</p>
-            <div class="notice" style="padding:20px;margin:14px 0">
-              <div style="font-size:38px;font-weight:900;color:var(--dark)">${pedometerData.steps.toLocaleString()}</div>
-              <div style="font-size:15px;font-weight:750;color:var(--muted)">걸음 수</div>
-              <div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-                <div>
-                  <div style="font-size:12px;color:var(--muted)">이동 거리</div>
-                  <strong style="color:var(--green);font-size:18px">${dist} km</strong>
-                </div>
-                <div>
-                  <div style="font-size:12px;color:var(--muted)">소모 칼로리</div>
-                  <strong style="color:var(--green);font-size:18px">${kcal} kcal</strong>
-                </div>
-              </div>
-            </div>
-            ${button('step-sim', '＋ 100보 추가 (모의 측정)', 'blue')}
-            ${button('close-modal', '확인', 'green')}
-          </div>
-        </div>
-      `;
-    }
-
     function closeModal() {
       modalRoot.innerHTML = '';
     }
 
-    // [기능: 📸 스코어카드 이미지 캡처 & 공유]
+    // [기록카드 이미지 캡처]
     async function shareScorecardImage() {
       const captureEl = $('capture-card');
       if (!captureEl) return;
-      if (typeof window.html2canvas !== 'function') {
-        alert('이미지 생성 도구를 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
-        return;
-      }
       try {
         const canvas = await window.html2canvas(captureEl, { scale: 2, backgroundColor: '#ffffff' });
         canvas.toBlob(async blob => {
@@ -797,20 +921,19 @@
               await navigator.share({
                 files: [file],
                 title: '파크골프 스코어카드',
-                text: `[스포츠산업연구소] ${game.courseName || game.gameName} 스코어 결과`
+                text: `[스포츠산업연구소] ${game.courseName || game.gameName} 라운드 결과`
               });
               return;
             } catch (_) {}
           }
-          // 다운로드 Fallback
           const a = document.createElement('a');
           a.href = canvas.toDataURL('image/png');
           a.download = `parkgolf_scorecard_${Date.now()}.png`;
           a.click();
-          alert('스코어카드 이미지를 저장했습니다.');
+          alert('스코어카드 이미지가 저장되었습니다.');
         });
       } catch (err) {
-        alert('이미지 생성 중 오류가 발생했습니다: ' + err.message);
+        alert('이미지 생성 오류: ' + err.message);
       }
     }
 
@@ -830,9 +953,9 @@
       if (!score) return '–';
       if (!par) return String(score);
       const d = score - par;
-      if (score === 1) return `<span class="badge hio" title="홀인원">🌟 ${score}</span>`;
-      if (d <= -2) return `<span class="badge eagle" title="이글">💖 ${score}</span>`;
-      if (d === -1) return `<span class="badge birdie" title="버디">⭐ ${score}</span>`;
+      if (score === 1) return `<span class="badge hio">🌟 ${score}</span>`;
+      if (d <= -2) return `<span class="badge eagle">💖 ${score}</span>`;
+      if (d === -1) return `<span class="badge birdie">⭐ ${score}</span>`;
       return String(score);
     }
 
@@ -898,8 +1021,12 @@
       </section>`;
     }
 
+    // [홈 화면: 만보기 카드 상시 노출]
     function homeView() {
       const saved = loadLocal();
+      const dist = (pedometerData.steps * 0.0007).toFixed(2);
+      const kcal = Math.floor(pedometerData.steps * 0.038);
+
       return `<main><section class="card center">
         <h1>파크골프 스코어카드</h1>
         <div class="notice" id="connection-box"></div>
@@ -908,49 +1035,98 @@
         ${button('open-join','코드 / QR로 입장','blue')}
         ${button('update-courses','🔄 공용 구장 업데이트','white')}
         ${!isApp() && !installedNow ? button('install','📱 홈 화면에 앱 추가','dark') : ''}
-        ${saved ? button('reset','이 기기의 현재 경기 지우기','red') : ''}
-      </section>${coffee()}<p class="muted center">스포츠산업연구소</p></main>`;
+        ${saved ? button('open-exit-dialog','현재 진행 중인 경기 종료','red') : ''}
+      </section>
+
+      <!-- 실제 기기 센서 연동 만보기 카드 -->
+      <section class="card center pedometer-card">
+        <h3>👟 오늘의 라운드 만보기</h3>
+        <div style="font-size:34px;font-weight:900;color:var(--dark);margin:4px 0" id="home-steps-number">
+          ${pedometerData.steps.toLocaleString()} 걸음
+        </div>
+        <p class="muted" id="home-steps-info">${dist} km 이동 · ${kcal} kcal 소모</p>
+        <button type="button" class="btn ${isSensorListening ? 'green' : 'dark'}" data-a="toggle-sensor">
+          ${isSensorListening ? '🟢 실시간 걸음 감지 중 (작동 중)' : '📱 스마트폰 걸음 센서 연동 시작'}
+        </button>
+        <p style="font-size:12px;color:var(--muted);margin-top:6px">※ 폰을 주머니에 넣고 이동 시 걸음이 자동 누적됩니다.</p>
+      </section>
+
+      ${coffee()}
+      <p class="muted center">스포츠산업연구소</p>
+      </main>`;
     }
 
     function teamSummary() {
-      return `<strong>총 ${draft.players.length}명 · ${teams(draft.players).length}개 조</strong>` +
+      const isNormal = draft.matchType === 'normal';
+      return `<strong>총 ${draft.players.length}명 · ${isNormal ? '1개 조 (친선/개인)' : teams(draft.players).length + '개 조 (단체)'}</strong>` +
         teams(draft.players).map(t => `<div>${t}조: ${draft.players.filter(p => p.team===t)
           .map(p => esc(p.name || '이름 없음') + (p.isRecorder?' 👑(조장)':'')).join(', ')}</div>`).join('');
     }
 
+    // [기능 3: 새 경기 만들기 화면 (일반대회 vs 단체대회)]
     function setupView() {
       const choices = courseChoices();
+      const isNormal = draft.matchType === 'normal';
       const teamCount = Math.max(6, ...teams(draft.players));
+
       return `<main><section class="card">
         <h2>새 경기 설정</h2>
+        
+        <!-- 대회 모드 선택 탭 -->
+        <label class="field">대회 유형 선택</label>
+        <div class="row" style="margin-bottom:12px">
+          <button type="button" class="btn ${isNormal ? 'green' : 'white'}" data-a="set-match-mode" data-mode="normal">
+            👤 일반대회 (1개 조 3~4인)
+          </button>
+          <button type="button" class="btn ${!isNormal ? 'green' : 'white'}" data-a="set-match-mode" data-mode="team">
+            👥 단체대회 (다수 조 편성)
+          </button>
+        </div>
+
         <label class="field">경기 이름<input id="game-name" maxlength="60" value="${esc(draft.gameName)}"></label>
         <label class="field">저장된 구장 선택
           <select id="course-choice">
             <option value="">구장을 선택하세요</option>
-            ${choices.map(c => `<option value="${esc(c.key)}" ${draft.courseKey===c.key?'selected':''}>[${c.label}] ${esc(c.name)} (${c.holeCount}홀${c.pars.every(Boolean)?'':' · 파 미확인 포함'})</option>`).join('')}
+            ${choices.map(c => `<option value="${esc(c.key)}" ${draft.courseKey===c.key?'selected':''}>[${c.label}] ${esc(c.name)} (${c.holeCount}홀)</option>`).join('')}
           </select>
         </label>
         ${button('load-course','선택한 구장 불러오기','blue')}
+        
         <label class="field">구장 이름<input id="course-name" maxlength="80" value="${esc(draft.courseName)}" placeholder="선택 또는 직접 입력"></label>
         <label class="field">홀 수
           <select id="hole-count">${HOLE_COUNTS.map((n,i) =>
             `<option value="${n}" ${n===draft.holeCount?'selected':''}>${n}홀 (${'ABCD'.slice(0,i+1).split('').join('·')}코스)</option>`).join('')}</select>
         </label>
         <label class="check"><input type="checkbox" id="use-par" ${draft.usePar?'checked':''}> 구장 기준 타수(파) 사용</label>
-        <h3>참가자와 조장(기록원) 설정</h3>
+        
+        <h3>참가 선수 및 👑 조장(기록원) 설정</h3>
+        <p class="muted" style="font-size:13px">
+          ${isNormal ? '※ 일반대회는 1개 조(3인 또는 4인)로 진행됩니다.' : '※ 단체대회는 각 조당 3~4인으로 구성하며, [새 조 추가]로 조를 늘릴 수 있습니다.'}
+        </p>
+
         ${draft.players.map((p,i) => `<div class="person">
           <span>${i+1}</span>
           <input aria-label="${i+1}번 선수 이름" maxlength="30" data-i="${i}" data-field="name" value="${esc(p.name)}">
-          <select aria-label="${i+1}번 선수의 조" data-i="${i}" data-field="team">
-            ${indexes(teamCount).map(j => `<option value="${j+1}" ${p.team===j+1?'selected':''}>${j+1}조</option>`).join('')}
-          </select>
+          ${isNormal ? `
+            <div style="font-weight:bold;text-align:center;color:var(--dark)">1조</div>
+          ` : `
+            <select aria-label="${i+1}번 선수의 조" data-i="${i}" data-field="team">
+              ${indexes(teamCount).map(j => `<option value="${j+1}" ${p.team===j+1?'selected':''}>${j+1}조</option>`).join('')}
+            </select>
+          `}
           <select aria-label="${i+1}번 선수의 역할" data-i="${i}" data-field="recorder">
             <option value="0" ${p.isRecorder?'':'selected'}>일반조원</option>
             <option value="1" ${p.isRecorder?'selected':''}>👑조장(기록)</option>
           </select>
         </div>`).join('')}
-        <div class="row">${button('add','＋ 선수 추가','blue')}${button('remove','− 마지막 삭제','red')}</div>
-        ${button('auto-team','4명씩 자동 조 편성','orange')}
+
+        <div class="row">
+          ${button('add','＋ 선수 1명 추가','blue')}
+          ${button('remove','− 선수 삭제','red')}
+        </div>
+        
+        ${!isNormal ? button('add-group','＋ 새 조 추가하기 (4인 1조 단위)','orange') : ''}
+        
         <div class="notice" id="team-summary">${teamSummary()}</div>
         ${button('start','경기 시작 ▶','green')}
         ${button('go-home','취소')}
@@ -1013,7 +1189,12 @@
           <strong>${holeTitle(h)}</strong>
           ${button('next','›','green',`aria-label="다음 홀" ${h===game.holeCount-1?'disabled':''}`)}
         </div>
-        ${button('edit-par',par ? '기준 파 '+par+' · 설정' : '타수 기록 · 파 설정','white')}
+        
+        <div style="display:flex;gap:8px;margin:8px 0">
+          <div style="flex:1">${button('edit-par',par ? '기준 파 '+par+' · 수정' : '타수 기록 · 파 설정','white')}</div>
+          <div style="flex:1">${button('open-exit-dialog','🏁 경기 종료','red')}</div>
+        </div>
+
         <p class="notice" id="room-status"></p>
         
         <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px">
@@ -1063,7 +1244,7 @@
         <h2>전체 스코어카드</h2>
         <p class="muted">⭐버디 · 💖이글 · 🌟홀인원 / 좌우로 밀어서 전체 홀 확인</p>
         
-        <!-- 이미지 캡처 대상 영역 -->
+        <!-- 캡처 대상 영역 -->
         <div id="capture-card">
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
             <h3 style="margin:0">${esc(game.courseName || game.gameName)}</h3>
@@ -1092,7 +1273,10 @@
           ${button('save-my-history','💾 내 기록장에 저장','green')}
           ${button('share-card-img','📸 스코어카드 이미지 저장','blue')}
         </div>
-        ${button('edit-par','구장 파 설정 수정','white')}
+        <div class="row">
+          ${button('edit-par','구장 파 설정 수정','white')}
+          ${button('open-exit-dialog','🏁 경기 종료','red')}
+        </div>
       </section></main>${nav('card')}`;
     }
 
@@ -1116,8 +1300,9 @@
         ${result.logs.length ? `<div class="notice warning"><strong>동타 승부 · 백카운트</strong>${result.logs.map(line => `<div>${esc(line)}</div>`).join('')}</div>` : ''}
         <div class="row">
           ${button('save-my-history','💾 내 기록장에 저장','green')}
-          ${button('share-result','📤 텍스트 순위 공유','blue')}
+          ${button('share-result','📤 텍스트 결과 공유','blue')}
         </div>
+        ${button('open-exit-dialog','🏁 경기 종료하기','red')}
       </section>${coffee()}<p class="muted center">스포츠산업연구소</p></main>${nav('result')}`;
     }
 
@@ -1252,7 +1437,7 @@
       }
     }
 
-    // [이벤트 리스너 통합]
+    // [이벤트 리스너 모음]
     document.addEventListener('input', event => {
       const t = event.target;
       if (view === 'setup' && draft) {
@@ -1307,7 +1492,11 @@
       try {
         switch (btn.dataset.a) {
           case 'new':
-            draft = defaultDraft(); show('setup'); break;
+            draft = defaultDraft('normal'); show('setup'); break;
+          case 'set-match-mode':
+            draft = defaultDraft(btn.dataset.mode); render(); break;
+          case 'add-group':
+            addTeamGroup(); render(); break;
           case 'continue': {
             const saved = loadLocal();
             if (!saved) throw new Error('저장된 경기가 없습니다.');
@@ -1326,10 +1515,7 @@
           case 'add':
             addPlayer(); render(); break;
           case 'remove':
-            if (draft.players.length <= 1) throw new Error('선수가 한 명 이상 필요합니다.');
-            draft.players.pop(); fixRecorders(draft.players); render(); break;
-          case 'auto-team':
-            autoTeams(); render(); break;
+            removePlayer(); render(); break;
           case 'load-course': {
             const c = courseChoices().find(x => x.key === $('course-choice').value);
             if (!c) throw new Error('불러올 구장을 먼저 선택하세요.');
@@ -1387,29 +1573,24 @@
             await share('파크골프 경기 초대','경기 코드: '+game.gameCode,joinURL(game.gameCode)); break;
           case 'share-result':
             await shareResult(); break;
-          case 'reset':
-            if (confirm(['이 기기에 저장된 현재 경기를 지울까요?',
-              '저장한 구장과 서버의 공유 경기는 지우지 않습니다.'].join(NL))) {
-              localStorage.removeItem(GAME_KEY);
-              show('home');
-            }
-            break;
           
-          /* 신규 추가 기능 트리거 */
+          /* 추가된 기능들 */
+          case 'toggle-sensor':
+            await toggleMotionSensor(); break;
+          case 'open-exit-dialog':
+            openExitModal(); break;
+          case 'exit-save':
+            exitGame(true); break;
+          case 'exit-nosave':
+            exitGame(false); break;
           case 'open-delegate':
             openDelegateModal(); break;
           case 'do-delegate':
             await delegateRecorder(btn.dataset.id); break;
-          case 'open-pedometer':
-            openPedometerModal(); break;
-          case 'step-sim':
-            pedometerData.steps += 100;
-            localStorage.setItem(PEDOMETER_KEY, JSON.stringify(pedometerData));
-            openPedometerModal(); break;
           case 'open-history':
             openHistoryModal(); break;
           case 'save-my-history':
-            saveMyGameToHistory(); break;
+            saveMyGameToHistory(true); break;
           case 'delete-history': {
             const list = readJSON(HISTORY_KEY, []).filter(h => h.id !== btn.dataset.id);
             localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
