@@ -1,4 +1,4 @@
-const CACHE_NAME = 'parkgolf-v13'; // 버전을 올려야 폰에서 새로고침을 합니다
+const CACHE_NAME = 'parkgolf-v14'; // 버전을 올려야 폰에서 새로고침을 합니다
 
 const CORE_FILES = [
   './',
