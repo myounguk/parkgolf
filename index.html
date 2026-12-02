@@ -137,7 +137,7 @@
       border: 1px solid var(--border);
     }
     .btn-sm {
-      padding: 8px 12px;
+      padding: 7px 12px;
       font-size: 0.85rem;
       border-radius: 8px;
       width: auto;
@@ -187,6 +187,11 @@
       color: #075985;
       border: 1px solid #bae6fd;
     }
+    .badge-spectator {
+      background: #f3f4f6;
+      color: #4b5563;
+      border: 1px solid #d1d5db;
+    }
     .badge-room {
       background: #dcfce7;
       color: #166534;
@@ -226,13 +231,14 @@
       border-radius: 6px;
       display: inline-block;
     }
+    .score-none { background: #f3f4f6; color: #9ca3af; }
     .score-hio { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
     .score-eagle { background: #fce7f3; color: #be185d; border: 1px solid #fbcfe8; }
     .score-birdie { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .score-par { background: #f3f4f6; color: #374151; }
+    .score-par { background: #eef2ff; color: #3730a3; }
     .score-bogey { background: #e0f2fe; color: #0369a1; }
-    
-    /* Dialog Modal */
+
+    /* Modal Backdrop */
     .modal-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
@@ -249,16 +255,17 @@
       padding: 22px;
       width: 100%;
       max-width: 380px;
+      max-height: 85vh;
+      overflow-y: auto;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
   </style>
 </head>
 <body>
 <div id="app">
-  <!-- Dynamic View Container -->
   <header class="header">
     <h1>⛳ 파크골프 스코어보드</h1>
-    <span id="headerSyncStatus" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px;">🟢 동기화 대기</span>
+    <span id="headerSyncStatus" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px;">🟢 실시간 연결</span>
   </header>
 
   <main class="main" id="mainContent"></main>
@@ -268,12 +275,11 @@
   </footer>
 </div>
 
-<!-- Modal Container -->
 <div id="modalContainer" style="display:none;"></div>
 
 <script>
 /**
- * FIREBASE REALTIME DATABASE CONFIGURATION
+ * 1. FIREBASE & CORE STATE
  */
 const firebaseConfig = {
   databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/",
@@ -281,29 +287,29 @@ const firebaseConfig = {
 };
 
 let db = null;
-let isFirebaseOnline = false;
-
 try {
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   db = firebase.database();
-  isFirebaseOnline = true;
 } catch (e) {
-  console.warn("Firebase 초기화 알림:", e);
+  console.warn("Firebase Init Notice:", e);
 }
 
-// Global State
 let currentView = 'home'; // home, create, join, play, courses, history
 let activeGame = null;
 let currentGroupIndex = 0;
-let currentHoleIndex = 0; // 0 to 17
-let myRole = 'leader'; // 'leader' | 'member'
+let currentHoleIndex = 0; // 0 ~ 17
+
+// Identity state: role = 'recorder' | 'companion' | 'spectator'
+let myIdentity = {
+  role: 'recorder', 
+  groupIndex: 0,
+  playerIndex: 0
+};
+
+let pendingJoinGame = null;
 let currentRegion = '전체';
 let pacerSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
-let pacerActive = false;
 
-// Regional Sample Course Preset
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 const DEFAULT_COURSES = [
   { id: 'c1', region: '서울', name: '여의도 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
@@ -315,15 +321,19 @@ const DEFAULT_COURSES = [
   { id: 'c7', region: '제주', name: '제주 회천 파크골프장 (18홀)', pars: [4,3,4,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] }
 ];
 
-// Helper: 4-digit code generator
+function getAllCourses() {
+  const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  return [...DEFAULT_COURSES, ...custom];
+}
+
 function gen4DigitCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
-// Local Storage Handlers
 function saveActiveGameLocally() {
   if (activeGame) {
     localStorage.setItem('parkgolf_game_v8', JSON.stringify(activeGame));
+    localStorage.setItem('parkgolf_identity_' + activeGame.roomCode, JSON.stringify(myIdentity));
   } else {
     localStorage.removeItem('parkgolf_game_v8');
   }
@@ -332,11 +342,23 @@ function saveActiveGameLocally() {
 function loadActiveGameLocally() {
   const data = localStorage.getItem('parkgolf_game_v8');
   if (data) {
-    try { activeGame = JSON.parse(data); } catch(e) {}
+    try {
+      activeGame = JSON.parse(data);
+      const ident = localStorage.getItem('parkgolf_identity_' + activeGame.roomCode);
+      if (ident) myIdentity = JSON.parse(ident);
+    } catch(e) {}
   }
 }
 
-// Hardware Step Sensor (Device Motion)
+function closeModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'none';
+  modal.innerHTML = '';
+}
+
+/**
+ * 2. HARDWARE STEP SENSOR
+ */
 function initStepSensor() {
   if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
     if (typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -352,7 +374,6 @@ function initStepSensor() {
 let lastAccelMag = 0;
 let lastStepTime = 0;
 function startMotionListener() {
-  pacerActive = true;
   window.addEventListener('devicemotion', (e) => {
     const acc = e.accelerationIncludingGravity;
     if (!acc) return;
@@ -373,47 +394,23 @@ function startMotionListener() {
   });
 }
 
-// Show Permission Alert Guide Modal
-function showFirebasePermissionNotice() {
-  const modal = document.getElementById('modalContainer');
-  modal.style.display = 'flex';
-  modal.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-content">
-        <h3 style="color:#b91c1c; margin-bottom:8px; font-size:1.1rem; display:flex; align-items:center; gap:6px;">
-          ⚠️ Firebase 접근 권한 안내
-        </h3>
-        <p style="font-size:0.88rem; color:#4b5563; line-height:1.45; margin-bottom:12px;">
-          Firebase 데이터베이스 보안 규칙이 <strong>읽기/쓰기 차단</strong> 상태입니다.<br/>
-          아래 순서로 규칙을 변경하시면 즉시 4자리 방 번호 실시간 공유가 작동합니다!
-        </p>
-        <div style="background:#f3f4f6; padding:10px; border-radius:8px; font-size:0.8rem; margin-bottom:14px; text-align:left;">
-          1. <strong>Firebase 콘솔</strong> 접속<br/>
-          2. <strong>Realtime Database > 규칙(Rules)</strong> 이동<br/>
-          3. 아래 코드로 변경 후 <strong>[게시]</strong> 클릭<br/>
-          <pre style="background:#e5e7eb; padding:6px; border-radius:4px; margin-top:4px; font-weight:700;">{ ".read": true, ".write": true }</pre>
-        </div>
-        <div style="font-size:0.8rem; color:#15803d; margin-bottom:14px; font-weight:600;">
-          * 현재 기기는 로컬 오프라인 모드로 안전하게 작동 중입니다.
-        </div>
-        <button class="btn btn-green" onclick="closeModal()">확인 (로컬 모드로 계속)</button>
-      </div>
-    </div>
-  `;
+function resetSteps() {
+  if (confirm("걸음 수를 초기화하시겠습니까?")) {
+    pacerSteps = 0;
+    localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+    renderHomeView();
+  }
 }
 
-function closeModal() {
-  const modal = document.getElementById('modalContainer');
-  modal.style.display = 'none';
-  modal.innerHTML = '';
-}
-
-// Firebase Realtime Sync Helpers
+/**
+ * 3. FIREBASE SYNC & PERMISSION CHECK
+ */
 function syncGameToFirebase(gameObj) {
   if (!db || !gameObj || !gameObj.roomCode) return;
   db.ref('rooms/' + gameObj.roomCode).set(gameObj).catch(err => {
     if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
-      showFirebasePermissionNotice();
+      const statusEl = document.getElementById('headerSyncStatus');
+      if (statusEl) statusEl.innerText = '🟡 로컬 모드';
     }
   });
 }
@@ -421,27 +418,21 @@ function syncGameToFirebase(gameObj) {
 function listenFirebaseRoom(code) {
   if (!db || !code) return;
   const statusEl = document.getElementById('headerSyncStatus');
-  if (statusEl) statusEl.innerText = '🔄 동기화 연결 중';
-  
   db.ref('rooms/' + code).on('value', (snapshot) => {
     const data = snapshot.val();
     if (data) {
       activeGame = data;
       saveActiveGameLocally();
-      if (statusEl) statusEl.innerText = '🟢 실시간 연결됨 (' + code + ')';
+      if (statusEl) statusEl.innerText = '🟢 실시간 연결 (' + code + ')';
       if (currentView === 'play') renderPlayView();
-    }
-  }, (err) => {
-    if (statusEl) statusEl.innerText = '🟡 로컬 모드';
-    if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
-      showFirebasePermissionNotice();
     }
   });
 }
 
-// Routing & Views
+/**
+ * 4. ROUTER
+ */
 function render() {
-  const container = document.getElementById('mainContent');
   if (currentView === 'home') renderHomeView();
   else if (currentView === 'create') renderCreateView();
   else if (currentView === 'join') renderJoinView();
@@ -450,7 +441,9 @@ function render() {
   else if (currentView === 'history') renderHistoryView();
 }
 
-// VIEW 1: HOME
+/**
+ * VIEW 1: HOME
+ */
 function renderHomeView() {
   const container = document.getElementById('mainContent');
   container.innerHTML = `
@@ -471,7 +464,7 @@ function renderHomeView() {
       </div>
     </div>
 
-    <!-- Active Match Alert Card (if any) -->
+    <!-- Active Match Alert Card -->
     ${activeGame ? `
       <div class="card" style="border:2px solid var(--green); background:var(--light);">
         <div class="card-title" style="margin-bottom:6px;">
@@ -500,11 +493,11 @@ function renderHomeView() {
         </button>
       </div>
       <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
-        🔢 4자리 방 번호로 참가하기
+        🔢 4자리 방 번호로 입장 (선수/관전)
       </button>
     </div>
 
-    <!-- Additional Tools Card -->
+    <!-- Management Tools -->
     <div class="card">
       <div class="card-title">📂 기록 및 코스 관리</div>
       <div class="grid-2">
@@ -515,28 +508,24 @@ function renderHomeView() {
   `;
 }
 
-function resetSteps() {
-  if (confirm("걸음 수를 초기화하시겠습니까?")) {
-    pacerSteps = 0;
-    localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
-    renderHomeView();
-  }
-}
-
-// VIEW 2: CREATE MATCH (일반 vs 단체)
+/**
+ * VIEW 2: CREATE MATCH
+ */
 let draftConfig = null;
 function startNewDraft(type) {
+  const defaultCourse = DEFAULT_COURSES[0];
   draftConfig = {
-    matchType: type, // 'normal' | 'team'
+    matchType: type,
     roomCode: gen4DigitCode(),
-    courseId: 'c1',
-    courseName: '여의도 파크골프장 (18홀)',
-    pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5],
+    courseId: defaultCourse.id,
+    courseName: defaultCourse.name,
+    pars: [...defaultCourse.pars],
     groups: [
       {
         name: '1조',
         recorderIndex: 0,
         players: ['선수 1', '선수 2', '선수 3', '선수 4'],
+        // 타수 0에서 시작 (18홀 모두 0타)
         scores: Array(4).fill(0).map(() => Array(18).fill(0))
       }
     ]
@@ -551,23 +540,21 @@ function renderCreateView() {
     <div class="card">
       <div class="card-title">
         <span>${draftConfig.matchType === 'normal' ? '👤 일반 대회 만들기' : '👥 단체 대회 만들기'}</span>
-        <span class="badge badge-room">방 번호: ${draftConfig.roomCode}</span>
+        <span class="badge badge-room">${draftConfig.roomCode}</span>
       </div>
 
-      <!-- Course Selection -->
       <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">구장 선택</label>
       <div class="filter-tabs" style="margin-top:6px;">
         ${REGIONS.map(r => `
-          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="filterCourseRegion('${r}')">${r}</button>
+          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="filterCreateCourseRegion('${r}')">${r}</button>
         `).join('')}
       </div>
       <select class="input" style="margin-bottom:14px;" onchange="selectDraftCourse(this.value)">
-        ${DEFAULT_COURSES.filter(c => currentRegion === '전체' || c.region === currentRegion).map(c => `
-          <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name}</option>
+        ${getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion).map(c => `
+          <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
         `).join('')}
       </select>
 
-      <!-- Groups & Players -->
       <div id="groupListContainer">
         ${draftConfig.groups.map((g, gIdx) => `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
@@ -605,13 +592,13 @@ function renderCreateView() {
   `;
 }
 
-function filterCourseRegion(r) {
+function filterCreateCourseRegion(r) {
   currentRegion = r;
   renderCreateView();
 }
 
 function selectDraftCourse(cid) {
-  const c = DEFAULT_COURSES.find(x => x.id === cid);
+  const c = getAllCourses().find(x => x.id === cid);
   if (c) {
     draftConfig.courseId = c.id;
     draftConfig.courseName = c.name;
@@ -664,7 +651,11 @@ function updatePlayerName(gIdx, pIdx, val) {
 
 function finalizeCreateGame() {
   activeGame = JSON.parse(JSON.stringify(draftConfig));
-  myRole = 'leader';
+  myIdentity = {
+    role: 'recorder',
+    groupIndex: 0,
+    playerIndex: 0
+  };
   currentGroupIndex = 0;
   currentHoleIndex = 0;
   saveActiveGameLocally();
@@ -674,59 +665,140 @@ function finalizeCreateGame() {
   render();
 }
 
-// VIEW 3: JOIN MATCH VIA 4-DIGIT CODE
+/**
+ * VIEW 3: JOIN MATCH & SELECT PLAYER / SPECTATOR
+ */
 function renderJoinView() {
   const container = document.getElementById('mainContent');
   container.innerHTML = `
     <div class="card">
       <div class="card-title">🔢 4자리 방 번호로 입장</div>
       <p style="font-size:0.88rem; color:var(--gray); margin-bottom:14px;">
-        조장(기록원)이 생성한 <strong>4자리 숫자 코드</strong>를 입력하세요.
+        조장이 공유한 <strong>4자리 숫자 코드</strong>를 입력하세요.
       </p>
-      <input type="tel" id="joinRoomInput" class="input" maxlength="4" placeholder="예: 1234" style="font-size:1.4rem; letter-spacing:4px; text-align:center; font-weight:800; margin-bottom:14px;" />
+      <input type="tel" id="joinRoomInput" class="input" maxlength="4" placeholder="예: 5134" style="font-size:1.5rem; letter-spacing:6px; text-align:center; font-weight:800; margin-bottom:14px;" />
       
       <div class="grid-2">
         <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
-        <button class="btn btn-green" onclick="executeJoinRoom()">입장하기</button>
+        <button class="btn btn-green" onclick="fetchRoomAndPromptIdentity()">방 조회하기</button>
       </div>
     </div>
   `;
 }
 
-function executeJoinRoom() {
+function fetchRoomAndPromptIdentity() {
   const code = (document.getElementById('joinRoomInput').value || '').trim();
   if (!/^\d{4}$/.test(code)) {
     alert("4자리 숫자 코드를 올바르게 입력해주세요.");
     return;
   }
   if (!db) {
-    alert("Firebase 연결을 확인할 수 없습니다. 로컬 모드로 동작합니다.");
+    alert("Firebase 데이터베이스 연결이 필요합니다.");
     return;
   }
-  db.ref('rooms/' + code).once('value', (snapshot) => {
+  db.ref('rooms/' + code).once('value').then(snapshot => {
     const data = snapshot.val();
-    if (data) {
-      activeGame = data;
-      myRole = 'member'; // 일반 동반자
-      currentGroupIndex = 0;
-      currentHoleIndex = 0;
-      saveActiveGameLocally();
-      listenFirebaseRoom(code);
-      currentView = 'play';
-      render();
+    if (data && data.groups) {
+      pendingJoinGame = data;
+      showJoinIdentityModal();
     } else {
       alert("해당 방 번호의 경기를 찾을 수 없습니다.");
     }
   }).catch(err => {
-    if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
-      showFirebasePermissionNotice();
-    } else {
-      alert("입장 중 오류가 발생했습니다: " + err.message);
-    }
+    alert("방 조회 실패: " + err.message);
   });
 }
 
-// VIEW 4: PLAY SCORECARD & DELEGATION
+function showJoinIdentityModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">👤 동반자 및 역할 선택</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          내가 어떤 선수인지 선택하거나 관전 모드를 선택하세요.
+        </p>
+
+        <label style="font-size:0.85rem; font-weight:700;">소속 조 선택</label>
+        <select id="selectJoinGroup" class="input" style="margin:6px 0 12px;" onchange="renderJoinPlayerButtons()">
+          ${pendingJoinGame.groups.map((g, idx) => `
+            <option value="${idx}">${g.name}</option>
+          `).join('')}
+        </select>
+
+        <label style="font-size:0.85rem; font-weight:700;">선수 본인 선택</label>
+        <div id="joinPlayersChoiceList" style="display:flex; flex-direction:column; gap:8px; margin:8px 0 14px;"></div>
+
+        <hr style="border:none; border-top:1px dashed var(--border); margin:12px 0;" />
+        <button class="btn btn-sub" onclick="confirmJoinAsSpectator()" style="margin-bottom:8px;">
+          👁️ 관전 모드로 입장 (수정 불가)
+        </button>
+        <button class="btn btn-outline" onclick="closeModal()">취소</button>
+      </div>
+    </div>
+  `;
+  renderJoinPlayerButtons();
+}
+
+function renderJoinPlayerButtons() {
+  const grpIdx = parseInt(document.getElementById('selectJoinGroup').value, 10);
+  const grp = pendingJoinGame.groups[grpIdx];
+  const listEl = document.getElementById('joinPlayersChoiceList');
+  if (!grp || !listEl) return;
+
+  listEl.innerHTML = grp.players.map((pName, pIdx) => {
+    const isRec = (grp.recorderIndex === pIdx);
+    return `
+      <button class="btn btn-sub" style="justify-content:space-between;" onclick="confirmJoinAsPlayer(${grpIdx}, ${pIdx})">
+        <span>👤 <strong>${pName}</strong></span>
+        <span style="font-size:0.8rem; color:${isRec ? '#b45309' : 'var(--gray)'};">
+          ${isRec ? '👑 기록원' : '동반자'}
+        </span>
+      </button>
+    `;
+  }).join('');
+}
+
+function confirmJoinAsPlayer(grpIdx, pIdx) {
+  const grp = pendingJoinGame.groups[grpIdx];
+  const isRec = (grp.recorderIndex === pIdx);
+  myIdentity = {
+    role: isRec ? 'recorder' : 'companion',
+    groupIndex: grpIdx,
+    playerIndex: pIdx
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = grpIdx;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
+
+function confirmJoinAsSpectator() {
+  myIdentity = {
+    role: 'spectator',
+    groupIndex: 0,
+    playerIndex: -1
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = 0;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
+
+/**
+ * VIEW 4: PLAY SCORECARD & IN-GAME COURSE UPDATE
+ */
 function renderPlayView() {
   if (!activeGame) {
     currentView = 'home';
@@ -736,23 +808,37 @@ function renderPlayView() {
 
   const g = activeGame.groups[currentGroupIndex];
   const par = activeGame.pars[currentHoleIndex];
-  const isLeader = (myRole === 'leader');
+
+  // 수정 권한: 현재 조의 recorderIndex 선수 본인일 경우만 허용
+  const canEdit = (myIdentity.role === 'recorder' && myIdentity.groupIndex === currentGroupIndex);
+
+  let roleBadge = '<span class="badge badge-spectator">👁️ 관전 모드</span>';
+  if (myIdentity.role === 'recorder' && myIdentity.groupIndex === currentGroupIndex) {
+    roleBadge = '<span class="badge badge-leader">👑 조장/기록원 (입력가능)</span>';
+  } else if (myIdentity.role === 'companion' || myIdentity.role === 'recorder') {
+    roleBadge = '<span class="badge badge-member">🔒 일반조원 (조회)</span>';
+  }
 
   const container = document.getElementById('mainContent');
   container.innerHTML = `
-    <!-- Match Info Bar -->
+    <!-- Top Match Info Card -->
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <span class="badge ${isLeader ? 'badge-leader' : 'badge-member'}">
-            ${isLeader ? '👑 조장/기록원' : '🔒 일반조원 (조회)'}
-          </span>
-          <strong style="font-size:0.95rem; margin-left:4px;">${activeGame.courseName}</strong>
+          ${roleBadge}
+          <strong style="font-size:0.95rem; margin-left:6px;">${activeGame.courseName}</strong>
         </div>
         <span class="badge badge-room">${activeGame.roomCode}</span>
       </div>
 
-      <!-- Multiple Groups Tab (if Team Match) -->
+      <!-- Course Update Button (기록원 전용) -->
+      ${canEdit ? `
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장 업데이트</button>
+        </div>
+      ` : ''}
+
+      <!-- Team Match Groups Tab -->
       ${activeGame.groups.length > 1 ? `
         <div class="filter-tabs" style="margin-top:10px; margin-bottom:0;">
           ${activeGame.groups.map((grp, idx) => `
@@ -772,7 +858,7 @@ function renderPlayView() {
         <button class="btn btn-sm btn-sub" onclick="changeHole(1)" ${currentHoleIndex === 17 ? 'disabled style="opacity:0.4;"' : ''}>다음홀 ▶</button>
       </div>
       
-      <!-- Quick Hole Selector (1-18) -->
+      <!-- Quick Hole Grid -->
       <div style="display:grid; grid-template-columns: repeat(9, 1fr); gap:4px; margin-top:8px;">
         ${activeGame.pars.map((p, idx) => `
           <button onclick="setHole(${idx})" style="padding:4px 0; font-size:0.75rem; font-weight:700; border-radius:6px; border:1px solid var(--border); background:${idx === currentHoleIndex ? 'var(--green)' : '#fff'}; color:${idx === currentHoleIndex ? '#fff' : 'var(--text)'}; cursor:pointer;">
@@ -782,46 +868,57 @@ function renderPlayView() {
       </div>
     </div>
 
-    <!-- Players Scoring Cards -->
+    <!-- Scores List (0타 시작) -->
     <div class="card">
       <div class="card-title">
         <span>⛳ ${g.name} 타수 입력</span>
-        ${isLeader ? `<button class="btn btn-sm btn-sub" onclick="showDelegationModal()">👑 기록원 위임</button>` : ''}
+        ${canEdit ? `<button class="btn btn-sm btn-sub" onclick="showDelegationModal()">👑 기록원 넘기기</button>` : ''}
       </div>
 
       ${g.players.map((pName, pIdx) => {
-        const score = g.scores[pIdx][currentHoleIndex] || par;
-        const totalScore = g.scores[pIdx].reduce((a, b) => a + (b || 0), 0);
-        const diff = score - par;
+        const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined) 
+                      ? g.scores[pIdx][currentHoleIndex] : 0;
+        const totalScore = (g.scores && g.scores[pIdx]) ? g.scores[pIdx].reduce((a, b) => a + (b || 0), 0) : 0;
+
         let badgeHtml = '';
-        if (score === 1) badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
-        else if (diff <= -2) badgeHtml = `<span class="score-badge-box score-eagle">💖 이글</span>`;
-        else if (diff === -1) badgeHtml = `<span class="score-badge-box score-birdie">⭐ 버디</span>`;
-        else if (diff === 0) badgeHtml = `<span class="score-badge-box score-par">파</span>`;
-        else badgeHtml = `<span class="score-badge-box score-bogey">+${diff}</span>`;
+        if (score === 0) {
+          badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
+        } else if (score === 1) {
+          badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
+        } else {
+          const diff = score - par;
+          if (diff <= -2) badgeHtml = `<span class="score-badge-box score-eagle">💖 이글</span>`;
+          else if (diff === -1) badgeHtml = `<span class="score-badge-box score-birdie">⭐ 버디</span>`;
+          else if (diff === 0) badgeHtml = `<span class="score-badge-box score-par">파</span>`;
+          else badgeHtml = `<span class="score-badge-box score-bogey">+${diff}</span>`;
+        }
 
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f0f0f0;">
             <div>
-              <div style="font-weight:700; font-size:0.95rem;">${pName}</div>
-              <div style="font-size:0.8rem; color:var(--gray);">총계: <strong>${totalScore}타</strong> | ${badgeHtml}</div>
+              <div style="font-weight:700; font-size:0.95rem;">
+                ${pName} ${g.recorderIndex === pIdx ? '<span style="color:#b45309; font-size:0.8rem;">(기록원)</span>' : ''}
+              </div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+                총타수: <strong>${totalScore}타</strong> | ${badgeHtml}
+              </div>
             </div>
             
-            ${isLeader ? `
+            ${canEdit ? `
               <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, -1)">-</button>
-                <span style="font-size:1.3rem; font-weight:800; min-width:28px; text-align:center;">${score}</span>
+                <span style="font-size:1.35rem; font-weight:800; min-width:30px; text-align:center; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score}</span>
                 <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, 1)">+</button>
               </div>
             ` : `
-              <span style="font-size:1.3rem; font-weight:800; color:var(--dark);">${score}타</span>
+              <span style="font-size:1.3rem; font-weight:800; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score === 0 ? '미입력' : score + '타'}</span>
             `}
           </div>
         `;
       }).join('')}
     </div>
 
-    <!-- Match Controller Grid -->
+    <!-- Match Controls -->
     <div class="grid-2" style="margin-top:14px;">
       <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
       <button class="btn btn-gold" onclick="captureAndShareScorecard()">📸 스코어카드 저장</button>
@@ -847,17 +944,71 @@ function setHole(idx) {
   renderPlayView();
 }
 
+// 0에서 시작하는 타수 가감 (0 이하로 안 내려감)
 function adjustScore(pIdx, delta) {
   const g = activeGame.groups[currentGroupIndex];
-  const cur = g.scores[pIdx][currentHoleIndex] || activeGame.pars[currentHoleIndex];
-  const updated = Math.max(1, cur + delta);
+  if (!g.scores[pIdx]) g.scores[pIdx] = Array(18).fill(0);
+  const cur = g.scores[pIdx][currentHoleIndex] || 0;
+  const updated = Math.max(0, cur + delta);
   g.scores[pIdx][currentHoleIndex] = updated;
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
   renderPlayView();
 }
 
-// Delegation Modal
+/**
+ * 5. IN-GAME COURSE UPDATE MODAL
+ */
+let updateCourseRegion = '전체';
+function showCourseUpdateModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">⛳ 구장 및 PAR 정보 업데이트</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:12px;">
+          구장을 변경하면 참가자 전원에게 실시간 반영되며, <strong>입력된 기존 타수는 그대로 유지</strong>됩니다.
+        </p>
+        
+        <div class="filter-tabs">
+          ${REGIONS.map(r => `
+            <button class="filter-tab ${r === updateCourseRegion ? 'active' : ''}" onclick="updateCourseRegion='${r}'; showCourseUpdateModal();">${r}</button>
+          `).join('')}
+        </div>
+
+        <select id="selectUpdateCourse" class="input" style="margin-bottom:14px;">
+          ${getAllCourses().filter(c => updateCourseRegion === '전체' || c.region === updateCourseRegion).map(c => `
+            <option value="${c.id}" ${c.id === activeGame.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+          `).join('')}
+        </select>
+
+        <button class="btn btn-green" onclick="applyCourseUpdate()">구장 업데이트 적용</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="closeModal()">취소</button>
+      </div>
+    </div>
+  `;
+}
+
+function applyCourseUpdate() {
+  const selId = document.getElementById('selectUpdateCourse').value;
+  const course = getAllCourses().find(c => c.id === selId);
+  if (!course) return;
+
+  activeGame.courseId = course.id;
+  activeGame.courseName = course.name;
+  activeGame.pars = [...course.pars];
+
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  closeModal();
+  alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
+  renderPlayView();
+}
+
+/**
+ * 6. DELEGATION MODAL
+ */
 function showDelegationModal() {
   const g = activeGame.groups[currentGroupIndex];
   const modal = document.getElementById('modalContainer');
@@ -865,8 +1016,8 @@ function showDelegationModal() {
   modal.innerHTML = `
     <div class="modal-backdrop">
       <div class="modal-content">
-        <h3 style="color:var(--dark); margin-bottom:12px; font-size:1.1rem;">👑 기록원(조장) 권한 넘기기</h3>
-        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">스코어 입력 권한을 넘길 동반자를 선택하세요.</p>
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">👑 기록원 권한 넘기기</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">타수 입력 권한을 넘길 동반자를 선택하세요.</p>
         <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
           ${g.players.map((p, idx) => `
             <button class="btn btn-sub" onclick="delegateRole(${idx})">${p} 님에게 위임</button>
@@ -880,22 +1031,26 @@ function showDelegationModal() {
 
 function delegateRole(idx) {
   activeGame.groups[currentGroupIndex].recorderIndex = idx;
-  myRole = 'member'; // 나는 일반 조원으로 변경
-  closeModal();
+  if (myIdentity.playerIndex !== idx) {
+    myIdentity.role = 'companion';
+  }
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
+  closeModal();
   alert("기록원 권한이 위임되었습니다.");
   renderPlayView();
 }
 
-// Exit Match with 2-Branch Dialog
+/**
+ * 7. EXIT MATCH WITH 2-BRANCH MODAL
+ */
 function promptExitGame() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
   modal.innerHTML = `
     <div class="modal-backdrop">
       <div class="modal-content">
-        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.1rem;">⛳ 라운드 종료</h3>
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">⛳ 라운드 종료</h3>
         <p style="font-size:0.88rem; color:var(--gray); margin-bottom:16px;">
           경기를 종료하시겠습니까? 기록을 보관하거나 즉시 종료할 수 있습니다.
         </p>
@@ -920,6 +1075,9 @@ function exitGameAction(saveToHistory) {
     });
     localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
   }
+  if (activeGame) {
+    localStorage.removeItem('parkgolf_identity_' + activeGame.roomCode);
+  }
   activeGame = null;
   localStorage.removeItem('parkgolf_game_v8');
   closeModal();
@@ -927,9 +1085,12 @@ function exitGameAction(saveToHistory) {
   render();
 }
 
-// VIEW 5: COURSES LIST
+/**
+ * 8. COURSES MANAGEMENT VIEW
+ */
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
+  const all = getAllCourses();
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -942,7 +1103,7 @@ function renderCoursesView() {
         `).join('')}
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
-        ${DEFAULT_COURSES.filter(c => currentRegion === '전체' || c.region === currentRegion).map(c => `
+        ${all.filter(c => currentRegion === '전체' || c.region === currentRegion).map(c => `
           <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
             <div style="font-weight:700; color:var(--dark);">${c.name}</div>
             <div style="font-size:0.8rem; color:var(--gray); margin-top:4px;">
@@ -955,7 +1116,9 @@ function renderCoursesView() {
   `;
 }
 
-// VIEW 6: HISTORY VIEW
+/**
+ * 9. HISTORY VIEW
+ */
 function renderHistoryView() {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
   const container = document.getElementById('mainContent');
@@ -984,11 +1147,13 @@ function renderHistoryView() {
   `;
 }
 
-// Scorecard Capture Function
+/**
+ * 10. HIGH QUALITY RETINA CAPTURE
+ */
 function captureAndShareScorecard() {
   const node = document.getElementById('mainContent');
   if (typeof html2canvas === 'undefined') {
-    alert("캡처 모듈을 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+    alert("캡처 모듈을 불러오는 중입니다.");
     return;
   }
   html2canvas(node, { scale: 2 }).then(canvas => {
@@ -997,11 +1162,11 @@ function captureAndShareScorecard() {
     link.href = canvas.toDataURL('image/png');
     link.click();
   }).catch(e => {
-    alert("이미지 저장 중 오류가 발생했습니다: " + e.message);
+    alert("이미지 저장 실패: " + e.message);
   });
 }
 
-// Initialize Application
+// App Launch
 window.addEventListener('DOMContentLoaded', () => {
   loadActiveGameLocally();
   if (activeGame && activeGame.roomCode) {
