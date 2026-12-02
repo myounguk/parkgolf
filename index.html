@@ -667,7 +667,7 @@ function renderHomeView() {
         </button>
       </div>
       <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
-        🔢 4자리 방 번호로 입장 (선수/관전)
+        🔢 4자리 방 번호로 입장
       </button>
     </div>
 
@@ -686,20 +686,20 @@ function renderHomeView() {
       </div>
     </div>
 
-    <!-- 🎓 대학교 입시 홍보 배너 카드 (클릭 시 상담 팝업 연결) -->
+    <!-- 🎓 대구보건대학교 파크골프전문지도학과 홍보 배너 카드 (클릭 시 상담 팝업 연결) -->
     <div class="card" style="background: linear-gradient(135deg, #f9fbf9 0%, #edf7ef 100%); border: 1.5px solid var(--mid); cursor: pointer; position: relative; overflow: hidden;" onclick="openAdmissionsModal()">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span class="badge" style="background: var(--gold); color: #4a3800; font-weight: 800;">🎓 2026학년도 신·편입생 모집</span>
+        <span class="badge" style="background: var(--gold); color: #4a3800; font-weight: 800;">🎓 대구보건대학교 신·편입생 모집</span>
         <span style="font-size: 0.72rem; color: var(--gray);">입학안내 홍보</span>
       </div>
       <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px;">
         <div style="font-size: 2.1rem; line-height: 1;">🏛️</div>
         <div style="flex: 1;">
           <div style="font-weight: 800; font-size: 0.98rem; color: var(--dark); letter-spacing: -0.3px;">
-            스포츠지도학 & 파크골프 지도자 전공
+            파크골프전문지도학과
           </div>
           <div style="font-size: 0.78rem; color: #4b5563; margin-top: 3px; line-height: 1.35;">
-            배움에는 나이가 없습니다! 성인학습자·만학도 특별장학 혜택 및 주말/야간 집중과정
+            국내 최초·최고의 파크골프 전문 지도자 양성! 성인학습자·만학도 특별장학 혜택 및 실무 중심 교육
           </div>
         </div>
       </div>
@@ -712,7 +712,7 @@ function renderHomeView() {
 }
 
 /**
- * 🎓 대학교 입시 홍보 상세 모달 팝업 함수
+ * 🎓 대구보건대학교 파크골프전문지도학과 입시 홍보 상세 모달 팝업 함수
  */
 function openAdmissionsModal() {
   const modal = document.getElementById('modalContainer');
@@ -722,39 +722,45 @@ function openAdmissionsModal() {
       <div class="modal-content" style="max-width:440px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:2px solid var(--light); padding-bottom:8px;">
           <h3 style="color:var(--dark); font-size:1.15rem; display:flex; align-items:center; gap:6px;">
-            🎓 2026학년도 신·편입생 모집
+            🎓 대구보건대학교 신·편입생 모집
           </h3>
           <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
         </div>
 
         <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
           <div style="font-weight:800; color:var(--dark); font-size:1rem; margin-bottom:4px;">
-            🏛️ 미래 스포츠산업 전문지도자 양성과정
+            🏛️ 대구보건대학교 파크골프전문지도학과
           </div>
           <p style="font-size:0.83rem; color:#444; line-height:1.45;">
-            파크골프 지도자, 생활체육 지도사 자격 취득 및 스포츠 경영·마케팅 실무 중심의 체계적인 학위 과정입니다.
+            체계적인 파크골프 이론과 실기, 스포츠 지도사 자격 취득, 파크골프장 조성 및 경영 실무를 선도하는 전문 지도자 양성과정입니다.
           </p>
         </div>
 
         <div style="font-size:0.85rem; color:var(--text); line-height:1.6; margin-bottom:16px;">
           <div style="margin-bottom:6px;">
-            <strong>📌 모집 대상:</strong> 고교 졸업(예정)자, 대졸자, 만학도, 성인학습자
+            <strong>📌 모집 대상:</strong> 고교 졸업(예정)자, 대졸자, 성인학습자, 만학도, 동호인
           </div>
           <div style="margin-bottom:6px;">
-            <strong>🎁 장학 혜택:</strong> 동호인·만학도 특별장학금 및 국가장학금 지원 혜택
+            <strong>🎁 장학 혜택:</strong> 성인학습자·만학도 맞춤형 특별장학금 및 국가장학금 혜택
+          </div>
+          <div style="margin-bottom:6px;">
+            <strong>⏰ 수업 방식:</strong> 주말 / 야간 / 온·오프라인 성인학습자 맞춤형 집중수업 지원
           </div>
           <div>
-            <strong>⏰ 수업 방식:</strong> 주말 / 야간 / 온·오프라인 집중수업 지원
+            <strong>📞 입학 상담:</strong> 053-320-1811
           </div>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:8px;">
-          <a href="tel:02-000-0000" class="btn btn-green" style="text-decoration:none;">
-            📞 입학상담 전화 바로걸기 (02-000-0000)
+          <a href="tel:053-320-1811" class="btn btn-green" style="text-decoration:none;">
+            📞 입학상담 전화 바로걸기 (053-320-1811)
           </a>
-          <button class="btn btn-outline" onclick="alert('대학교 입학처 홈페이지로 이동합니다.'); closeModal();">
-            🌐 대학교 입학처 홈페이지 방문
-          </button>
+          <a href="https://parkgolf.dhc.ac.kr/main" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="text-decoration:none; text-align:center;">
+            ⛳ 파크골프전문지도학과 홈페이지
+          </a>
+          <a href="https://www.dhc.ac.kr/iphak" target="_blank" rel="noopener noreferrer" class="btn btn-sub" style="text-decoration:none; text-align:center;">
+            🌐 대구보건대학교 입학처 바로가기
+          </a>
           <button class="btn btn-sub" onclick="closeModal()">닫기</button>
         </div>
       </div>
@@ -1288,7 +1294,7 @@ function openCourseManageModal() {
         </p>
 
         <button class="btn btn-green" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
-          🔄 courses.json 최신 데이터 동기화
+          🔄 최신 데이터 동기화
         </button>
 
         <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
