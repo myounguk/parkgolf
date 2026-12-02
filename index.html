@@ -498,7 +498,6 @@ function evaluateMyRole() {
   const curRecorderIdx = Number(grp.recorderIndex ?? 0);
   const myPlayerIdx = Number(myIdentity.playerIndex);
 
-  // 내가 현재 선택된 조에 소속되어 있고, 내 번호가 현재 recorderIndex와 같으면 무조건 기록원!
   if (Number(myIdentity.groupIndex) === Number(currentGroupIndex) && myPlayerIdx === curRecorderIdx) {
     myIdentity.role = 'recorder';
     return true;
@@ -583,14 +582,12 @@ function listenFirebaseRoom(code) {
 
       activeGame = data;
 
-      // 🔥 실시간 내 역할 재평가 (기록원 넘겨받음 즉각 반영!)
       const isNowRec = evaluateMyRole();
       saveActiveGameLocally();
 
       const newRec = (activeGame.groups && activeGame.groups[currentGroupIndex])
         ? Number(activeGame.groups[currentGroupIndex].recorderIndex) : null;
 
-      // 넘겨받은 바로 그 순간 진동 & 안내창 발생!
       if (prevRec !== null && prevRec !== newRec && isNowRec) {
         if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
         alert("🎉 기록원 권한을 넘겨받았습니다!\n이제 타수를 직접 입력하실 수 있습니다.");
@@ -615,7 +612,7 @@ function render() {
 }
 
 /**
- * VIEW 1: HOME
+ * VIEW 1: HOME (대학교 입시 홍보 배너 카드 포함)
  */
 function renderHomeView() {
   const container = document.getElementById('mainContent');
@@ -670,12 +667,12 @@ function renderHomeView() {
         </button>
       </div>
       <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
-        🔢 4자리 방 번호로 입장
+        🔢 4자리 방 번호로 입장 (선수/관전)
       </button>
     </div>
 
     <!-- Course & Record Management -->
-    <div class="card">
+    <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
         <span>📂 기록 및 코스 관리</span>
         <span style="font-size:0.8rem; color:var(--mid); font-weight:700;">등록 구장: ${totalCoursesCount}개</span>
@@ -686,6 +683,80 @@ function renderHomeView() {
           <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
         </div>
         <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 업데이트 및 신규 등록</button>
+      </div>
+    </div>
+
+    <!-- 🎓 대학교 입시 홍보 배너 카드 (클릭 시 상담 팝업 연결) -->
+    <div class="card" style="background: linear-gradient(135deg, #f9fbf9 0%, #edf7ef 100%); border: 1.5px solid var(--mid); cursor: pointer; position: relative; overflow: hidden;" onclick="openAdmissionsModal()">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span class="badge" style="background: var(--gold); color: #4a3800; font-weight: 800;">🎓 2026학년도 신·편입생 모집</span>
+        <span style="font-size: 0.72rem; color: var(--gray);">입학안내 홍보</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px;">
+        <div style="font-size: 2.1rem; line-height: 1;">🏛️</div>
+        <div style="flex: 1;">
+          <div style="font-weight: 800; font-size: 0.98rem; color: var(--dark); letter-spacing: -0.3px;">
+            스포츠지도학 & 파크골프 지도자 전공
+          </div>
+          <div style="font-size: 0.78rem; color: #4b5563; margin-top: 3px; line-height: 1.35;">
+            배움에는 나이가 없습니다! 성인학습자·만학도 특별장학 혜택 및 주말/야간 집중과정
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.75rem; color: var(--green); font-weight: 700;">자세히 보기 및 입학상담 신청 ➔</span>
+        <span style="font-size: 0.72rem; color: #fff; background: var(--green); padding: 3px 8px; border-radius: 6px; font-weight: 700;">모집요강</span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 🎓 대학교 입시 홍보 상세 모달 팝업 함수
+ */
+function openAdmissionsModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:440px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:2px solid var(--light); padding-bottom:8px;">
+          <h3 style="color:var(--dark); font-size:1.15rem; display:flex; align-items:center; gap:6px;">
+            🎓 2026학년도 신·편입생 모집
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+          <div style="font-weight:800; color:var(--dark); font-size:1rem; margin-bottom:4px;">
+            🏛️ 미래 스포츠산업 전문지도자 양성과정
+          </div>
+          <p style="font-size:0.83rem; color:#444; line-height:1.45;">
+            파크골프 지도자, 생활체육 지도사 자격 취득 및 스포츠 경영·마케팅 실무 중심의 체계적인 학위 과정입니다.
+          </p>
+        </div>
+
+        <div style="font-size:0.85rem; color:var(--text); line-height:1.6; margin-bottom:16px;">
+          <div style="margin-bottom:6px;">
+            <strong>📌 모집 대상:</strong> 고교 졸업(예정)자, 대졸자, 만학도, 성인학습자
+          </div>
+          <div style="margin-bottom:6px;">
+            <strong>🎁 장학 혜택:</strong> 동호인·만학도 특별장학금 및 국가장학금 지원 혜택
+          </div>
+          <div>
+            <strong>⏰ 수업 방식:</strong> 주말 / 야간 / 온·오프라인 집중수업 지원
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a href="tel:02-000-0000" class="btn btn-green" style="text-decoration:none;">
+            📞 입학상담 전화 바로걸기 (02-000-0000)
+          </a>
+          <button class="btn btn-outline" onclick="alert('대학교 입학처 홈페이지로 이동합니다.'); closeModal();">
+            🌐 대학교 입학처 홈페이지 방문
+          </button>
+          <button class="btn btn-sub" onclick="closeModal()">닫기</button>
+        </div>
       </div>
     </div>
   `;
@@ -996,12 +1067,10 @@ function renderPlayView() {
     return;
   }
 
-  // 🔥 매 렌더링마다 내 실시간 기록원 여부 평가
   const canEdit = evaluateMyRole();
   const g = activeGame.groups[currentGroupIndex];
   const par = activeGame.pars[currentHoleIndex];
 
-  // 상단 권한 뱃지 생성
   let roleBadge = '<span class="badge badge-spectator">👁️ 관전 모드</span>';
   if (canEdit) {
     roleBadge = '<span class="badge badge-leader">👑 조장/기록원 (입력가능)</span>';
@@ -1219,7 +1288,7 @@ function openCourseManageModal() {
         </p>
 
         <button class="btn btn-green" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
-          🔄 최신 데이터 동기화
+          🔄 courses.json 최신 데이터 동기화
         </button>
 
         <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
@@ -1331,13 +1400,8 @@ function delegateRole(idx) {
     return;
   }
 
-  // 1. Firebase 동기화용 데이터에 새 기록원 번호 설정
   g.recorderIndex = Number(idx);
-
-  // 2. 내 기기의 역할 즉시 재평가
   evaluateMyRole();
-
-  // 3. 로컬 및 Firebase에 즉각 저장
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
 
