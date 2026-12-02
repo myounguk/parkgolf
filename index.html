@@ -5,8 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>파크골프 스코어카드 | 스포츠산업연구소</title>
   <meta name="theme-color" content="#246738" />
+  
+  <!-- iOS(아이폰) 홈 화면 추가 시 앱 아이콘 및 타이틀 설정 ('파' 글자 방지) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="파크골프" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23246738'/%3E%3Ccircle cx='256' cy='256' r='200' fill='none' stroke='%233b8754' stroke-width='16' opacity='0.5'/%3E%3Cpath d='M230 130 L350 185 L230 240 Z' fill='%23f4c430'/%3E%3Cline x1='230' y1='130' x2='230' y2='380' stroke='%23ffffff' stroke-width='18' stroke-linecap='round'/%3E%3Cellipse cx='230' cy='380' rx='50' ry='16' fill='%23174728'/%3E%3Ccircle cx='325' cy='355' r='26' fill='%23ffffff' stroke='%23d2e4d6' stroke-width='3'/%3E%3Ccircle cx='317' cy='348' r='3' fill='%2394a3b8'/%3E%3Ccircle cx='333' cy='348' r='3' fill='%2394a3b8'/%3E%3Ccircle cx='325' cy='360' r='3' fill='%2394a3b8'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23246738'/%3E%3Ccircle cx='256' cy='256' r='200' fill='none' stroke='%233b8754' stroke-width='16' opacity='0.5'/%3E%3Cpath d='M230 130 L350 185 L230 240 Z' fill='%23f4c430'/%3E%3Cline x1='230' y1='130' x2='230' y2='380' stroke='%23ffffff' stroke-width='18' stroke-linecap='round'/%3E%3Cellipse cx='230' cy='380' rx='50' ry='16' fill='%23174728'/%3E%3Ccircle cx='325' cy='355' r='26' fill='%23ffffff' stroke='%23d2e4d6' stroke-width='3'/%3E%3Ccircle cx='317' cy='348' r='3' fill='%2394a3b8'/%3E%3Ccircle cx='333' cy='348' r='3' fill='%2394a3b8'/%3E%3Ccircle cx='325' cy='360' r='3' fill='%2394a3b8'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='25' fill='%23246738'/%3E%3Cpath d='M45 25 L70 37 L45 49 Z' fill='%23f4c430'/%3E%3Cline x1='45' y1='25' x2='45' y2='75' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='65' cy='72' r='7' fill='white'/%3E%3C/svg%3E" />
+  
   <link rel="manifest" href="manifest.json" />
 
   <!-- Firebase Compat CDN -->
@@ -479,7 +486,7 @@ function closeModal() {
 }
 
 /**
- * 🌟 [핵심] 실시간 기록원 권한 동적 판정 함수 (버그 완전 해결)
+ * 🌟 [핵심] 실시간 기록원 권한 동적 판정 함수
  */
 function evaluateMyRole() {
   if (!activeGame || !activeGame.groups) return false;
@@ -571,7 +578,6 @@ function listenFirebaseRoom(code) {
   db.ref('rooms/' + code).on('value', (snapshot) => {
     const data = snapshot.val();
     if (data) {
-      // 이전 기록원 인덱스 추적
       const prevRec = (activeGame && activeGame.groups && activeGame.groups[currentGroupIndex])
         ? Number(activeGame.groups[currentGroupIndex].recorderIndex) : null;
 
@@ -664,7 +670,7 @@ function renderHomeView() {
         </button>
       </div>
       <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
-        🔢 4자리 방 번호로 입장
+        🔢 4자리 방 번호로 입장 (선수/관전)
       </button>
     </div>
 
