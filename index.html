@@ -61,7 +61,6 @@
     .score-controls .minus{background:#765738}
     .score-number{min-width:33px;font-size:28px;font-weight:900}
     
-    /* 점수 뱃지 및 상태 스타일 */
     .diff-text{font-size:15px;font-weight:850;margin-top:2px}
     .under{color:var(--blue)}
     .over{color:var(--red)}
@@ -73,7 +72,18 @@
     .badge.eagle{background:#fce4ec;color:#c2185b;border:1px solid #f8bbd0}
     .badge.hio{background:#fff9c4;color:#b78103;border:1px solid #fbc02d;box-shadow:0 0 5px #ffd54f99}
 
-    /* 구장 검색 및 지역 필터 스타일 */
+    /* 만보기(Pedometer) 위젯 스타일 */
+    .pedometer-bar{background:#f8fcf8;border:1px solid #cce5d1;border-radius:12px;padding:10px 14px;margin:8px 0 12px;display:flex;align-items:center;justify-content:space-between}
+    .pedometer-info{display:flex;align-items:baseline;gap:6px}
+    .pedometer-steps{font-size:22px;font-weight:900;color:var(--dark)}
+    .pedometer-sub{font-size:13px;color:var(--muted);font-weight:700}
+    .pedometer-actions{display:flex;gap:4px}
+    .pedometer-btn{padding:4px 8px;font-size:12px;min-height:30px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:800}
+    .pedometer-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .health-summary{background:#eaf5ec;border-radius:12px;padding:12px;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+    .health-item strong{display:block;font-size:18px;color:var(--dark);font-weight:900}
+    .health-item span{font-size:12px;color:var(--muted);font-weight:700}
+
     .region-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
     .region-tag{flex:1 0 auto;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:750;color:var(--muted)}
     .region-tag.active{background:var(--green);color:#fff;border-color:var(--green)}
@@ -120,6 +130,7 @@
     const GAME_KEY = 'parkgolf_game_v8';
     const COURSE_KEY = 'parkgolf_courses_v2';
     const PUBLIC_KEY = 'parkgolf_public_courses_v1';
+    const PEDOMETER_KEY = 'parkgolf_pedometer_v1';
     const DONATION_URL = 'https://buymeacoffee.com/holiclab';
     const HOLE_COUNTS = [9, 18, 27, 36];
     const REGIONS = ['전체', '내 구장', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
@@ -141,9 +152,16 @@
     let installPrompt = null;
     let installedNow = false;
 
-    // 검색 및 지역 선택 상태
     let selectedRegion = '전체';
     let searchKeyword = '';
+
+    // 만보기 상태 변수
+    let pedometer = {
+      active: false,
+      steps: 0,
+      lastStepTime: 0,
+      lastMag: 9.8
+    };
 
     const esc = value => String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -165,6 +183,87 @@
     const sign = n => n > 0 ? '+' + n : String(n);
     const isApp = () => navigator.standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches;
+
+    // 만보기 관련 계산 함수
+    const getKm = steps => ((steps * 0.65) / 1000).toFixed(2);
+    const getKcal = steps => Math.round(steps * 0.04);
+
+    function loadPedometer() {
+      const saved = readJSON(PEDOMETER_KEY, null);
+      if (saved && typeof saved.steps === 'number') {
+        pedometer.steps = saved.steps;
+        pedometer.active = !!saved.active;
+      }
+    }
+    function savePedometer() {
+      try {
+        localStorage.setItem(PEDOMETER_KEY, JSON.stringify({
+          steps: pedometer.steps,
+          active: pedometer.active
+        }));
+      } catch (_) {}
+    }
+
+    // 스마트폰 모션 센서(가속도) 기반 걸음 감지 알고리즘
+    function handleMotion(e) {
+      if (!pedometer.active) return;
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+      const x = acc.x || 0, y = acc.y || 0, z = acc.z || 0;
+      const mag = Math.sqrt(x*x + y*y + z*z);
+      const delta = Math.abs(mag - pedometer.lastMag);
+      pedometer.lastMag = mag;
+
+      const now = Date.now();
+      // 보행 임계값(Threshold) 감지 및 최소 보행 간격(320ms) 제어
+      if (delta > 2.5 && (now - pedometer.lastStepTime > 320)) {
+        pedometer.steps++;
+        pedometer.lastStepTime = now;
+        savePedometer();
+        updatePedometerUI();
+      }
+    }
+
+    async function togglePedometer() {
+      if (pedometer.active) {
+        pedometer.active = false;
+        savePedometer();
+        render();
+        return;
+      }
+
+      // iOS 13+ 권한 요청 처리
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== 'granted') {
+            alert('만보기를 사용하려면 모션 센서 동작을 허용해 주세요.');
+            return;
+          }
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+
+      pedometer.active = true;
+      savePedometer();
+      render();
+    }
+
+    function resetPedometer() {
+      if (!confirm('걸음 수를 0보로 초기화할까요?')) return;
+      pedometer.steps = 0;
+      savePedometer();
+      render();
+    }
+
+    function updatePedometerUI() {
+      const el = $('pedometer-steps-text');
+      if (el) el.textContent = pedometer.steps.toLocaleString() + '보';
+      const sub = $('pedometer-sub-text');
+      if (sub) sub.textContent = `${getKm(pedometer.steps)}km · ${getKcal(pedometer.steps)}kcal`;
+    }
+
     function newCode() {
       const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const random = new Uint8Array(6);
@@ -677,7 +776,6 @@
           .map(p => esc(p.name || '이름 없음') + (p.isRecorder?' 📝':'')).join(', ')}</div>`).join('');
     }
     
-    // 구장 필터링 함수
     function getFilteredCourses() {
       const choices = courseChoices();
       const kw = searchKeyword.trim().toLowerCase();
@@ -784,6 +882,24 @@
         </section>
       </main>`;
     }
+
+    // 만보기 바 렌더링 함수
+    function pedometerWidget() {
+      return `
+        <div class="pedometer-bar">
+          <div class="pedometer-info">
+            <span style="font-size:20px">👟</span>
+            <span class="pedometer-steps" id="pedometer-steps-text">${pedometer.steps.toLocaleString()}보</span>
+            <span class="pedometer-sub" id="pedometer-sub-text">${getKm(pedometer.steps)}km · ${getKcal(pedometer.steps)}kcal</span>
+          </div>
+          <div class="pedometer-actions">
+            <button type="button" class="pedometer-btn ${pedometer.active?'active':''}" data-a="toggle-pedometer">${pedometer.active?'측정 중':'만보기 켜기'}</button>
+            <button type="button" class="pedometer-btn" data-a="reset-pedometer" title="0보로 초기화">리셋</button>
+          </div>
+        </div>
+      `;
+    }
+
     function scoreView() {
       const recorder = me();
       if (!recorder) return roleView();
@@ -796,6 +912,7 @@
           <strong>${holeTitle(h)}</strong>
           ${button('next','›','green',`aria-label="다음 홀" ${h===game.holeCount-1?'disabled':''}`)}
         </div>
+        ${pedometerWidget()}
         ${button('edit-par',par ? '기준 파 '+par+' · 설정' : '타수 기록 · 파 설정','white')}
         <p class="notice" id="room-status"></p>
         <p class="muted">${esc(recorder.name)} · ${recorder.isRecorder?'내 조 기록자':'보기 전용'}</p>
@@ -858,13 +975,29 @@
         '모두가 입력한 홀이 생기면 중간 순위를 보여드립니다.';
       return `<main><section class="card">
         <h2>${title}</h2><p class="muted">${summary}</p>
+        
+        <div class="health-summary">
+          <div class="health-item">
+            <strong>${pedometer.steps.toLocaleString()}보</strong>
+            <span>오늘 걸음 수</span>
+          </div>
+          <div class="health-item">
+            <strong>${getKm(pedometer.steps)} km</strong>
+            <span>이동 거리</span>
+          </div>
+          <div class="health-item">
+            <strong>${getKcal(pedometer.steps)} kcal</strong>
+            <span>소모 칼로리</span>
+          </div>
+        </div>
+
         ${result.rows.map(r => `<div class="result-row ${r.rank===1?'first':''}">
           <strong>${rankLabel(r,result.counts)}</strong>
           <div class="result-name">${esc(r.player.name)}<div class="muted">${r.player.team}조 · ${r.played}/${game.holeCount}홀</div></div>
           <b>${r.rank ? r.sum+'타' : r.played ? r.total+'타' : '–'}</b>
         </div>`).join('')}
         ${result.logs.length ? `<div class="notice warning"><strong>동타 승부 · 백카운트</strong>${result.logs.map(line => `<div>${esc(line)}</div>`).join('')}</div>` : ''}
-        ${button('share-result','📤 결과 공유','green')}
+        ${button('share-result','📤 결과 및 운동량 공유','green')}
       </section>${coffee()}</main>${nav('result')}`;
     }
     function joinView() {
@@ -938,6 +1071,9 @@
       const result = rankings();
       const lines = [game.gameName, result.final ? '최종 결과' : '중간 결과'];
       if (game.courseName) lines.push('구장: ' + game.courseName);
+      if (pedometer.steps > 0) {
+        lines.push(`👟 운동량: ${pedometer.steps.toLocaleString()}보 (${getKm(pedometer.steps)}km · ${getKcal(pedometer.steps)}kcal)`);
+      }
       if (!result.final && result.common.length) lines.push('공통 기록 ' + result.common.length + '홀 기준');
       result.rows.forEach(r => {
         lines.push(rankLabel(r,result.counts) + ' · ' + r.player.name + ' · ' +
@@ -952,7 +1088,7 @@
         return;
       }
       if (location.protocol !== 'https:') {
-        alert('Netlify에 배포한 HTTPS 주소를 휴대폰 브라우저에서 여세요.');
+        alert('배포된 HTTPS 주소를 휴대폰 브라우저에서 여세요.');
         return;
       }
       const ua = navigator.userAgent || '';
@@ -1054,6 +1190,10 @@
       if (!btn || btn.disabled || busy) return;
       try {
         switch (btn.dataset.a) {
+          case 'toggle-pedometer':
+            await togglePedometer(); break;
+          case 'reset-pedometer':
+            resetPedometer(); break;
           case 'new':
             draft = defaultDraft(); 
             selectedRegion = '전체';
@@ -1178,10 +1318,16 @@
           .catch(error => console.warn('서비스 워커 등록 실패:', error));
       });
     }
+
+    // 모션 센서 이벤트 리스너 등록
+    window.addEventListener('devicemotion', handleMotion, {passive:true});
+
     try {
       const urlCode = cleanCode(new URLSearchParams(location.search).get('code'));
       if (validCode(urlCode)) { incoming = urlCode; view = 'join'; }
     } catch (_) {}
+
+    loadPedometer();
     render();
     document.addEventListener('DOMContentLoaded', initFirebase, {once:true});
   })();
