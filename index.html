@@ -71,7 +71,7 @@
         
         <!-- HEADER -->
         <header class="bg-emerald-700 text-white pt-safe px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between">
-            <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="handleHeaderHomeClick()">
                 <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white font-black text-lg shadow-inner">
                     ⛳
                 </div>
@@ -89,7 +89,7 @@
                 <button onclick="togglePedometerModal()" class="w-8 h-8 rounded-full bg-emerald-800/60 flex items-center justify-center text-emerald-100 hover:bg-emerald-600 transition" title="만보기">
                     <i class="fa-solid fa-person-walking text-sm"></i>
                 </button>
-                <button onclick="openHistoryModal()" class="w-8 h-8 rounded-full bg-emerald-800/60 flex items-center justify-center text-emerald-100 hover:bg-emerald-600 transition" title="내 기록">
+                <button onclick="openHistoryModal()" class="w-8 h-8 rounded-full bg-emerald-800/60 flex items-center justify-center text-emerald-100 hover:bg-emerald-600 transition" title="내 기록 보관함">
                     <i class="fa-solid fa-clock-rotate-left text-sm"></i>
                 </button>
             </div>
@@ -97,7 +97,7 @@
 
         <!-- MAIN VIEW ROUTER -->
         <main class="flex-1 p-4 pb-24 overflow-y-auto" id="mainContent">
-            <!-- Injected dynamically -->
+            <!-- Injected by JavaScript -->
         </main>
 
         <!-- FOOTER -->
@@ -115,20 +115,20 @@
                 <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 text-sm">✕</button>
             </div>
             <div id="modalBody" class="p-5 overflow-y-auto flex-1 space-y-4 text-sm text-slate-700">
-                <!-- Injected Modal Content -->
+                <!-- Modal Body -->
             </div>
         </div>
     </div>
 
-    <!-- SCRIPT ENGINE -->
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
     <script>
         /**
          * -------------------------------------------------------------
-         * CORE STATE
+         * CORE STATE & STORAGE KEYS
          * -------------------------------------------------------------
          */
         const STORAGE_KEY_CUSTOM_COURSES = 'parkgolf_custom_courses_v1';
-        const STORAGE_KEY_SESSION = 'parkgolf_active_room_session_v5';
+        const STORAGE_KEY_SESSION = 'parkgolf_active_room_session_v6';
         const STORAGE_KEY_HISTORY = 'parkgolf_my_history';
         const STORAGE_KEY_STEPS = 'parkgolf_pedometer_today';
 
@@ -260,7 +260,7 @@
                     method: 'POST',
                     body: JSON.stringify(gameState),
                     headers: { 'Content-Type': 'application/json' }
-                }).catch(err => console.warn('Sync dispatch:', err));
+                }).catch(err => console.warn('Sync notice:', err));
             } catch (e) {
                 console.warn(e);
             }
@@ -323,7 +323,6 @@
         function handleRemoteStateUpdate(remoteState) {
             if (!remoteState || !remoteState.roomCode) return;
 
-            // Check if recording authority was delegated to me
             if (gameState && gameState.groups && remoteState.groups) {
                 const currentGrp = gameState.groups[activeGroupTab];
                 const remoteGrp = remoteState.groups[activeGroupTab];
@@ -347,7 +346,7 @@
 
         /**
          * -------------------------------------------------------------
-         * CUSTOM COURSE
+         * CUSTOM COURSE MANAGEMENT
          * -------------------------------------------------------------
          */
         function getCustomCourses() {
@@ -459,11 +458,12 @@
             `;
         }
 
-        function goHome() {
-            if (gameState && !confirm('메인 화면으로 이동하시겠습니까? (방 코드로 언제든 다시 입장할 수 있습니다)')) {
-                return;
+        function handleHeaderHomeClick() {
+            if (gameState) {
+                openFinishRoundModal();
+            } else {
+                renderHome();
             }
-            renderHome();
         }
 
         /**
@@ -850,7 +850,6 @@
             const titleInput = document.getElementById('setupTournamentTitle');
             const title = titleInput ? titleInput.value.trim() : (setupMode === 'tournament' ? '파크골프 대회' : '일반 라운딩');
 
-            // Strictly initialize scores to 0
             const scores = {};
             for (let h = 0; h < setupSelectedCourse.holes; h++) {
                 scores[`h_${h}`] = {};
@@ -861,14 +860,12 @@
                 });
             }
 
-            // Ensure recorderId is strictly assigned
             setupGroups.forEach(grp => {
                 const leader = grp.players.find(p => p.isLeader) || grp.players[0];
                 leader.isLeader = true;
                 grp.recorderId = leader.id;
             });
 
-            // The creator is the recorder of Group 0
             const creatorPlayerId = setupGroups[0].recorderId;
 
             gameState = {
@@ -881,7 +878,6 @@
                 createdAt: new Date().toISOString()
             };
 
-            // Save host session
             saveSession(roomCode, creatorPlayerId, 0);
 
             connectRealtimeListener(roomCode);
@@ -906,7 +902,7 @@
             const currentDist = course.dists[activeHoleIndex] || 60;
             const activeGroup = gameState.groups[activeGroupTab] || gameState.groups[0];
 
-            // STRICT RECORDER PERMISSION CHECK (No exceptions for mode)
+            // STRICT PERMISSION CHECK
             const isRecorder = Boolean(appSession.playerId && activeGroup.recorderId === appSession.playerId);
             const currentRecorder = activeGroup.players.find(p => p.id === activeGroup.recorderId) || activeGroup.players[0];
             const myPlayerObj = activeGroup.players.find(p => p.id === appSession.playerId);
@@ -924,8 +920,8 @@
                             </div>
                             <div class="flex items-center gap-1 mt-1">
                                 <span class="text-[11px] text-slate-500">${course.name} · ${course.holes}홀</span>
-                                <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                                    내 신분: ${myPlayerName} (${isRecorder ? '👑조장' : '일반'})
+                                <span class="text-[11px] font-bold ${isRecorder ? 'text-amber-800 bg-amber-100 border-amber-300' : 'text-slate-700 bg-slate-100 border-slate-300'} px-2 py-0.5 rounded border">
+                                    내 신분: ${myPlayerName} (${isRecorder ? '👑조장' : '일반조원'})
                                 </span>
                             </div>
                         </div>
@@ -940,26 +936,36 @@
                     </div>
 
                     <!-- RECORDER PERMISSION BANNER -->
-                    <div class="p-3.5 rounded-2xl border shadow-2xs flex items-center justify-between ${isRecorder ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-700'}">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl ${isRecorder ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-600'} flex items-center justify-center font-black text-base shadow-sm">
-                                ${isRecorder ? '👑' : '🔒'}
-                            </div>
-                            <div>
-                                <div class="text-xs font-extrabold flex items-center gap-1">
-                                    ${isRecorder ? '<span class="text-amber-900">공식 기록원 (타수 입력 권한 보유)</span>' : `<span>🔒 일반 조원 (실시간 관전 모드)</span>`}
+                    <div class="p-3.5 rounded-2xl border shadow-2xs flex flex-col gap-2.5 ${isRecorder ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-700'}">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl ${isRecorder ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-600'} flex items-center justify-center font-black text-base shadow-sm">
+                                    ${isRecorder ? '👑' : '🔒'}
                                 </div>
-                                <p class="text-[10px] ${isRecorder ? 'text-amber-700' : 'text-slate-500'} mt-0.5">
-                                    ${isRecorder ? '점수를 수정하면 모든 조원의 화면에 실시간 동기화됩니다' : `공정한 경기를 위해 기록원(<strong class="text-emerald-700 font-bold">${currentRecorder.name} 👑</strong>)만 입력 가능`}
-                                </p>
+                                <div>
+                                    <div class="text-xs font-extrabold flex items-center gap-1">
+                                        ${isRecorder ? '<span class="text-amber-900">공식 기록원 (타수 입력 권한 보유)</span>' : `<span>🔒 일반 조원 (실시간 관전 모드)</span>`}
+                                    </div>
+                                    <p class="text-[10px] ${isRecorder ? 'text-amber-700' : 'text-slate-500'} mt-0.5">
+                                        ${isRecorder ? '점수를 수정하면 모든 조원의 화면에 실시간 반영됩니다' : `기록원(<strong class="text-emerald-700 font-bold">${currentRecorder.name} 👑</strong>)만 점수 입력이 가능합니다`}
+                                    </p>
+                                </div>
                             </div>
+
+                            ${isRecorder ? `
+                                <button onclick="openDelegateRecorderModal()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-1 transition shrink-0">
+                                    <i class="fa-solid fa-crown"></i> 기록원 넘기기
+                                </button>
+                            ` : ''}
                         </div>
 
-                        ${isRecorder ? `
-                            <button onclick="openDelegateRecorderModal()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-1 transition shrink-0">
-                                <i class="fa-solid fa-crown"></i> 기록원 넘기기
+                        <!-- Single Device Testing: Identity Switcher Tool -->
+                        <div class="pt-2 border-t ${isRecorder ? 'border-amber-200' : 'border-slate-200'} flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500 font-medium">폰 1대로 권한 테스트하기:</span>
+                            <button onclick="openSwitchIdentityModal()" class="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 rounded-lg border border-slate-300 font-bold shadow-2xs transition">
+                                <i class="fa-solid fa-user-gear text-emerald-600"></i> 내 신분 전환하기
                             </button>
-                        ` : ''}
+                        </div>
                     </div>
 
                     <!-- Group Tabs -->
@@ -1017,7 +1023,7 @@
                         <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                             <h4 class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
                                 <span>${activeGroup.name} 선수별 타수</span>
-                                ${isRecorder ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.2 rounded">조장 입력중</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">관전중 (수정차단)</span>'}
+                                ${isRecorder ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.2 rounded">조장 입력 가능</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">관전중 (수정 차단)</span>'}
                             </h4>
                             <span class="text-[11px] text-slate-400">0타 = 타수 대기</span>
                         </div>
@@ -1030,7 +1036,6 @@
 
                                 return `
                                     <div class="flex items-center justify-between p-3 rounded-2xl ${score > 0 ? 'bg-slate-50 border border-slate-200' : 'bg-slate-50/60 border border-dashed border-slate-200'}">
-                                        <!-- Player info -->
                                         <div>
                                             <div class="flex items-center gap-1.5">
                                                 <span class="font-extrabold text-sm text-slate-800">${p.name}</span>
@@ -1043,7 +1048,7 @@
                                             </div>
                                         </div>
 
-                                        <!-- Score Controls (ONLY for official recorder) -->
+                                        <!-- Score Controls (STRICTLY for recorder) -->
                                         <div class="flex items-center gap-2">
                                             ${isRecorder ? `
                                                 <button onclick="adjustScore('${p.id}', -1)" class="w-10 h-10 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-90 transition font-black text-lg flex items-center justify-center shadow-2xs">
@@ -1068,13 +1073,13 @@
                         </div>
                     </div>
 
-                    <!-- Bottom Action Bar -->
+                    <!-- Bottom Action Bar (Image Share & Finish Round) -->
                     <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button onclick="savePersonalRoundRecord()" class="py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-xs font-bold shadow-md flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-floppy-disk text-emerald-400"></i> 내 기록장에 저장
-                        </button>
                         <button onclick="generateScorecardImage()" class="py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-700/20 flex items-center justify-center gap-1.5 transition">
                             <i class="fa-solid fa-image text-amber-300"></i> 스코어카드 이미지
+                        </button>
+                        <button onclick="openFinishRoundModal()" class="py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-flag-checkered"></i> 경기 종료
                         </button>
                     </div>
 
@@ -1115,7 +1120,6 @@
             if (!gameState) return;
             const activeGroup = gameState.groups[activeGroupTab];
 
-            // STRICT AUTH CHECK
             if (appSession.playerId !== activeGroup.recorderId) {
                 showToast('기록원(👑 조장)만 타수를 수정할 수 있습니다!', 'fa-lock', true);
                 return;
@@ -1164,7 +1168,6 @@
             if (!gameState) return;
             const activeGroup = gameState.groups[activeGroupTab];
 
-            // Only current recorder can open
             if (appSession.playerId !== activeGroup.recorderId) {
                 showToast('조장만 기록 권한을 넘겨줄 수 있습니다.', 'fa-lock', true);
                 return;
@@ -1203,17 +1206,139 @@
             if (!gameState) return;
             const activeGroup = gameState.groups[activeGroupTab];
 
-            // Assign new recorder
             activeGroup.recorderId = targetPlayerId;
             activeGroup.players.forEach(p => {
                 p.isLeader = (p.id === targetPlayerId);
             });
 
-            // Instant broadcast to all connected devices
             broadcastGameState(true);
             closeModal();
             renderScorecardUI();
             showToast(`👑 [${targetPlayerName}] 님에게 기록 권한을 넘겼습니다.`, 'fa-crown');
+        }
+
+        /**
+         * Single Device Testing: Switch Identity Modal
+         */
+        function openSwitchIdentityModal() {
+            if (!gameState) return;
+            const activeGroup = gameState.groups[activeGroupTab];
+
+            let html = `
+                <div class="space-y-3">
+                    <p class="text-xs text-slate-600">
+                        현재 스마트폰에서 테스트할 선수를 선택하세요. (조장 선택 시 타수 입력 가능, 일반 조원 선택 시 수정 차단됨)
+                    </p>
+                    <div class="space-y-2">
+                        ${activeGroup.players.map(p => `
+                            <button onclick="confirmSwitchIdentity('${p.id}')" class="w-full p-3 rounded-2xl border ${p.id === appSession.playerId ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:bg-slate-50'} flex items-center justify-between text-left transition">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-800">${p.name}</span>
+                                    ${p.id === activeGroup.recorderId ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.2 rounded">👑조장</span>' : '<span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">일반조원</span>'}
+                                </div>
+                                <span class="text-xs font-bold ${p.id === appSession.playerId ? 'text-emerald-700' : 'text-slate-400'}">
+                                    ${p.id === appSession.playerId ? '현재 내 신분 ✔' : '선택 ➡️'}
+                                </span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            openModal('👤 내 신분 전환 (테스트용)', html);
+        }
+
+        function confirmSwitchIdentity(pId) {
+            saveSession(appSession.roomCode, pId, activeGroupTab);
+            closeModal();
+            renderScorecardUI();
+            const activeGroup = gameState.groups[activeGroupTab];
+            const isRec = (pId === activeGroup.recorderId);
+            if (isRec) {
+                showToast('👑 조장 신분으로 변경되었습니다. (점수 입력 가능)', 'fa-crown');
+            } else {
+                showToast('🔒 일반 조원 신분으로 변경되었습니다. (관전 모드 - 점수 수정 차단)', 'fa-lock');
+            }
+        }
+
+        /**
+         * -------------------------------------------------------------
+         * FINISH ROUND (Save and Exit vs Just Exit)
+         * -------------------------------------------------------------
+         */
+        function openFinishRoundModal() {
+            if (!gameState) return;
+            const course = gameState.course;
+            const activeGrp = gameState.groups[activeGroupTab] || gameState.groups[0];
+            const myPlayer = activeGrp.players.find(p => p.id === appSession.playerId) || activeGrp.players[0];
+            const myScore = calculatePlayerTotal(myPlayer.id);
+
+            const html = `
+                <div class="space-y-4">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-1">
+                        <span class="text-xs font-bold text-slate-500">${course.name} · ${course.holes}홀 라운딩</span>
+                        <div class="text-2xl font-black text-slate-900">
+                            ${myPlayer.name} <span class="text-emerald-700">${myScore}</span> 타
+                        </div>
+                        <p class="text-[11px] text-slate-400">오늘의 걸음수: ${stepCount} 걸음</p>
+                    </div>
+
+                    <p class="text-xs text-slate-600 leading-relaxed text-center">
+                        이번 라운딩 결과를 <strong>내 기록 보관함</strong>에 저장하시겠습니까?<br>
+                        불필요한 연습 기록은 저장하지 않고 바로 종료할 수 있습니다.
+                    </p>
+
+                    <div class="space-y-2 pt-1">
+                        <!-- Option 1: Save and Exit -->
+                        <button onclick="finishRoundWithSave()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk text-amber-300"></i> 내 기록장에 저장하고 종료
+                        </button>
+
+                        <!-- Option 2: Exit without saving -->
+                        <button onclick="finishRoundWithoutSave()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-bold text-xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-door-open text-slate-400"></i> 저장하지 않고 그냥 종료
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            openModal('🏁 라운딩 종료 및 기록 저장', html);
+        }
+
+        function finishRoundWithSave() {
+            if (!gameState) return;
+            const course = gameState.course;
+            const activeGrp = gameState.groups[activeGroupTab] || gameState.groups[0];
+            const myPlayer = activeGrp.players.find(p => p.id === appSession.playerId) || activeGrp.players[0];
+            const myScore = calculatePlayerTotal(myPlayer.id);
+
+            const record = {
+                id: `hist_${Date.now()}`,
+                date: new Date().toISOString(),
+                courseName: course.name,
+                tournamentTitle: gameState.title,
+                playerName: myPlayer.name,
+                score: myScore,
+                holes: course.holes,
+                steps: stepCount
+            };
+
+            const list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+            list.unshift(record);
+            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
+
+            closeModal();
+            clearSession();
+            renderHome();
+            showToast(`[${myPlayer.name}] 님의 ${myScore}타 기록이 저장되었습니다!`, 'fa-circle-check');
+        }
+
+        function finishRoundWithoutSave() {
+            if (!confirm('기록을 보관함에 저장하지 않고 종료하시겠습니까?')) return;
+            closeModal();
+            clearSession();
+            renderHome();
+            showToast('기록을 저장하지 않고 종료했습니다.', 'fa-door-open');
         }
 
         /**
@@ -1280,7 +1405,7 @@
 
         /**
          * -------------------------------------------------------------
-         * JOIN ROOM (Companion Identity Selection)
+         * JOIN ROOM
          * -------------------------------------------------------------
          */
         function openJoinRoomModal() {
@@ -1507,59 +1632,79 @@
 
         /**
          * -------------------------------------------------------------
-         * PERSONAL ROUND HISTORY
+         * PERSONAL ROUND HISTORY (Management & Reset)
          * -------------------------------------------------------------
          */
-        function savePersonalRoundRecord() {
-            if (!gameState) return;
-            const course = gameState.course;
-            const activeGrp = gameState.groups[activeGroupTab] || gameState.groups[0];
-            const myPlayer = activeGrp.players.find(p => p.id === appSession.playerId) || activeGrp.players[0];
-            const myScore = calculatePlayerTotal(myPlayer.id);
-
-            const record = {
-                id: `hist_${Date.now()}`,
-                date: new Date().toISOString(),
-                courseName: course.name,
-                tournamentTitle: gameState.title,
-                playerName: myPlayer.name,
-                score: myScore,
-                holes: course.holes,
-                steps: stepCount
-            };
-
-            const list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
-            list.unshift(record);
-            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
-
-            showToast(`[${myPlayer.name}] 님의 ${myScore}타 기록이 저장되었습니다!`, 'fa-circle-check');
-        }
-
         function openHistoryModal() {
-            const list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+            let list = [];
+            try {
+                list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+            } catch (e) {
+                list = [];
+            }
+
             let html = `
                 <div class="space-y-3">
-                    ${list.length > 0 ? list.map(item => {
-                        const d = new Date(item.date);
-                        const dateStr = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-                        return `
-                            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
-                                <div>
-                                    <span class="text-[10px] text-slate-400 font-medium">${dateStr}</span>
-                                    <h4 class="font-extrabold text-sm text-slate-800">${item.courseName}</h4>
-                                    <p class="text-[11px] text-slate-500">${item.playerName} · ${item.holes}홀</p>
+                    <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+                        <span class="text-xs font-bold text-slate-500">저장된 기록: 총 ${list.length}건</span>
+                        ${list.length > 0 ? `
+                            <button onclick="clearAllHistory()" class="text-xs font-bold text-rose-500 hover:text-rose-700 flex items-center gap-1 transition">
+                                <i class="fa-solid fa-trash-can text-[11px]"></i> 전체 초기화
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                        ${list.length > 0 ? list.map((item, idx) => {
+                            const itemId = item.id || `hist_${idx}`;
+                            const d = new Date(item.date);
+                            const dateStr = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+                            return `
+                                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between hover:bg-slate-100/80 transition">
+                                    <div>
+                                        <span class="text-[10px] text-slate-400 font-medium">${dateStr}</span>
+                                        <h4 class="font-extrabold text-sm text-slate-800">${item.courseName}</h4>
+                                        <p class="text-[11px] text-slate-500">${item.playerName} · ${item.holes}홀</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="text-right">
+                                            <span class="text-lg font-black text-emerald-700">${item.score}</span>
+                                            <span class="text-xs text-slate-500">타</span>
+                                            <div class="text-[10px] text-slate-400 font-semibold">${item.steps || 0} 걸음</div>
+                                        </div>
+                                        <button onclick="deleteHistoryItem('${itemId}', ${idx})" class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-300 flex items-center justify-center transition" title="이 기록 삭제">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="text-right">
-                                    <span class="text-lg font-black text-emerald-700">${item.score}</span>
-                                    <span class="text-xs text-slate-500">타</span>
-                                    <div class="text-[10px] text-slate-400 font-semibold">${item.steps || 0} 걸음</div>
-                                </div>
+                            `;
+                        }).join('') : `
+                            <div class="py-8 text-center text-slate-400 space-y-1">
+                                <i class="fa-solid fa-folder-open text-2xl mb-1"></i>
+                                <p class="text-xs">저장된 개인 라운딩 기록이 없습니다.</p>
+                                <p class="text-[10px] text-slate-400">라운딩 종료 시 [내 기록장에 저장]을 선택하면 보관됩니다.</p>
                             </div>
-                        `;
-                    }).join('') : '<p class="text-xs text-slate-400 text-center py-6">저장된 개인 라운딩 기록이 없습니다.</p>'}
+                        `}
+                    </div>
                 </div>
             `;
             openModal('📜 내 라운딩 기록 보관함', html);
+        }
+
+        function deleteHistoryItem(id, index) {
+            if (!confirm('이 기록을 삭제하시겠습니까?')) return;
+            let list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+            list = list.filter((item, idx) => (item.id ? item.id !== id : idx !== index));
+            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
+            showToast('기록이 삭제되었습니다.', 'fa-trash-can');
+            openHistoryModal();
+        }
+
+        function clearAllHistory() {
+            if (!confirm('보관함의 모든 라운딩 기록을 완전히 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) return;
+            localStorage.removeItem(STORAGE_KEY_HISTORY);
+            showToast('전체 기록이 초기화되었습니다.', 'fa-circle-check');
+            openHistoryModal();
         }
 
         /**
