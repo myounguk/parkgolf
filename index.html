@@ -56,9 +56,13 @@
     .person{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 84px;gap:6px;align-items:center;margin:8px 0}
     .person input,.person select{padding:5px;font-size:15px}
     .group{border-radius:10px;background:var(--pale);color:var(--dark);padding:8px 10px;margin:12px 0 8px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
-    .code{font-size:34px;letter-spacing:.12em;font-weight:900;margin:8px 0}
-    .qr{display:block;width:220px;height:220px;max-width:100%;margin:0 auto 8px;border:1px solid var(--line);border-radius:12px;padding:7px;background:white}
-    .join-code{text-align:center;font-size:24px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+    
+    /* 4자리 숫자 코드 강조 박스 */
+    .code-box{background:#eef6f0;border:2px dashed var(--green);border-radius:14px;padding:14px;text-align:center;margin:10px 0}
+    .code{font-size:46px;letter-spacing:.22em;font-weight:900;color:var(--dark);margin:4px 0}
+    .code-badge{display:inline-block;background:var(--dark);color:#fff;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:800;letter-spacing:.05em}
+    .qr{display:block;width:200px;height:200px;max-width:100%;margin:10px auto 4px;border:1px solid var(--line);border-radius:12px;padding:6px;background:white}
+    .join-code{text-align:center;font-size:32px;font-weight:900;letter-spacing:.2em}
     
     .holes{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
     .par-tile{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
@@ -77,7 +81,6 @@
     .score-number{min-width:33px;font-size:28px;font-weight:900}
     .readonly-score{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--dark);background:#f1f5f1;border-radius:10px;margin-top:6px}
     
-    /* 점수 뱃지 및 상태 스타일 */
     .diff-text{font-size:15px;font-weight:850;margin-top:2px}
     .under{color:var(--blue)}
     .over{color:var(--red)}
@@ -102,11 +105,9 @@
     .nav button{flex:1;min-height:52px;border:0;background:#fff;font-weight:800}
     .nav button.on{background:var(--green);color:white}
     
-    /* 팝업 모달 */
     .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
     .modal-box{background:white;border-radius:16px;max-width:480px;width:100%;padding:18px;max-height:85vh;overflow-y:auto;box-shadow:0 10px 25px rgba(0,0,0,0.25)}
     
-    /* 캡처 카드 */
     #capture-card{background:white;padding:16px;border-radius:12px;border:1px solid var(--line)}
     .capture-brand{text-align:right;font-size:12px;color:var(--muted);font-weight:bold;margin-top:8px}
 
@@ -126,9 +127,7 @@
     <main><section class="card">스코어카드를 불러오는 중입니다.</section></main>
   </div>
   
-  <!-- 공용 모달 컨테이너 -->
   <div id="modal-root"></div>
-  
   <noscript><main>이 스코어카드는 브라우저의 자바스크립트가 켜져 있어야 합니다.</main></noscript>
 
   <script>
@@ -170,22 +169,48 @@
     let busy = false;
     let installPrompt = null;
     let installedNow = false;
+    let selectedRegion = '전체'; // 지역 필터 상태
 
-    // [기능 1: 휴대기기 가속도 센서 연동 만보기 변수]
+    // 스마트폰 센서 연동 만보기
     let pedometerData = { date: new Date().toISOString().slice(0, 10), steps: 0 };
     let isSensorListening = false;
     let lastSensorMagnitude = 0;
     let lastStepTimestamp = 0;
-    const STEP_PEAK_THRESHOLD = 11.8; // 걸음 판정 중력가속도 임계값
-    const MIN_STEP_INTERVAL = 330;     // 걸음 간격(ms) 최소치 (중복인식 방지)
+    const STEP_PEAK_THRESHOLD = 11.8;
+    const MIN_STEP_INTERVAL = 330;
+
+    // 내장 기본 공용 구장 (지역 포함)
+    const EMBEDDED_DEFAULT_COURSES = [
+      { id: "seoul_01", name: "잠실 파크골프장", region: "서울", holeCount: 18, pars: [3,4,4,3,5,4,3,4,4, 3,4,4,3,5,4,3,4,4] },
+      { id: "seoul_02", name: "여의도 파크골프장", region: "서울", holeCount: 18, pars: [4,3,4,5,3,4,4,3,4, 4,3,4,5,3,4,4,3,4] },
+      { id: "seoul_03", name: "월드컵공원 파크골프장", region: "서울", holeCount: 18, pars: [3,4,4,3,5,4,3,4,4, 3,4,4,3,5,4,3,4,4] },
+      { id: "gyeonggi_01", name: "양평 파크골프장", region: "경기/인천", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "gyeonggi_02", name: "가평 자라섬 파크골프장", region: "경기/인천", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "gyeonggi_03", name: "인천 송도 달빛 파크골프장", region: "경기/인천", holeCount: 18, pars: Array(18).fill(4) },
+      { id: "gangwon_01", name: "화천 산천어 파크골프장", region: "강원", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "gangwon_02", name: "춘천 의암호 파크골프장", region: "강원", holeCount: 18, pars: Array(18).fill(4) },
+      { id: "chungcheong_01", name: "충주 목계나루 파크골프장", region: "충청", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "chungcheong_02", name: "대전 갑천 파크골프장", region: "충청", holeCount: 18, pars: Array(18).fill(4) },
+      { id: "honam_01", name: "광주 영산강 대상 파크골프장", region: "호남", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "honam_02", name: "순천만 파크골프장", region: "호남", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "yeongnam_01", name: "대구 달성 강창 파크골프장", region: "영남", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "yeongnam_02", name: "부산 삼락생태 파크골프장", region: "영남", holeCount: 36, pars: Array(36).fill(4) },
+      { id: "jeju_01", name: "제주 회천 파크골프장", region: "제주", holeCount: 18, pars: Array(18).fill(4) }
+    ];
 
     const esc = value => String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const text = (value, fallback, max) =>
       (typeof value === 'string' ? value.trim().slice(0, max) : '') || fallback;
-    const validCode = value => /^[A-Z0-9]{6}$/.test(value);
-    const cleanCode = value => String(value || '').trim().toUpperCase();
+
+    // [기능 3: 4자리 숫자 전용 코드 검증 및 생성]
+    const validCode = value => /^\d{4}$/.test(String(value || '').trim());
+    const cleanCode = value => String(value || '').trim().replace(/[^0-9]/g, '').slice(0, 4);
+    function newCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
     const parValue = value => [3, 4, 5].includes(Number(value)) ? Number(value) : 0;
     const scoreValue = value => {
       const n = Number(value);
@@ -200,15 +225,9 @@
     const isApp = () => navigator.standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches;
 
-    function newCode() {
-      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const random = new Uint8Array(6);
-      window.crypto.getRandomValues(random);
-      return Array.from(random, n => alphabet[n % alphabet.length]).join('');
-    }
-    
     function parsOf(values, count, oneBased = false) {
-      return indexes(count).map(i => parValue(values && values[i + (oneBased ? 1 : 0)]));
+      const res = indexes(count).map(i => parValue(values && values[i + (oneBased ? 1 : 0)]));
+      return res.map(p => p === 0 ? 4 : p); // 기본 PAR 4 세팅
     }
     
     function timed(promise, message, ms = 10000) {
@@ -221,7 +240,7 @@
     
     function errorText(error) {
       const message = String(error && (error.message || error) || '알 수 없는 오류');
-      if (/permission.denied/i.test(message)) return 'Firebase에서 접근을 거부했습니다. 데이터베이스 권한을 확인해 주세요.';
+      if (/permission.denied/i.test(message)) return 'Firebase 접근 권한을 확인해 주세요.';
       return message;
     }
     
@@ -235,10 +254,10 @@
     function remember() {
       if (!game || (!game.localOnly && pendingScores > 0)) return;
       try { localStorage.setItem(GAME_KEY, JSON.stringify(game)); }
-      catch (_) { console.warn('이 기기에 경기 사본을 저장하지 못했습니다.'); }
+      catch (_) { console.warn('저장 실패'); }
     }
 
-    // [기능 1 구현: 실제 기기 센서 연동 로직]
+    // 만보기 센서 초기화 및 리스너
     function initPedometer() {
       const saved = readJSON(PEDOMETER_KEY, null);
       const today = new Date().toISOString().slice(0, 10);
@@ -256,7 +275,6 @@
       const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
       const now = Date.now();
 
-      // 피크 감지 및 디바운싱(진짜 걸음 판별)
       if (mag > STEP_PEAK_THRESHOLD && lastSensorMagnitude <= STEP_PEAK_THRESHOLD) {
         if (now - lastStepTimestamp > MIN_STEP_INTERVAL) {
           lastStepTimestamp = now;
@@ -276,7 +294,6 @@
         return;
       }
 
-      // iOS 13+ 권한 요청 처리
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         try {
           const state = await DeviceMotionEvent.requestPermission();
@@ -291,7 +308,6 @@
           alert('센서 권한을 확인하지 못했습니다: ' + e.message);
         }
       } else {
-        // 안드로이드 및 일반 환경
         window.addEventListener('devicemotion', handleDeviceMotion, false);
         isSensorListening = true;
         render();
@@ -342,7 +358,7 @@
         gameCode:code,
         gameName:text(raw.gameName, '파크골프 모임', 60),
         courseName:text(raw.courseName, '', 80),
-        matchType:raw.matchType || 'normal', // 'normal' | 'team'
+        matchType:raw.matchType || 'normal',
         holeCount,
         pars:parsOf(raw.pars, holeCount),
         usePar:raw.usePar === true,
@@ -392,8 +408,8 @@
       if (room) {
         room.textContent = !game ? '' :
           game.localOnly ? '이 기기에서만 기록하는 경기입니다.' :
-          roomError || (pendingScores > 0 ? '⏳ 점수 전송 확인 중 · 창을 닫지 마세요.' :
-          canWrite() ? '여러 휴대폰에 점수가 실시간 동기화됩니다.' :
+          roomError || (pendingScores > 0 ? '⏳ 점수 동기화 중 · 창을 닫지 마세요.' :
+          canWrite() ? '동반자의 휴대폰과 실시간 동기화 중입니다.' :
           '서버 연결 대기 중입니다.');
       }
       app.querySelectorAll('[data-score-write]').forEach(button => {
@@ -417,7 +433,7 @@
         const remote = normalizeGame(snapshot.val(), code, game);
         if (!remote) {
           roomReady = false;
-          roomError = '서버에서 이 경기를 찾지 못했습니다. 이 기기의 저장본을 표시합니다.';
+          roomError = '서버에서 이 경기를 찾지 못했습니다.';
           refreshStatus();
           return;
         }
@@ -440,7 +456,7 @@
     function initFirebase() {
       try {
         if (!window.firebase || typeof window.firebase.database !== 'function') {
-          throw new Error('Firebase 라이브러리를 불러오지 못했습니다.');
+          throw new Error('Firebase 라이브러리 없음');
         }
         if (!window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
         db = window.firebase.database();
@@ -459,7 +475,6 @@
         if (game && !game.localOnly && view !== 'home') listenToRoom(game.gameCode);
       } catch (error) {
         connection = 'error';
-        console.warn(error);
         refreshStatus();
       }
     }
@@ -484,12 +499,12 @@
         return;
       }
       for (let attempt = 0; attempt < 4; attempt++) {
-        const code = newCode();
+        const code = newCode(); // 4자리 숫자
         next.gameCode = code;
         const payload = serverPayload(next);
         const result = await timed(
           db.ref('games/' + code).transaction(old => old === null ? payload : undefined, undefined, false),
-          '경기 생성을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.'
+          '경기 생성 시간이 초과되었습니다.'
         );
         if (result.committed) {
           next.localOnly = false;
@@ -497,17 +512,17 @@
           return;
         }
       }
-      throw new Error('새 경기 코드를 발급하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      throw new Error('새 경기 코드를 발급하지 못했습니다. 다시 시도해 주세요.');
     }
 
     async function joinRoom() {
       const code = cleanCode($('join-code').value);
-      if (!validCode(code)) throw new Error('영문·숫자 6자리 경기 코드를 입력해 주세요.');
-      if (!db || connection !== 'online') throw new Error('상단에 서버 연결됨이 표시된 뒤 다시 시도해 주세요.');
-      const snap = await timed(db.ref('games/' + code).get(), '경기 조회 시간이 초과됐습니다.');
-      if (!snap.exists()) throw new Error('해당 경기 코드가 없습니다. 방장 화면의 코드를 확인해 주세요.');
+      if (!validCode(code)) throw new Error('숫자 4자리 경기 코드를 입력해 주세요.');
+      if (!db || connection !== 'online') throw new Error('상단에 서버 연결됨이 표시된 후 다시 시도해 주세요.');
+      const snap = await timed(db.ref('games/' + code).get(), '조회 시간이 초과되었습니다.');
+      if (!snap.exists()) throw new Error('해당 4자리 코드의 경기가 없습니다. 방장 화면의 코드를 확인해 주세요.');
       const next = normalizeGame(snap.val(), code, {});
-      if (!next) throw new Error('이 코드의 경기 데이터를 열 수 없습니다.');
+      if (!next) throw new Error('경기 데이터를 열 수 없습니다.');
       enterGame(next, true);
     }
 
@@ -531,6 +546,7 @@
       } catch (_) {}
     }
 
+    // [기능 1: 지역 정보 파싱 및 구장 디코딩]
     function decodeCourses(items) {
       if (!Array.isArray(items)) return [];
       const seen = new Set();
@@ -539,81 +555,83 @@
         if (!c || typeof c !== 'object') return;
         const id = text(c.id, '', 120);
         const name = text(c.name, '', 80);
+        const region = text(c.region, '전국', 20);
         const holeCount = Number(c.holeCount);
         if (!id || !name || !HOLE_COUNTS.includes(holeCount) || seen.has(id)) return;
         seen.add(id);
         const p = c.pars;
         const oldMap = p && typeof p === 'object' && !Array.isArray(p) && !(0 in p);
-        courses.push({id, name, holeCount, pars:parsOf(p, holeCount, !!oldMap)});
+        courses.push({id, name, region, holeCount, pars:parsOf(p, holeCount, !!oldMap)});
       });
       return courses;
     }
 
     function personalCourses() {
-      const previous = readJSON('parkgolf_course_templates_v2',
-        readJSON('parkgolf_course_templates_v1', []));
-      return decodeCourses(readJSON(COURSE_KEY, previous));
+      return decodeCourses(readJSON(COURSE_KEY, []));
     }
 
     function courseChoices() {
       const own = personalCourses();
-      const publicList = decodeCourses(readJSON(PUBLIC_KEY, []));
-      const sameCourse = (a,b) => a.id === b.id && a.name === b.name &&
-        a.holeCount === b.holeCount && a.pars.join(',') === b.pars.join(',');
+      const cachedPub = readJSON(PUBLIC_KEY, EMBEDDED_DEFAULT_COURSES);
+      const publicList = decodeCourses(cachedPub.length ? cachedPub : EMBEDDED_DEFAULT_COURSES);
+      
+      const sameCourse = (a,b) => a.id === b.id && a.name === b.name && a.holeCount === b.holeCount;
       return [
         ...own.filter(c => !publicList.some(x => sameCourse(c,x)))
-          .map(c => ({...c, key:'local:' + c.id, label:'내 구장'})),
-        ...publicList.map(c => ({...c, key:'public:' + c.id, label:'공용'}))
+          .map(c => ({...c, key:'local:' + c.id, label:'내 등록 구장'})),
+        ...publicList.map(c => ({...c, key:'public:' + c.id, label:'공식'}))
       ];
     }
 
     async function updateCourses() {
       if (!/^https?:$/.test(location.protocol)) {
-        throw new Error('공용 구장 업데이트는 온라인 주소에서 실행해 주세요.');
+        throw new Error('온라인 서버 주소에서 실행해 주세요.');
       }
       const data = await timed(
         fetch('./courses.json?t=' + Date.now(), {cache:'no-store'}).then(response => {
-          if (!response.ok) throw new Error('배포 폴더에 courses.json이 있는지 확인해 주세요.');
+          if (!response.ok) throw new Error('courses.json 파일을 찾지 못했습니다.');
           return response.json();
         }),
-        '구장 목록을 불러오는 데 시간이 초과되었습니다.'
+        '구장 목록 갱신 시간 초과'
       );
-      if (!Array.isArray(data)) throw new Error('courses.json은 배열 형식이어야 합니다.');
+      if (!Array.isArray(data)) throw new Error('courses.json 형식이 올바르지 않습니다.');
       const list = decodeCourses(data);
-      if (list.length !== data.length) throw new Error('구장 정보에 오류가 있습니다.');
       localStorage.setItem(PUBLIC_KEY, JSON.stringify(list));
-      alert('공용 구장 ' + list.length + '곳을 성공적으로 업데이트했습니다.');
+      alert('공식 구장 ' + list.length + '곳을 성공적으로 업데이트했습니다.');
+      render();
     }
 
     function saveCourse() {
       const name = text(parEdit.courseName, '', 80);
       if (!name) {
         $('par-name').focus();
-        throw new Error('저장할 구장 이름을 입력해 주세요.');
+        throw new Error('구장 이름을 입력해 주세요.');
       }
+      const region = $('par-region') ? $('par-region').value : '전국';
       const list = personalCourses();
       const index = list.findIndex(c => c.name.toLowerCase() === name.toLowerCase() &&
         c.holeCount === parEdit.holeCount);
-      if (index >= 0 && !confirm(name + '의 내 구장 설정을 바꿀까요?')) return;
+      
       const item = {
-        id:index >= 0 ? list[index].id : 'course_' + uid(),
-        name, holeCount:parEdit.holeCount, pars:parEdit.pars.slice()
+        id: index >= 0 ? list[index].id : 'course_' + uid(),
+        name, region, holeCount: parEdit.holeCount, pars: parEdit.pars.slice()
       };
       if (index >= 0) list[index] = item;
       else list.push(item);
       localStorage.setItem(COURSE_KEY, JSON.stringify(list));
-      alert('이 기기의 구장 목록에 저장했습니다.');
+      alert('신규 구장 [' + name + '] 등록이 완료되었습니다.');
     }
 
-    // [기능 3 구현: 일반대회 vs 단체대회 설정]
     function defaultDraft(mode = 'normal') {
-      const count = mode === 'normal' ? 4 : 4;
       return {
-        matchType: mode, // 'normal' (일반 1개 조) | 'team' (단체 다수 조)
+        matchType: mode,
         gameName: mode === 'normal' ? '파크골프 친선 라운드' : '파크골프 단체대회',
-        courseName: '', courseKey: '',
-        holeCount: 18, pars: parsOf([], 18), usePar: true,
-        players: indexes(count).map(i => ({
+        courseName: '화천 산천어 파크골프장',
+        courseKey: 'public:gangwon_01',
+        holeCount: 18,
+        pars: Array(18).fill(4),
+        usePar: true,
+        players: indexes(4).map(i => ({
           id: uid(),
           name: '선수' + (i + 1),
           team: 1,
@@ -630,19 +648,16 @@
       });
     }
 
-    // 단체대회에서 새로운 조(3~4인) 통째로 추가하기
     function addTeamGroup() {
       const currentTeams = teams(draft.players);
       const nextTeamNumber = currentTeams.length > 0 ? Math.max(...currentTeams) + 1 : 1;
       const startNum = draft.players.length + 1;
-      
-      // 4인 1조 추가
       for (let i = 0; i < 4; i++) {
         draft.players.push({
           id: uid(),
           name: '선수' + (startNum + i),
           team: nextTeamNumber,
-          isRecorder: i === 0 // 첫 번째 선수가 👑 조장(기록원)
+          isRecorder: i === 0
         });
       }
       fixRecorders(draft.players);
@@ -650,22 +665,12 @@
 
     function addPlayer() {
       if (draft.matchType === 'normal') {
-        if (draft.players.length >= 4) {
-          throw new Error('일반대회는 1개 조 최대 4인까지만 가능합니다.');
-        }
-        draft.players.push({
-          id: uid(),
-          name: '선수' + (draft.players.length + 1),
-          team: 1,
-          isRecorder: false
-        });
+        if (draft.players.length >= 4) throw new Error('일반대회는 1개 조 최대 4인까지만 가능합니다.');
+        draft.players.push({ id: uid(), name: '선수' + (draft.players.length + 1), team: 1, isRecorder: false });
       } else {
-        // 단체대회
         if (draft.players.length >= 36) throw new Error('최대 36명까지 등록 가능합니다.');
         let targetTeam = 1;
-        while (draft.players.filter(p => p.team === targetTeam).length >= 4) {
-          targetTeam++;
-        }
+        while (draft.players.filter(p => p.team === targetTeam).length >= 4) targetTeam++;
         draft.players.push({
           id: uid(),
           name: '선수' + (draft.players.length + 1),
@@ -685,13 +690,13 @@
       fixRecorders(draft.players);
     }
 
+    // [기능 2: 경기 시작 시 파 설정 건너뛰고 즉시 시작]
     async function startGame() {
       if (draft.matchType === 'normal') {
         if (draft.players.length < 3 || draft.players.length > 4) {
           throw new Error('일반대회는 3인 또는 4인으로만 시작할 수 있습니다.');
         }
       } else {
-        // 단체대회 검증
         const tList = teams(draft.players);
         for (const t of tList) {
           const count = draft.players.filter(p => p.team === t).length;
@@ -703,44 +708,37 @@
 
       const players = draft.players.map((p,i) => ({...p, name:text(p.name, '선수' + (i+1), 30)}));
       fixRecorders(players);
+
       const next = {
-        gameCode:'', gameName:text(draft.gameName, '파크골프 모임', 60),
-        courseName:text(draft.courseName, '', 80), matchType:draft.matchType,
-        holeCount:draft.holeCount, usePar:draft.usePar, pars:draft.pars.slice(),
-        players, scores:{}, createdAt:Date.now(), currentPlayerId:null, currentHole:0, localOnly:false
+        gameCode: '',
+        gameName: text(draft.gameName, '파크골프 모임', 60),
+        courseName: text(draft.courseName, '공식 파크골프장', 80),
+        matchType: draft.matchType,
+        holeCount: draft.holeCount,
+        usePar: draft.usePar,
+        pars: draft.pars && draft.pars.length ? draft.pars.slice() : Array(draft.holeCount).fill(4),
+        players,
+        scores: {},
+        createdAt: Date.now(),
+        currentPlayerId: null,
+        currentHole: 0,
+        localOnly: false
       };
 
-      if (next.usePar && !draft.courseKey) {
-        parEdit = {next, back:'setup', courseName:next.courseName, holeCount:next.holeCount, pars:next.pars.slice()};
-        show('par');
-      } else {
-        await publish(next);
-      }
+      // 파 설정 페이지 거치지 않고 바로 시작!
+      await publish(next);
     }
 
-    function openPar() {
-      parEdit = {next:null, back:view, courseName:game.courseName,
-        holeCount:game.holeCount, pars:game.pars.slice()};
+    // [기능 2: 신규 구장 직접 등록 전용 모달 진입]
+    function openNewCourseModal() {
+      parEdit = {
+        next: null,
+        back: 'setup',
+        courseName: '',
+        holeCount: draft ? draft.holeCount : 18,
+        pars: Array(draft ? draft.holeCount : 18).fill(4)
+      };
       show('par');
-    }
-
-    async function applyPar(usePar) {
-      const edit = parEdit;
-      const patch = {
-        courseName:text(edit.courseName, '', 80),
-        pars:edit.pars.slice(),
-        usePar:usePar && edit.pars.some(Boolean)
-      };
-      if (edit.next) {
-        await publish({...edit.next, ...patch});
-        return;
-      }
-      if (!canWrite()) throw new Error('경기 연결이 끊겼습니다.');
-      if (game.localOnly) Object.assign(game, patch);
-      else await timed(subscription.ref.update(patch), '파 설정 저장 실패');
-      remember();
-      parEdit = null;
-      show(edit.back);
     }
 
     function me() {
@@ -781,7 +779,6 @@
       }
     }
 
-    // [기능: 👑 기록원 위임]
     async function delegateRecorder(targetPlayerId) {
       const recorder = me();
       if (!recorder || !recorder.isRecorder) return;
@@ -823,7 +820,6 @@
       `;
     }
 
-    // [기능 2 구현: 경기 종료 팝업 분기 (저장 후 종료 vs 그냥 종료)]
     function openExitModal() {
       modalRoot.innerHTML = `
         <div class="modal-backdrop">
@@ -850,7 +846,6 @@
       alert(save ? '내 기록장에 저장 후 정상 종료되었습니다.' : '저장하지 않고 경기를 종료했습니다.');
     }
 
-    // [내 스코어 기록장 저장 및 열람]
     function saveMyGameToHistory(alertMsg = true) {
       if (!game) return;
       const myP = me() || game.players[0];
@@ -908,7 +903,6 @@
       modalRoot.innerHTML = '';
     }
 
-    // [기록카드 이미지 캡처]
     async function shareScorecardImage() {
       const captureEl = $('capture-card');
       if (!captureEl) return;
@@ -1021,7 +1015,6 @@
       </section>`;
     }
 
-    // [홈 화면: 만보기 카드 상시 노출]
     function homeView() {
       const saved = loadLocal();
       const dist = (pedometerData.steps * 0.0007).toFixed(2);
@@ -1038,7 +1031,7 @@
         ${saved ? button('open-exit-dialog','현재 진행 중인 경기 종료','red') : ''}
       </section>
 
-      <!-- 실제 기기 센서 연동 만보기 카드 -->
+      <!-- 만보기 카드 -->
       <section class="card center pedometer-card">
         <h3>👟 오늘의 라운드 만보기</h3>
         <div style="font-size:34px;font-weight:900;color:var(--dark);margin:4px 0" id="home-steps-number">
@@ -1063,16 +1056,25 @@
           .map(p => esc(p.name || '이름 없음') + (p.isRecorder?' 👑(조장)':'')).join(', ')}</div>`).join('');
     }
 
-    // [기능 3: 새 경기 만들기 화면 (일반대회 vs 단체대회)]
+    // [기능 1 & 기능 2: 지역별 분류 선택 및 신규 직접 등록 버튼 탑재]
     function setupView() {
-      const choices = courseChoices();
       const isNormal = draft.matchType === 'normal';
+      const allChoices = courseChoices();
+      
+      // 지역 목록
+      const regions = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
+      
+      // 선택된 지역 기준으로 필터링
+      const filteredChoices = allChoices.filter(c => {
+        if (selectedRegion === '전체') return true;
+        return c.region === selectedRegion || (c.label === '내 등록 구장');
+      });
+
       const teamCount = Math.max(6, ...teams(draft.players));
 
       return `<main><section class="card">
         <h2>새 경기 설정</h2>
         
-        <!-- 대회 모드 선택 탭 -->
         <label class="field">대회 유형 선택</label>
         <div class="row" style="margin-bottom:12px">
           <button type="button" class="btn ${isNormal ? 'green' : 'white'}" data-a="set-match-mode" data-mode="normal">
@@ -1084,13 +1086,26 @@
         </div>
 
         <label class="field">경기 이름<input id="game-name" maxlength="60" value="${esc(draft.gameName)}"></label>
-        <label class="field">저장된 구장 선택
-          <select id="course-choice">
-            <option value="">구장을 선택하세요</option>
-            ${choices.map(c => `<option value="${esc(c.key)}" ${draft.courseKey===c.key?'selected':''}>[${c.label}] ${esc(c.name)} (${c.holeCount}홀)</option>`).join('')}
-          </select>
-        </label>
-        ${button('load-course','선택한 구장 불러오기','blue')}
+        
+        <!-- 지역 선택 및 구장 선택 바 -->
+        <div class="row">
+          <label class="field" style="margin:6px 0">지역 분류
+            <select id="region-filter">
+              ${regions.map(r => `<option value="${r}" ${r===selectedRegion?'selected':''}>${r==='전체'?'전국 (전체)':r}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field" style="margin:6px 0">구장 선택
+            <select id="course-choice">
+              <option value="">구장을 선택하세요</option>
+              ${filteredChoices.map(c => `<option value="${esc(c.key)}" ${draft.courseKey===c.key?'selected':''}>[${c.region||c.label}] ${esc(c.name)} (${c.holeCount}홀)</option>`).join('')}
+            </select>
+          </label>
+        </div>
+
+        <div class="row">
+          ${button('load-course','구장 불러오기','blue')}
+          ${button('open-new-course','➕ 신규 구장 직접 등록','white')}
+        </div>
         
         <label class="field">구장 이름<input id="course-name" maxlength="80" value="${esc(draft.courseName)}" placeholder="선택 또는 직접 입력"></label>
         <label class="field">홀 수
@@ -1133,41 +1148,59 @@
       </section></main>`;
     }
 
+    // 신규 구장 직접 등록 전용 뷰
     function parView() {
       return `<main><section class="card">
-        <h2>구장 홀별 파 설정</h2>
-        <label class="field">구장 이름<input id="par-name" maxlength="80" value="${esc(parEdit.courseName)}" placeholder="저장할 구장 이름"></label>
-        <p class="muted">기준 타수를 모르는 홀은 미설정으로 두세요. 친 타수는 그대로 기록됩니다.</p>
+        <h2>신규 구장 직접 등록</h2>
+        <label class="field">구장 이름<input id="par-name" maxlength="80" value="${esc(parEdit.courseName)}" placeholder="예: 우리동네 파크골프장"></label>
+        <label class="field">지역 분류
+          <select id="par-region">
+            <option value="서울">서울</option>
+            <option value="경기/인천">경기/인천</option>
+            <option value="강원">강원</option>
+            <option value="충청">충청</option>
+            <option value="호남">호남</option>
+            <option value="영남">영남</option>
+            <option value="제주">제주</option>
+          </select>
+        </label>
+        <p class="muted">홀별 기준 파를 지정해두면 언제든 불러와 편리하게 사용하실 수 있습니다.</p>
         <div class="three">${[3,4,5].map(v => button('par-all','전체 '+v,'',`data-v="${v}"`)).join('')}</div>
         <div class="holes">
           ${parEdit.pars.map((par,h) => `<div class="par-tile">
-            <strong>${holeLabel(h)}</strong> · ${par ? '파 '+par : '미설정'}
+            <strong>${holeLabel(h)}</strong> · ${par ? '파 '+par : '파 4'}
             <div class="three">${[3,4,5].map(v =>
               button('par-set',v,par===v?'active':'',`data-h="${h}" data-v="${v}" aria-pressed="${par===v}"`)).join('')}</div>
           </div>`).join('')}
         </div>
-        ${button('save-course','💾 구장 이름과 파 설정 저장','blue')}
-        ${button('par-done','설정 완료','green')}
-        ${button('par-skip','파 없이 타수만 기록','white')}
-        ${button('par-back','이전')}
+        ${button('save-course','💾 구장 목록에 저장하기','green')}
+        ${button('par-back','이전 화면으로 돌아가기')}
       </section></main>`;
     }
 
+    // [기능 3: 4자리 숫자 코드 큼직하고 명확하게 표시]
     function roleView() {
       const url = game.localOnly ? '' : joinURL(game.gameCode);
-      const qr = url && 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=' + encodeURIComponent(url);
+      const qr = url && 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(url);
       return `<main>
         <section class="card center">
           <h2>${esc(game.gameName)}</h2>
-          ${game.courseName ? `<p class="muted">${esc(game.courseName)}</p>` : ''}
+          ${game.courseName ? `<p class="muted">${esc(game.courseName)} (${game.holeCount}홀)</p>` : ''}
           <p class="notice" id="room-status"></p>
+          
           ${game.localOnly ? '' : `
-            <div class="code">${esc(game.gameCode)}</div>
-            ${qr ? `<img id="room-qr" class="qr" src="${esc(qr)}" alt="경기 입장 QR코드" referrerpolicy="no-referrer">
-              <p id="qr-fallback" class="muted" hidden>QR 이미지를 못 불러왔어요. 위의 6자리 코드로 입장할 수 있습니다.</p>` : ''}
+            <div class="code-box">
+              <span class="code-badge">동반자 입장용 4자리 숫자 코드</span>
+              <div class="code">${esc(game.gameCode)}</div>
+              <p style="font-size:13px;color:var(--green);font-weight:bold;margin:0">
+                동반자 스마트폰에서 [코드/QR로 입장]을 누르고 위 4자리 숫자를 입력하세요!
+              </p>
+            </div>
+            ${qr ? `<img id="room-qr" class="qr" src="${esc(qr)}" alt="입장 QR코드" referrerpolicy="no-referrer">
+              <p id="qr-fallback" class="muted" hidden>위 4자리 숫자로 입장할 수 있습니다.</p>` : ''}
             <div class="row">${button('copy-code','코드 복사','blue')}${button('share-code','초대 링크 공유','white')}</div>`}
-          ${button('edit-par','구장 파 설정 수정')}
         </section>
+        
         <section class="card"><h2>나는 누구인가요? (내 선수 선택)</h2>
           ${teams(game.players).map(t => `<div class="group">${t}조</div>` + game.players.filter(p => p.team===t)
             .map(p => button('pick',esc(p.name)+(p.isRecorder?' · 👑조장(기록원)':' · 🔒일반조원(관전)'),p.isRecorder?'orange':'',`data-id="${esc(p.id)}"`)).join('')).join('')}
@@ -1176,6 +1209,7 @@
       </main>`;
     }
 
+    // [기능 3: 스코어 화면 상단에 4자리 코드 배지 상시 노출]
     function scoreView() {
       const currentMe = me();
       if (!currentMe) return roleView();
@@ -1186,21 +1220,22 @@
       return `<main>
         <div class="hole-nav">
           ${button('prev','‹','',`aria-label="이전 홀" ${h===0?'disabled':''}`)}
-          <strong>${holeTitle(h)}</strong>
+          <div>
+            <strong>${holeTitle(h)}</strong>
+            <div style="font-size:12px;color:var(--muted)">방 코드: <b style="color:var(--green);font-size:14px">#${esc(game.gameCode)}</b> · 기준 파 ${par}</div>
+          </div>
           ${button('next','›','green',`aria-label="다음 홀" ${h===game.holeCount-1?'disabled':''}`)}
         </div>
         
-        <div style="display:flex;gap:8px;margin:8px 0">
-          <div style="flex:1">${button('edit-par',par ? '기준 파 '+par+' · 수정' : '타수 기록 · 파 설정','white')}</div>
-          <div style="flex:1">${button('open-exit-dialog','🏁 경기 종료','red')}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0">
+          <span class="muted"><b>${esc(currentMe.name)}</b> (${currentMe.isRecorder?'👑 내 조 기록원':'🔒 관전 모드'})</span>
+          <div style="display:flex;gap:4px">
+            ${currentMe.isRecorder ? `<button type="button" class="btn orange" style="min-height:36px;padding:4px 8px;margin:0;width:auto;font-size:12px" data-a="open-delegate">👑 기록원 넘기기</button>` : ''}
+            <button type="button" class="btn red" style="min-height:36px;padding:4px 8px;margin:0;width:auto;font-size:12px" data-a="open-exit-dialog">🏁 경기 종료</button>
+          </div>
         </div>
 
         <p class="notice" id="room-status"></p>
-        
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px">
-          <span class="muted"><b>${esc(currentMe.name)}</b> (${currentMe.isRecorder?'👑 내 조 기록원':'🔒 관전 모드'})</span>
-          ${currentMe.isRecorder ? `<button type="button" class="btn orange" style="min-height:36px;padding:4px 10px;margin:0;width:auto;font-size:13px" data-a="open-delegate">👑 기록원 넘기기</button>` : ''}
-        </div>
 
         ${ordered.map(t => {
           const isMyTeam = currentMe.team === t;
@@ -1244,11 +1279,10 @@
         <h2>전체 스코어카드</h2>
         <p class="muted">⭐버디 · 💖이글 · 🌟홀인원 / 좌우로 밀어서 전체 홀 확인</p>
         
-        <!-- 캡처 대상 영역 -->
         <div id="capture-card">
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
             <h3 style="margin:0">${esc(game.courseName || game.gameName)}</h3>
-            <span style="font-size:12px;color:var(--muted)">방 번호: #${esc(game.gameCode)}</span>
+            <span style="font-size:13px;font-weight:bold;color:var(--green)">방 코드 #${esc(game.gameCode)}</span>
           </div>
           <div class="table-wrap"><table aria-label="홀별 스코어카드">
             <thead><tr><th>이름</th><th>조</th>${hs.map(h => `<th>${holeLabel(h)}</th>`).join('')}<th>합계</th>${game.usePar?'<th>±</th>':''}</tr></thead>
@@ -1273,10 +1307,7 @@
           ${button('save-my-history','💾 내 기록장에 저장','green')}
           ${button('share-card-img','📸 스코어카드 이미지 저장','blue')}
         </div>
-        <div class="row">
-          ${button('edit-par','구장 파 설정 수정','white')}
-          ${button('open-exit-dialog','🏁 경기 종료','red')}
-        </div>
+        ${button('open-exit-dialog','🏁 경기 종료하기','red')}
       </section></main>${nav('card')}`;
     }
 
@@ -1306,12 +1337,13 @@
       </section>${coffee()}<p class="muted center">스포츠산업연구소</p></main>${nav('result')}`;
     }
 
+    // [기능 3: 4자리 숫자 입력창]
     function joinView() {
       return `<main><section class="card">
         <h2>경기 코드로 입장</h2>
         <div class="notice" id="connection-box"></div>
-        <label class="field">방장의 6자리 코드
-          <input id="join-code" class="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(incoming)}">
+        <label class="field">방장의 4자리 숫자 코드
+          <input id="join-code" type="tel" pattern="[0-9]*" class="join-code" maxlength="4" autocomplete="off" placeholder="예: 1234" value="${esc(incoming)}">
         </label>
         ${button('join','입장하기','green','id="join-submit"')}
         ${button('go-home','취소')}
@@ -1437,7 +1469,7 @@
       }
     }
 
-    // [이벤트 리스너 모음]
+    // [이벤트 리스너 핸들러]
     document.addEventListener('input', event => {
       const t = event.target;
       if (view === 'setup' && draft) {
@@ -1456,27 +1488,31 @@
     });
 
     document.addEventListener('change', event => {
-      if (view !== 'setup' || !draft) return;
       const t = event.target;
-      if (t.id === 'hole-count') {
-        draft.holeCount = Number(t.value);
-        draft.pars = parsOf(draft.pars,draft.holeCount);
-        draft.courseKey = '';
-      } else if (t.id === 'use-par') {
-        draft.usePar = t.checked;
-      } else {
-        const player = draft.players[t.dataset.i];
-        if (!player) return;
-        if (t.dataset.field === 'team') player.team = Number(t.value);
-        else if (t.dataset.field === 'recorder') {
-          player.isRecorder = t.value === '1';
-          if (player.isRecorder) draft.players.forEach(p => {
-            if (p !== player && p.team === player.team) p.isRecorder = false;
-          });
+      if (view === 'setup' && draft) {
+        if (t.id === 'region-filter') {
+          selectedRegion = t.value;
+          render();
+        } else if (t.id === 'hole-count') {
+          draft.holeCount = Number(t.value);
+          draft.pars = parsOf(draft.pars, draft.holeCount);
+          draft.courseKey = '';
+        } else if (t.id === 'use-par') {
+          draft.usePar = t.checked;
+        } else {
+          const player = draft.players[t.dataset.i];
+          if (!player) return;
+          if (t.dataset.field === 'team') player.team = Number(t.value);
+          else if (t.dataset.field === 'recorder') {
+            player.isRecorder = t.value === '1';
+            if (player.isRecorder) draft.players.forEach(p => {
+              if (p !== player && p.team === player.team) p.isRecorder = false;
+            });
+          }
+          fixRecorders(draft.players);
+          render();
         }
-        fixRecorders(draft.players);
       }
-      render();
     });
 
     document.addEventListener('keydown', event => {
@@ -1519,14 +1555,19 @@
           case 'load-course': {
             const c = courseChoices().find(x => x.key === $('course-choice').value);
             if (!c) throw new Error('불러올 구장을 먼저 선택하세요.');
-            Object.assign(draft,{courseKey:c.key,courseName:c.name,holeCount:c.holeCount,
-              pars:c.pars.slice(),usePar:c.pars.some(Boolean)});
+            Object.assign(draft, {
+              courseKey: c.key,
+              courseName: c.name,
+              holeCount: c.holeCount,
+              pars: c.pars.slice(),
+              usePar: true
+            });
             render(); break;
           }
+          case 'open-new-course':
+            openNewCourseModal(); break;
           case 'start':
             await withBusy(btn,'경기 준비 중…',startGame); break;
-          case 'edit-par':
-            openPar(); break;
           case 'par-set': {
             const h = Number(btn.dataset.h), par = Number(btn.dataset.v);
             parEdit.pars[h] = parEdit.pars[h] === par ? 0 : par;
@@ -1536,19 +1577,12 @@
             parEdit.pars = indexes(parEdit.holeCount).map(() => Number(btn.dataset.v));
             render(); break;
           case 'save-course':
-            saveCourse(); break;
-          case 'par-done':
-            await withBusy(btn,'저장 중…',() => applyPar(true)); break;
-          case 'par-skip':
-            await withBusy(btn,'저장 중…',() => applyPar(false)); break;
-          case 'par-back': {
-            const back = parEdit.back;
-            if (back === 'setup') {
-              draft.courseName = parEdit.courseName;
-              draft.pars = parEdit.pars.slice();
-            }
-            parEdit = null; show(back); break;
-          }
+            saveCourse();
+            parEdit = null;
+            show('setup');
+            break;
+          case 'par-back':
+            parEdit = null; show('setup'); break;
           case 'pick':
             game.currentPlayerId = btn.dataset.id; remember(); show('score'); break;
           case 'minus':
@@ -1570,11 +1604,10 @@
           case 'copy-code':
             await copyText(game.gameCode); break;
           case 'share-code':
-            await share('파크골프 경기 초대','경기 코드: '+game.gameCode,joinURL(game.gameCode)); break;
+            await share('파크골프 초대', `[스포츠산업연구소] 파크골프 경기 4자리 입장 코드: ${game.gameCode}`, joinURL(game.gameCode));
+            break;
           case 'share-result':
             await shareResult(); break;
-          
-          /* 추가된 기능들 */
           case 'toggle-sensor':
             await toggleMotionSensor(); break;
           case 'open-exit-dialog':
