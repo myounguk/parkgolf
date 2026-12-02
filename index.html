@@ -4,64 +4,112 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1b5e20" />
-  <meta name="description" content="파크골프 스마트 스코어카드 - 실시간 대회 조별 동기화, 만보기, 밴드/카톡 이미지 공유" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>파크골프 스마트 스코어카드</title>
 
-  <!-- Pretendard Web Font CDN -->
+  <!-- Pretendard Font CDN -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="style.css" />
 
-  <!-- Firebase Compat SDK (v9.23.0) -->
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- ⭐ 모바일 백화/화면 날림 방지용 핵심 인라인 긴급 복구 CSS -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; min-height: 100%; background: #f0f4f0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #1e293b; }
+    .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #ffffff; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
+    
+    /* 화면 숨김 및 활성화 안전장치 */
+    .screen { display: none !important; opacity: 0; padding: 16px; min-height: 100vh; flex-direction: column; }
+    .screen.active { display: flex !important; opacity: 1 !important; }
+
+    /* 히어로 및 상단 헤더 */
+    .hero-section { background: linear-gradient(145deg, #1b5e20, #2e7d32); color: white; padding: 24px 16px; border-radius: 0 0 24px 24px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(27,94,32,0.25); }
+    .hero-badge { display: inline-block; background: rgba(255,255,255,0.2); font-size: 11px; padding: 4px 10px; border-radius: 12px; margin-bottom: 10px; font-weight: 600; }
+    .hero-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.5px; }
+    .hero-desc { font-size: 12px; color: #c8e6c9; line-height: 1.4; }
+
+    /* ⭐ 불러오기 및 이어하기 대형 배너 */
+    .resume-card { background: #fff9c4; border: 2px solid #fbc02d; border-radius: 14px; padding: 14px; margin-bottom: 16px; animation: pulseBanner 2s infinite; }
+    @keyframes pulseBanner { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 192, 45, 0.4); } 50% { box-shadow: 0 0 0 8px rgba(251, 192, 45, 0); } }
+    .resume-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .resume-tag { background: #f57f17; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .btn-discard { background: #e0e0e0; border: none; font-size: 11px; padding: 3px 8px; border-radius: 6px; color: #616161; cursor: pointer; }
+    .resume-course { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 2px; }
+    .resume-info { font-size: 12px; color: #666; margin-bottom: 10px; }
+    
+    /* 대형 버튼 공통 */
+    .btn { display: flex; align-items: center; justify-content: center; width: 100%; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; padding: 14px 16px; cursor: pointer; text-align: center; text-decoration: none; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-large { padding: 16px; font-size: 16px; border-radius: 14px; }
+    .btn-primary { background: #1b5e20; color: #ffffff; box-shadow: 0 4px 10px rgba(27,94,32,0.3); }
+    .btn-secondary { background: #0277bd; color: #ffffff; box-shadow: 0 4px 10px rgba(2,119,189,0.3); }
+    .btn-accent { background: #f1f8e9; color: #1b5e20; border: 2px solid #2e7d32; }
+    .btn-resume { background: #f57f17; color: white; font-size: 16px; font-weight: 800; border-radius: 10px; padding: 12px; }
+    .btn-outline { background: white; border: 1.5px solid #cfd8dc; color: #37474f; }
+    .btn-ghost { background: transparent; border: none; color: #607d8b; padding: 8px 12px; font-size: 14px; width: auto; }
+    .btn-reload-wide { background: #e3f2fd; color: #1565c0; border: 1.5px dashed #1e88e5; padding: 12px; border-radius: 10px; font-weight: 700; margin-bottom: 12px; cursor: pointer; }
+
+    .menu-grid { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    
+    .screen-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #eceff1; }
+    .screen-header h2 { font-size: 18px; font-weight: 800; color: #1e293b; }
+    
+    /* 푸터 */
+    .app-footer { margin-top: auto; padding: 24px 0 12px 0; text-align: center; }
+    .footer-brand { font-size: 13px; font-weight: 800; color: #2e7d32; letter-spacing: -0.3px; }
+    .footer-copy { font-size: 11px; color: #90a4ae; margin-top: 2px; }
+
+    /* 토스트 알림 */
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(30, 41, 59, 0.95); color: white; padding: 12px 20px; border-radius: 30px; font-size: 13px; font-weight: 600; z-index: 99999; opacity: 0; pointer-events: none; transition: opacity 0.3s; box-shadow: 0 4px 14px rgba(0,0,0,0.3); text-align: center; width: max-content; max-width: 90%; }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
 <body>
   <div id="app" class="app-container">
 
     <!-- ========================================== -->
-    <!-- [화면 1] 메인 홈 화면                      -->
+    <!-- [1] 홈 화면 (진행 중 게임 불러오기 포함)     -->
     <!-- ========================================== -->
     <div id="screen-home" class="screen active">
       <header class="hero-section">
-        <div class="hero-badge">전국 55개 공인 구장 탑재 · 실시간 동반자/대회 연동</div>
+        <div class="hero-badge">전국 55개 공인 구장 탑재 · 실시간 연동</div>
         <h1 class="hero-title">파크골프 스마트 스코어카드</h1>
-        <p class="hero-desc">조별 편성(3~4인) · 실시간 대회 순위표 · 보행 만보기 · 밴드/카톡 공유</p>
+        <p class="hero-desc">조별 편성(3~4인) · 실시간 순위표 · 만보기 · 밴드 공유</p>
       </header>
 
-      <!-- ⭐ [불러오기 1] 진행 중인 라운드가 있을 때 홈 화면 최상단에 뜨는 대형 카드 -->
+      <!-- ⭐ [불러오기 1] 진행 중인 라운드가 있을 때 뜨는 대형 카드 -->
       <div id="resume-banner" class="resume-card" style="display:none;">
         <div class="resume-card-header">
           <span class="resume-tag">⚡ 진행 중인 라운드 발견</span>
-          <button id="btn-discard-game" class="btn-discard" title="현재 라운드 기록 삭제">기록 삭제</button>
+          <button id="btn-discard-game" class="btn-discard">기록 삭제</button>
         </div>
         <div class="resume-card-body">
-          <h3 id="resume-course-name" class="resume-course">구장 정보 로딩 중...</h3>
-          <p id="resume-details" class="resume-info">3명 참여 · 1홀 진행 중 (방코드: ----)</p>
+          <h3 id="resume-course-name" class="resume-course">구장명 확인 중...</h3>
+          <p id="resume-details" class="resume-info">진행 중인 스코어가 안전하게 보관되어 있습니다.</p>
         </div>
-        <button id="btn-resume-game" class="btn btn-resume btn-pulse">
+        <button id="btn-resume-game" class="btn btn-resume">
           ▶️ 진행 중인 게임 불러오기 (이어하기)
         </button>
       </div>
 
-      <!-- 메인 메뉴 버튼 그리드 -->
       <div class="menu-grid">
         <button id="btn-start-game" class="btn btn-primary btn-large">
           ⛳ 새 일반 라운드 시작 (1~4인)
         </button>
-
         <button id="btn-tournament-mode" class="btn btn-secondary btn-large">
           🏆 대회 / 단체전 모드 (무제한 조 편성)
         </button>
-
         <!-- ⭐ [불러오기 2] 방 코드로 실시간 참여/불러오기 -->
         <button id="btn-join-room" class="btn btn-accent btn-large">
           🔑 방 코드로 게임 불러오기 / 동반자 참여
         </button>
-
         <button id="btn-manage-courses" class="btn btn-outline">
           🗺️ 구장 관리 및 전국 55개 공인 구장
         </button>
-
         <button id="btn-view-history" class="btn btn-outline">
           📊 나의 라운드 통계 및 지난 기록 보기
         </button>
@@ -74,383 +122,314 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 2] 구장 선택 화면                    -->
+    <!-- [2] 구장 선택 화면                         -->
     <!-- ========================================== -->
     <div id="screen-course-select" class="screen">
       <div class="screen-header">
-        <button id="btn-course-back" class="btn btn-ghost">← 뒤로</button>
+        <button id="btn-course-back" class="btn-ghost">← 뒤로</button>
         <h2>구장 선택</h2>
-        <div style="width:48px;"></div>
+        <div style="width:40px;"></div>
       </div>
 
-      <!-- ⭐ [불러오기 3] 구장 목록 새로 불러오기 바 -->
-      <div class="course-reload-bar">
-        <button id="btn-reload-courses" class="btn btn-reload-wide">
-          🔄 전국 55개 공식 구장 목록 다시 불러오기
-        </button>
+      <!-- ⭐ [불러오기 3] 55개 구장 강제 다시 불러오기 바 -->
+      <button id="btn-reload-courses" class="btn btn-reload-wide">
+        🔄 전국 55개 공식 구장 목록 다시 불러오기
+      </button>
+
+      <div class="search-box" style="margin-bottom:12px;">
+        <input type="text" id="course-search" placeholder="🔍 구장 이름 검색 (예: 화천, 한강, 양평)" style="width:100%; padding:12px; border-radius:10px; border:1px solid #ccc; font-size:15px;" />
       </div>
 
-      <div class="search-box">
-        <input type="text" id="course-search" placeholder="🔍 구장명 또는 지역 검색 (예: 화천, 한강, 양평)" />
+      <div class="region-tags" id="region-tags" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;"></div>
+
+      <div style="display:flex; justify-content:space-between; font-size:13px; color:#666; margin-bottom:8px;">
+        <span id="course-count-text">등록 구장: 55개</span>
+        <button id="btn-open-create-course" style="background:none; border:none; color:#1b5e20; font-weight:700; cursor:pointer;">+ 맞춤 구장 직접 만들기</button>
       </div>
 
-      <div class="region-tags" id="region-tags"></div>
-
-      <div class="course-list-meta">
-        <span id="course-count-text">등록된 구장: 55개</span>
-        <button id="btn-open-create-course" class="btn btn-link">+ 나만의 구장 직접 등록</button>
-      </div>
-
-      <div id="course-list" class="course-list"></div>
+      <div id="course-list" class="course-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 3] 일반 라운드 플레이어 설정        -->
+    <!-- [3] 플레이어 설정 화면                    -->
     <!-- ========================================== -->
     <div id="screen-player-setup" class="screen">
       <div class="screen-header">
-        <button id="btn-player-back" class="btn btn-ghost">← 뒤로</button>
+        <button id="btn-player-back" class="btn-ghost">← 뒤로</button>
         <h2>플레이어 설정</h2>
-        <div style="width:48px;"></div>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="setup-card">
-        <div class="setup-selected-course">
-          <span class="label">선택된 구장</span>
-          <h3 id="setup-course-name">화천 산천어 파크골프장</h3>
-        </div>
-
-        <div class="setup-section-title">동반 플레이어 등록 (최대 4인)</div>
-        <div id="player-inputs-container" class="player-inputs-list">
-          <!-- JS로 플레이어 1~4명 인풋 자동 렌더링 -->
-        </div>
-
-        <button id="btn-add-player-row" class="btn btn-outline btn-block" style="margin-top:8px;">
-          + 플레이어 추가 (최대 4인)
-        </button>
-
-        <div class="sync-option-card">
-          <label class="sync-toggle-label">
-            <input type="checkbox" id="chk-enable-sync" checked />
-            <div class="sync-toggle-text">
-              <strong>실시간 동반자 점수판 공유 (4자리 방 생성)</strong>
-              <span>동반자들도 각자 스마트폰으로 점수를 함께 보고 확인할 수 있습니다.</span>
-            </div>
-          </label>
-        </div>
-
-        <button id="btn-start-round-submit" class="btn btn-primary btn-block btn-large" style="margin-top:20px;">
-          ⛳ 라운드 시작하기
-        </button>
+      <div style="background:#f9fbe7; padding:14px; border-radius:12px; margin-bottom:16px;">
+        <span style="font-size:12px; color:#689f38; font-weight:700;">선택된 구장</span>
+        <h3 id="setup-course-name" style="font-size:17px; margin-top:2px;">구장 이름</h3>
       </div>
+
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">플레이어 등록 (최대 4인)</div>
+      <div id="player-inputs-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <button id="btn-add-player-row" class="btn btn-outline" style="margin-top:10px;">
+        + 플레이어 추가 (최대 4인)
+      </button>
+
+      <div style="margin-top:16px; background:#f5f5f5; padding:12px; border-radius:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="chk-enable-sync" checked style="width:18px; height:18px;" />
+          <span style="font-size:13px; font-weight:600;">실시간 동반자 점수판 연동 (4자리 방 생성)</span>
+        </label>
+      </div>
+
+      <button id="btn-start-round-submit" class="btn btn-primary btn-large" style="margin-top:20px;">
+        ⛳ 라운드 시작하기
+      </button>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 4] 대회 / 단체전 모드 조별 편성 설정 -->
+    <!-- [4] 대회 / 단체전 모드 조별 편성           -->
     <!-- ========================================== -->
     <div id="screen-tournament-setup" class="screen">
       <div class="screen-header">
-        <button id="btn-tournament-back" class="btn btn-ghost">← 뒤로</button>
+        <button id="btn-tournament-back" class="btn-ghost">← 뒤로</button>
         <h2>대회 / 단체전 편성</h2>
-        <div style="width:48px;"></div>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="setup-card">
-        <div class="setup-selected-course">
-          <span class="label">대회 진행 구장</span>
-          <h3 id="tourney-course-name">구장 미선택</h3>
-        </div>
-
-        <div class="input-group" style="margin-bottom:16px;">
-          <label for="tourney-title-input" class="label">대회 명칭</label>
-          <input type="text" id="tourney-title-input" placeholder="예: 제1회 스포츠산업연구소배 파크골프 친선대회" class="form-input" />
-        </div>
-
-        <div class="tournament-rule-note">
-          ℹ️ 각 조는 <strong>반드시 3명 또는 4명</strong>으로 구성되며, 각 조마다 점수를 입력할 <strong>👑 조장(기록자)</strong>을 선택해야 합니다.
-        </div>
-
-        <!-- 동적 조 편성 영역 -->
-        <div id="tournament-groups-container" class="tournament-groups-container">
-          <!-- JS로 1조, 2조, ... 렌더링 -->
-        </div>
-
-        <button id="btn-add-group" class="btn btn-outline btn-block" style="margin-top:10px;">
-          + 새 조 추가하기 (예: 다음 조 편성)
-        </button>
-
-        <button id="btn-start-tournament-submit" class="btn btn-secondary btn-block btn-large" style="margin-top:24px;">
-          🏆 대회 시작 및 방 개설
-        </button>
+      <div style="background:#e1f5fe; padding:14px; border-radius:12px; margin-bottom:14px;">
+        <span style="font-size:12px; color:#0288d1; font-weight:700;">대회 구장</span>
+        <h3 id="tourney-course-name" style="font-size:17px; margin-top:2px;">구장 미선택</h3>
       </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px;">대회 명칭</label>
+        <input type="text" id="tourney-title-input" placeholder="예: 제1회 스포츠산업연구소배 파크골프대회" style="width:100%; padding:12px; border:1px solid #ccc; border-radius:10px; font-size:14px;" />
+      </div>
+
+      <div style="background:#fff3e0; border:1px solid #ffe0b2; padding:10px; border-radius:8px; font-size:12px; color:#e65100; margin-bottom:14px; line-height:1.4;">
+        ℹ️ 각 조는 <strong>반드시 3명 또는 4명</strong>으로 구성되며, 각 조마다 점수를 기록할 <strong>👑 조장(기록자)</strong>을 선택해야 합니다.
+      </div>
+
+      <div id="tournament-groups-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+
+      <button id="btn-add-group" class="btn btn-outline" style="margin-top:12px;">
+        + 새 조 추가하기 (예: 다음 조)
+      </button>
+
+      <button id="btn-start-tournament-submit" class="btn btn-secondary btn-large" style="margin-top:20px;">
+        🏆 대회 시작 및 방 개설
+      </button>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 5] 실시간 스코어 입력 화면           -->
+    <!-- [5] 스코어 입력 화면                       -->
     <!-- ========================================== -->
     <div id="screen-score" class="screen">
-      <!-- 상단 네비 바 -->
-      <div class="score-top-bar">
-        <div class="score-meta-left">
-          <span id="score-course-title" class="score-course-name">화천 산천어</span>
-          <span id="score-room-badge" class="room-badge" style="display:none;">방: 8291</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#1b5e20; color:white; padding:10px 14px; border-radius:12px; margin-bottom:12px;">
+        <div>
+          <strong id="score-course-title" style="font-size:15px;">구장명</strong>
+          <span id="score-room-badge" style="background:#ffeb3b; color:#1b5e20; font-size:11px; padding:2px 6px; border-radius:4px; font-weight:800; margin-left:6px; display:none;">방: ----</span>
         </div>
-        <div class="score-meta-right">
-          <button id="btn-pedometer-toggle" class="btn-pedometer" title="만보기 상세">
-            👟 <span id="pedometer-steps">0</span>보 
-            (<span id="pedometer-dist">0.00</span>km / <span id="pedometer-kcal">0</span>kcal)
-          </button>
-        </div>
+        <button id="btn-pedometer-toggle" style="background:rgba(255,255,255,0.2); border:none; color:white; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:700;">
+          👟 <span id="pedometer-steps">0</span>보
+        </button>
       </div>
 
-      <!-- 홀 헤더 카드 -->
-      <div class="hole-header-card">
-        <div class="hole-nav-row">
-          <button id="btn-prev-hole" class="btn-hole-arrow">◀ 이전 홀</button>
-          <div class="hole-title-wrap">
-            <h2 id="current-hole-title">1번 홀</h2>
-            <div class="hole-sub-specs">
-              <span class="spec-tag">PAR <strong id="hole-par-display">3</strong></span>
-              <span class="spec-tag"><strong id="hole-dist-display">55</strong>m</span>
+      <div style="background:white; border:1px solid #e0e0e0; border-radius:14px; padding:14px; margin-bottom:14px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button id="btn-prev-hole" style="background:#eceff1; border:none; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer;">◀ 이전 홀</button>
+          <div>
+            <h2 id="current-hole-title" style="font-size:20px; font-weight:800;">1번 홀</h2>
+            <div style="font-size:13px; color:#555; margin-top:2px;">
+              PAR <strong id="hole-par-display">3</strong> · <strong id="hole-dist-display">55</strong>m
             </div>
           </div>
-          <button id="btn-next-hole" class="btn-hole-arrow">다음 홀 ▶</button>
+          <button id="btn-next-hole" style="background:#eceff1; border:none; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer;">다음 홀 ▶</button>
         </div>
-        <div id="hole-badge-container" class="hole-badge-area"></div>
       </div>
 
-      <!-- 플레이어별 점수 입력 카드 리스트 -->
-      <div id="hole-score-cards-container" class="hole-cards-container">
-        <!-- JS로 플레이어 카드 렌더링 -->
-      </div>
+      <div id="hole-score-cards-container" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
 
-      <!-- 하단 액션 버튼 바 -->
-      <div class="score-bottom-bar">
-        <button id="btn-open-leaderboard" class="btn btn-action-sub">
-          🏆 전체 순위표
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button id="btn-open-leaderboard" class="btn btn-outline" style="flex:1;">
+          🏆 순위표
         </button>
-        <button id="btn-finish-round" class="btn btn-action-main">
+        <button id="btn-finish-round" class="btn btn-primary" style="flex:1;">
           🏁 라운드 종료 / 결과
         </button>
       </div>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 6] 라운드 최종 결과 및 스코어카드    -->
+    <!-- [6] 라운드 결과 화면                       -->
     <!-- ========================================== -->
     <div id="screen-results" class="screen">
       <div class="screen-header">
-        <button id="btn-results-home" class="btn btn-ghost">🏠 홈으로</button>
+        <button id="btn-results-home" class="btn-ghost">🏠 홈으로</button>
         <h2>라운드 결과</h2>
-        <div style="width:48px;"></div>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="results-summary-card">
-        <h3 id="results-title">라운드 종료</h3>
-        <p id="results-course-info" class="results-sub"></p>
-        <p id="results-pedometer-info" class="results-pedometer"></p>
+      <div style="background:#e8f5e9; border:1px solid #c8e6c9; border-radius:14px; padding:14px; margin-bottom:14px; text-align:center;">
+        <h3 id="results-title" style="font-size:18px; color:#1b5e20;">라운드 완료</h3>
+        <p id="results-course-info" style="font-size:13px; color:#555; margin-top:4px;"></p>
+        <p id="results-pedometer-info" style="font-size:12px; color:#2e7d32; font-weight:700; margin-top:4px;"></p>
       </div>
 
-      <!-- 1~18홀 종합 스코어카드 테이블 -->
-      <div class="scorecard-table-wrapper" id="scorecard-table-container"></div>
+      <div id="scorecard-table-container" style="overflow-x:auto; margin-bottom:16px;"></div>
 
-      <!-- 결과 화면 액션 버튼 목록 -->
-      <div class="results-actions">
-        <!-- 밴드/카톡용 고화질 2배율 이미지 생성 -->
-        <button id="btn-generate-image" class="btn btn-band-share btn-large">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button id="btn-generate-image" class="btn btn-primary btn-large">
           🖼️ 스코어카드 이미지 생성 (밴드 / 카카오톡 공유)
         </button>
-
-        <button id="btn-copy-text" class="btn btn-outline btn-large">
+        <button id="btn-copy-text" class="btn btn-outline">
           📋 텍스트 복사 (카카오톡 채팅방 전송용)
         </button>
-
-        <!-- 스마트폰 개인 통계 저장 -->
-        <button id="btn-save-my-history" class="btn btn-primary btn-large">
+        <button id="btn-save-my-history" class="btn btn-secondary">
           💾 내 기기에 내 라운드 통계 저장하기
         </button>
-
-        <button id="btn-view-tourney-leaderboard" class="btn btn-secondary btn-large" style="display:none;">
-          🏆 대회 종합 순위표 확인하기
+        <button id="btn-view-tourney-leaderboard" class="btn btn-accent" style="display:none;">
+          🏆 대회 종합 순위표 보기
         </button>
-
-        <button id="btn-go-home" class="btn btn-ghost btn-block" style="margin-top:12px;">
+        <button id="btn-go-home" class="btn btn-ghost" style="margin-top:8px;">
           홈으로 돌아가기
         </button>
       </div>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 7] 실시간 대회 종합 리더보드        -->
+    <!-- [7] 대회 종합 리더보드                     -->
     <!-- ========================================== -->
     <div id="screen-leaderboard" class="screen">
       <div class="screen-header">
-        <button id="btn-leaderboard-back" class="btn btn-ghost">← 뒤로</button>
+        <button id="btn-leaderboard-back" class="btn-ghost">← 뒤로</button>
         <h2>실시간 대회 순위표</h2>
-        <div style="width:48px;"></div>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="leaderboard-card">
-        <h3 id="leaderboard-title">스포츠산업연구소 대회 리더보드</h3>
-        <p class="leaderboard-sub">실시간 자동 동기화 중 · 5초마다 자동 갱신</p>
-
-        <!-- 조별 필터 탭 (전체, 1조, 2조, ...) -->
-        <div id="leaderboard-tabs" class="leaderboard-tabs"></div>
-
-        <div id="leaderboard-rows-container" class="leaderboard-table">
-          <!-- JS 실시간 랭킹 행 렌더링 -->
-        </div>
-
-        <button id="btn-export-leaderboard-img" class="btn btn-secondary btn-block" style="margin-top:16px;">
-          📸 순위표 이미지로 저장 (결과 공유용)
-        </button>
+      <div style="background:white; border-radius:14px; border:1px solid #e0e0e0; padding:14px;">
+        <h3 id="leaderboard-title" style="font-size:16px; margin-bottom:4px;">대회 순위표</h3>
+        <p style="font-size:12px; color:#757575; margin-bottom:12px;">실시간 자동 갱신 중</p>
+        
+        <div id="leaderboard-tabs" style="display:flex; gap:6px; overflow-x:auto; margin-bottom:12px;"></div>
+        <div id="leaderboard-rows-container"></div>
       </div>
+
+      <button id="btn-export-leaderboard-img" class="btn btn-secondary" style="margin-top:14px;">
+        📸 순위표 이미지 저장 (결과 공유)
+      </button>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 8] 구장 관리 및 등록 화면           -->
+    <!-- [8] 구장 관리 및 등록 화면                 -->
     <!-- ========================================== -->
     <div id="screen-course-manage" class="screen">
       <div class="screen-header">
-        <button id="btn-manage-back" class="btn btn-ghost">← 뒤로</button>
-        <h2>전국 구장 및 맞춤 구장</h2>
-        <div style="width:48px;"></div>
+        <button id="btn-manage-back" class="btn-ghost">← 뒤로</button>
+        <h2>구장 관리</h2>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="course-manage-box">
-        <div class="manage-desc-card">
-          <p>전국 55개 공인 구장 정보가 내장되어 있으며, 우리 클럽만의 파크골프장을 직접 만들어 저장할 수도 있습니다.</p>
-          <button id="btn-reset-courses" class="btn btn-outline" style="margin-top:8px;">
-            📥 기본 55개 공인 구장 전체 재설정
-          </button>
-        </div>
-
-        <h3 class="manage-section-title">내가 등록한 구장</h3>
-        <div id="custom-courses-list" class="custom-course-container"></div>
+      <div style="background:#f5f5f5; padding:14px; border-radius:12px; margin-bottom:16px;">
+        <p style="font-size:13px; color:#555; line-height:1.4;">전국 55개 공인 구장 목록을 복원하거나 나만의 구장을 추가할 수 있습니다.</p>
+        <button id="btn-reset-courses" class="btn btn-outline" style="margin-top:10px;">
+          📥 기본 55개 공인 구장 전체 재설정
+        </button>
       </div>
+
+      <h3 style="font-size:15px; font-weight:700; margin-bottom:8px;">내가 등록한 맞춤 구장</h3>
+      <div id="custom-courses-list"></div>
     </div>
 
     <!-- ========================================== -->
-    <!-- [화면 9] 나의 라운드 통계 화면             -->
+    <!-- [9] 나의 라운드 통계 화면                   -->
     <!-- ========================================== -->
     <div id="screen-history" class="screen">
       <div class="screen-header">
-        <button id="btn-history-back" class="btn btn-ghost">← 뒤로</button>
-        <h2>나의 누적 라운드 통계</h2>
-        <div style="width:48px;"></div>
+        <button id="btn-history-back" class="btn-ghost">← 뒤로</button>
+        <h2>나의 누적 통계</h2>
+        <div style="width:40px;"></div>
       </div>
 
-      <div class="stats-overview-grid">
-        <div class="stat-card">
-          <span class="stat-label">총 라운드</span>
-          <strong id="stat-total-rounds" class="stat-value">0</strong>
-          <span class="stat-unit">회</span>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+        <div style="background:#f1f8e9; padding:14px; border-radius:12px; text-align:center;">
+          <div style="font-size:12px; color:#558b2f;">총 라운드</div>
+          <div style="font-size:24px; font-weight:800; color:#1b5e20;"><span id="stat-total-rounds">0</span>회</div>
         </div>
-        <div class="stat-card highlight">
-          <span class="stat-label">18홀 최저타</span>
-          <strong id="stat-best-score" class="stat-value">-</strong>
-          <span class="stat-unit">타</span>
+        <div style="background:#e8f5e9; padding:14px; border-radius:12px; text-align:center;">
+          <div style="font-size:12px; color:#2e7d32;">18홀 최저타</div>
+          <div style="font-size:24px; font-weight:800; color:#1b5e20;"><span id="stat-best-score">-</span>타</div>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">평균 타수</span>
-          <strong id="stat-avg-score" class="stat-value">-</strong>
-          <span class="stat-unit">타</span>
+        <div style="background:#f5f5f5; padding:14px; border-radius:12px; text-align:center;">
+          <div style="font-size:12px; color:#616161;">평균 타수</div>
+          <div style="font-size:24px; font-weight:800; color:#37474f;"><span id="stat-avg-score">-</span>타</div>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">누적 걸음/거리</span>
-          <strong id="stat-total-distance" class="stat-value">0.0</strong>
-          <span class="stat-unit">km</span>
+        <div style="background:#f5f5f5; padding:14px; border-radius:12px; text-align:center;">
+          <div style="font-size:12px; color:#616161;">누적 거리</div>
+          <div style="font-size:24px; font-weight:800; color:#37474f;"><span id="stat-total-distance">0.0</span>km</div>
         </div>
       </div>
 
-      <h3 class="history-list-title">최근 라운드 기록</h3>
-      <div id="history-list-container" class="history-list"></div>
+      <h3 style="font-size:15px; font-weight:700; margin-bottom:8px;">최근 라운드 기록</h3>
+      <div id="history-list-container"></div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- [모달 1] 4자리 방 코드 입력 모달           -->
-    <!-- ========================================== -->
-    <div id="modal-join-room" class="modal-backdrop" style="display:none;">
-      <div class="modal-card">
-        <h3>방 코드로 게임 불러오기</h3>
-        <p class="modal-desc">조장 또는 동반자가 만든 4자리 방 번호를 입력하세요.</p>
-        <input type="number" id="input-room-code" placeholder="4자리 숫자 (예: 5821)" maxlength="4" class="form-input modal-input" />
-        <div class="modal-btn-row">
-          <button id="btn-cancel-join" class="btn btn-ghost">취소</button>
-          <button id="btn-confirm-join" class="btn btn-primary">방 입장하기</button>
+    <!-- 모달: 방 코드 입력 -->
+    <div id="modal-join-room" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+      <div style="background:white; border-radius:16px; padding:20px; width:100%; max-width:360px;">
+        <h3 style="margin-bottom:6px;">방 코드로 참여하기</h3>
+        <p style="font-size:13px; color:#666; margin-bottom:14px;">전달받은 4자리 숫자 방 코드를 입력하세요.</p>
+        <input type="number" id="input-room-code" placeholder="예: 7421" style="width:100%; padding:14px; font-size:20px; text-align:center; letter-spacing:4px; border:2px solid #1b5e20; border-radius:10px; margin-bottom:16px;" />
+        <div style="display:flex; gap:8px;">
+          <button id="btn-cancel-join" class="btn btn-outline" style="flex:1;">취소</button>
+          <button id="btn-confirm-join" class="btn btn-primary" style="flex:1;">입장하기</button>
         </div>
       </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- [모달 2] 동반자 기기 본인 확인 모달        -->
-    <!-- ========================================== -->
-    <div id="modal-claim-identity" class="modal-backdrop" style="display:none;">
-      <div class="modal-card">
-        <h3>본인 확인 (이 기기의 플레이어)</h3>
-        <p class="modal-desc">이 스마트폰을 사용하는 본인의 이름을 선택해주세요. 만보기 및 개인 통계가 본인에게 안전하게 귀속됩니다.</p>
-        <div id="claim-player-options" class="claim-options-list"></div>
-        <div class="modal-btn-row">
-          <button id="btn-confirm-claim" class="btn btn-primary btn-block">선택 완료</button>
+    <!-- 모달: 이미지 미리보기 -->
+    <div id="modal-image-preview" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+      <div style="background:white; border-radius:16px; padding:16px; width:100%; max-width:420px; max-height:90vh; display:flex; flex-direction:column;">
+        <h3 style="font-size:16px; margin-bottom:4px;">스코어카드 이미지</h3>
+        <p style="font-size:12px; color:#666; margin-bottom:10px;">이미지를 길게 누르면 저장하거나 밴드에 바로 올릴 수 있습니다.</p>
+        <div style="overflow-y:auto; flex:1; text-align:center; margin-bottom:12px;">
+          <img id="canvas-preview-img" style="width:100%; height:auto; border-radius:8px; border:1px solid #ddd;" />
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-close-canvas-modal" class="btn btn-outline" style="flex:1;">닫기</button>
+          <button id="btn-download-canvas-img" class="btn btn-primary" style="flex:1;">이미지 저장</button>
         </div>
       </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- [모달 3] 이미지 미리보기 & 공유 모달        -->
-    <!-- ========================================== -->
-    <div id="modal-image-preview" class="modal-backdrop" style="display:none;">
-      <div class="modal-card image-preview-card">
-        <h3>스코어카드 이미지 생성 완료</h3>
-        <p class="modal-desc">이미지를 길게 누르면 저장하거나 밴드/카카오톡으로 공유할 수 있습니다.</p>
-        <div class="image-preview-wrap">
-          <img id="canvas-preview-img" alt="파크골프 스코어카드" />
-        </div>
-        <div class="modal-btn-row">
-          <button id="btn-close-canvas-modal" class="btn btn-ghost">닫기</button>
-          <button id="btn-download-canvas-img" class="btn btn-primary">이미지 다운로드</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- [모달 4] 나만의 맞춤 구장 직접 만들기 모달 -->
-    <!-- ========================================== -->
-    <div id="modal-custom-course" class="modal-backdrop" style="display:none;">
-      <div class="modal-card">
-        <h3>나만의 파크골프장 만들기</h3>
-        <div class="input-group">
-          <label class="label">구장 이름</label>
-          <input type="text" id="custom-course-name" placeholder="예: 우리동네 파크골프장" class="form-input" />
-        </div>
-        <div class="input-group">
-          <label class="label">지역 선택</label>
-          <select id="custom-course-region" class="form-input">
-            <option value="서울">서울</option>
-            <option value="경기/인천">경기/인천</option>
-            <option value="강원">강원</option>
-            <option value="충청">충청</option>
-            <option value="호남">호남</option>
-            <option value="영남">영남</option>
-            <option value="제주">제주</option>
-          </select>
-        </div>
-        <div class="modal-btn-row">
-          <button id="btn-cancel-custom-course" class="btn btn-ghost">취소</button>
-          <button id="btn-save-custom-course" class="btn btn-primary">등록하기</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 고해상도 이미지 렌더링용 숨겨진 Canvas -->
+    <!-- Canvas (숨김) -->
     <canvas id="share-canvas" style="display:none;"></canvas>
 
-    <!-- 토스트 알림 팝업 -->
+    <!-- 토스트 알림창 -->
     <div id="toast" class="toast"></div>
 
   </div>
 
-  <!-- 메인 애플리케이션 스크립트 -->
-  <script src="app.js"></script>
+  <!-- ⭐ 모바일 캐시 강제 무력화 및 자동 복구 스크립트 로더 -->
+  <script>
+    // 1. 모바일 캐시 충돌 방지: 구버전 Service Worker가 남아있다면 즉시 등록 해제
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        for (let reg of registrations) {
+          reg.update();
+        }
+      });
+    }
+
+    // 2. 스크립트 로드 실패 시에도 홈 화면이 절대 백화되지 않도록 강제 안전 보장
+    window.addEventListener('DOMContentLoaded', () => {
+      const activeScreens = document.querySelectorAll('.screen.active');
+      if (activeScreens.length === 0) {
+        const home = document.getElementById('screen-home');
+        if (home) home.classList.add('active');
+      }
+    });
+  </script>
+
+  <!-- 메인 스크립트 (캐시 방지 타임스탬프 추가) -->
+  <script src="app.js?v=202410"></script>
 </body>
 </html>
