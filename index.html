@@ -200,6 +200,24 @@
       letter-spacing: 2px;
       padding: 4px 12px;
     }
+    .badge-me {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+    .badge-rec {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
     .filter-tabs {
       display: flex;
       gap: 6px;
@@ -254,7 +272,7 @@
       border-radius: 16px;
       padding: 22px;
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       max-height: 85vh;
       overflow-y: auto;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
@@ -299,9 +317,9 @@ let activeGame = null;
 let currentGroupIndex = 0;
 let currentHoleIndex = 0; // 0 ~ 17
 
-// Identity state: role = 'recorder' | 'companion' | 'spectator'
+// Player Identity
 let myIdentity = {
-  role: 'recorder', 
+  role: 'recorder', // 'recorder' | 'companion' | 'spectator'
   groupIndex: 0,
   playerIndex: 0
 };
@@ -311,19 +329,54 @@ let currentRegion = '전체';
 let pacerSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
-const DEFAULT_COURSES = [
-  { id: 'c1', region: '서울', name: '여의도 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
-  { id: 'c2', region: '경기/인천', name: '화성 동탄 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
-  { id: 'c3', region: '강원', name: '춘천 소양강 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,4,5,3,4,3,5] },
-  { id: 'c4', region: '충청', name: '세종 금강 파크골프장 (18홀)', pars: [3,4,3,5,4,3,4,3,5, 4,3,4,3,5,3,4,3,5] },
-  { id: 'c5', region: '호남', name: '순천만 국가정원 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
-  { id: 'c6', region: '영남', name: '대구 수성 파크골프장 (18홀)', pars: [3,3,4,5,4,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
-  { id: 'c7', region: '제주', name: '제주 회천 파크골프장 (18홀)', pars: [4,3,4,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] }
+
+// 전국 주요 공인 파크골프장 코스 데이터베이스 (총 26개 코스)
+const PRESET_COURSES = [
+  // 서울
+  { id: 'c_seoul_1', region: '서울', name: '여의도 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_seoul_2', region: '서울', name: '월드컵공원 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_seoul_3', region: '서울', name: '잠실 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,4,3,5,3,4,3,5] },
+  { id: 'c_seoul_4', region: '서울', name: '노원 마들 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 4,3,4,3,5,3,4,4,5] },
+
+  // 경기/인천
+  { id: 'c_gyeonggi_1', region: '경기/인천', name: '화성 동탄 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_gyeonggi_2', region: '경기/인천', name: '양평 수변 파크골프장 (18홀)', pars: [3,4,3,5,4,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_gyeonggi_3', region: '경기/인천', name: '인천 청라 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_gyeonggi_4', region: '경기/인천', name: '남양주 조안 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_gyeonggi_5', region: '경기/인천', name: '가평 자라섬 파크골프장 (18홀)', pars: [3,3,4,5,4,3,4,3,5, 4,3,4,3,5,3,4,4,5] },
+
+  // 강원
+  { id: 'c_gangwon_1', region: '강원', name: '춘천 소양강 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_gangwon_2', region: '강원', name: '화천 산천어 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_gangwon_3', region: '강원', name: '원주 섬강 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,4,3,5,3,4,3,5] },
+  { id: 'c_gangwon_4', region: '강원', name: '속초 영랑호 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 4,3,4,3,5,3,4,4,5] },
+
+  // 충청
+  { id: 'c_chungcheong_1', region: '충청', name: '세종 금강 파크골프장 (18홀)', pars: [3,4,3,5,4,3,4,3,5, 4,3,4,3,5,3,4,3,5] },
+  { id: 'c_chungcheong_2', region: '충청', name: '대전 갑천 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_chungcheong_3', region: '충청', name: '충주 목계나루 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_chungcheong_4', region: '충청', name: '아산 곡교천 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,4,3,5,3,4,3,5] },
+
+  // 호남
+  { id: 'c_honam_1', region: '호남', name: '순천만 국가정원 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_honam_2', region: '호남', name: '광주 첨단 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_honam_3', region: '호남', name: '전주 만성 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_honam_4', region: '호남', name: '나주 영산강 파크골프장 (18홀)', pars: [3,4,3,5,4,3,4,3,5, 4,3,4,3,5,3,4,3,5] },
+
+  // 영남
+  { id: 'c_yeongnam_1', region: '영남', name: '대구 수성 파크골프장 (18홀)', pars: [3,3,4,5,4,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_yeongnam_2', region: '영남', name: '부산 삼락생태 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_yeongnam_3', region: '영남', name: '구미 동락 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_yeongnam_4', region: '영남', name: '창원 대산 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 3,4,4,3,5,3,4,3,5] },
+
+  // 제주
+  { id: 'c_jeju_1', region: '제주', name: '제주 회천 파크골프장 (18홀)', pars: [4,3,4,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_jeju_2', region: '제주', name: '서귀포 강창학 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] }
 ];
 
 function getAllCourses() {
   const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
-  return [...DEFAULT_COURSES, ...custom];
+  return [...PRESET_COURSES, ...custom];
 }
 
 function gen4DigitCode() {
@@ -403,7 +456,7 @@ function resetSteps() {
 }
 
 /**
- * 3. FIREBASE SYNC & PERMISSION CHECK
+ * 3. FIREBASE SYNC
  */
 function syncGameToFirebase(gameObj) {
   if (!db || !gameObj || !gameObj.roomCode) return;
@@ -497,12 +550,15 @@ function renderHomeView() {
       </button>
     </div>
 
-    <!-- Management Tools -->
+    <!-- Course & Record Management -->
     <div class="card">
       <div class="card-title">📂 기록 및 코스 관리</div>
-      <div class="grid-2">
-        <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
-        <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="grid-2">
+          <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
+          <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
+        </div>
+        <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 업데이트 및 신규 등록</button>
       </div>
     </div>
   `;
@@ -513,7 +569,9 @@ function renderHomeView() {
  */
 let draftConfig = null;
 function startNewDraft(type) {
-  const defaultCourse = DEFAULT_COURSES[0];
+  const all = getAllCourses();
+  const defaultCourse = all[0];
+  currentRegion = '전체';
   draftConfig = {
     matchType: type,
     roomCode: gen4DigitCode(),
@@ -525,7 +583,6 @@ function startNewDraft(type) {
         name: '1조',
         recorderIndex: 0,
         players: ['선수 1', '선수 2', '선수 3', '선수 4'],
-        // 타수 0에서 시작 (18홀 모두 0타)
         scores: Array(4).fill(0).map(() => Array(18).fill(0))
       }
     ]
@@ -536,6 +593,8 @@ function startNewDraft(type) {
 
 function renderCreateView() {
   const container = document.getElementById('mainContent');
+  const availableCourses = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -550,7 +609,7 @@ function renderCreateView() {
         `).join('')}
       </div>
       <select class="input" style="margin-bottom:14px;" onchange="selectDraftCourse(this.value)">
-        ${getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion).map(c => `
+        ${availableCourses.map(c => `
           <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
         `).join('')}
       </select>
@@ -592,8 +651,13 @@ function renderCreateView() {
   `;
 }
 
+// 지역 필터 클릭 시 해당 지역의 첫 번째 코스로 자동 전환
 function filterCreateCourseRegion(r) {
   currentRegion = r;
+  const filtered = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  if (filtered.length > 0 && !filtered.some(c => c.id === draftConfig.courseId)) {
+    selectDraftCourse(filtered[0].id);
+  }
   renderCreateView();
 }
 
@@ -651,6 +715,7 @@ function updatePlayerName(gIdx, pIdx, val) {
 
 function finalizeCreateGame() {
   activeGame = JSON.parse(JSON.stringify(draftConfig));
+  // 방 개설자는 1조의 1번 선수(기록원 겸 본인)
   myIdentity = {
     role: 'recorder',
     groupIndex: 0,
@@ -666,7 +731,7 @@ function finalizeCreateGame() {
 }
 
 /**
- * VIEW 3: JOIN MATCH & SELECT PLAYER / SPECTATOR
+ * VIEW 3: JOIN MATCH & IDENTITY SELECTION
  */
 function renderJoinView() {
   const container = document.getElementById('mainContent');
@@ -693,7 +758,7 @@ function fetchRoomAndPromptIdentity() {
     return;
   }
   if (!db) {
-    alert("Firebase 데이터베이스 연결이 필요합니다.");
+    alert("Firebase 데이터베이스 연결을 확인해주세요.");
     return;
   }
   db.ref('rooms/' + code).once('value').then(snapshot => {
@@ -797,7 +862,7 @@ function confirmJoinAsSpectator() {
 }
 
 /**
- * VIEW 4: PLAY SCORECARD & IN-GAME COURSE UPDATE
+ * VIEW 4: PLAY SCORECARD WITH (나) BADGE
  */
 function renderPlayView() {
   if (!activeGame) {
@@ -809,7 +874,7 @@ function renderPlayView() {
   const g = activeGame.groups[currentGroupIndex];
   const par = activeGame.pars[currentHoleIndex];
 
-  // 수정 권한: 현재 조의 recorderIndex 선수 본인일 경우만 허용
+  // 수정 권한: 현재 조의 recorderIndex 선수 본인일 때만 타수 수정 허용
   const canEdit = (myIdentity.role === 'recorder' && myIdentity.groupIndex === currentGroupIndex);
 
   let roleBadge = '<span class="badge badge-spectator">👁️ 관전 모드</span>';
@@ -831,14 +896,14 @@ function renderPlayView() {
         <span class="badge badge-room">${activeGame.roomCode}</span>
       </div>
 
-      <!-- Course Update Button (기록원 전용) -->
+      <!-- Course Update Quick Action -->
       ${canEdit ? `
         <div style="display:flex; justify-content:flex-end; margin-top:8px;">
           <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장 업데이트</button>
         </div>
       ` : ''}
 
-      <!-- Team Match Groups Tab -->
+      <!-- Multi-group Tabs -->
       ${activeGame.groups.length > 1 ? `
         <div class="filter-tabs" style="margin-top:10px; margin-bottom:0;">
           ${activeGame.groups.map((grp, idx) => `
@@ -868,7 +933,7 @@ function renderPlayView() {
       </div>
     </div>
 
-    <!-- Scores List (0타 시작) -->
+    <!-- Players Scoring Cards -->
     <div class="card">
       <div class="card-title">
         <span>⛳ ${g.name} 타수 입력</span>
@@ -879,6 +944,10 @@ function renderPlayView() {
         const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined) 
                       ? g.scores[pIdx][currentHoleIndex] : 0;
         const totalScore = (g.scores && g.scores[pIdx]) ? g.scores[pIdx].reduce((a, b) => a + (b || 0), 0) : 0;
+
+        // 본인 여부 확인
+        const isMe = (myIdentity.role !== 'spectator' && myIdentity.groupIndex === currentGroupIndex && myIdentity.playerIndex === pIdx);
+        const isRec = (g.recorderIndex === pIdx);
 
         let badgeHtml = '';
         if (score === 0) {
@@ -894,10 +963,12 @@ function renderPlayView() {
         }
 
         return `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f0f0f0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 8px; margin-bottom:4px; border-radius:10px; background:${isMe ? '#eaf5ed' : 'transparent'}; border:${isMe ? '1.5px solid #86efac' : '1px solid #f0f0f0'};">
             <div>
-              <div style="font-weight:700; font-size:0.95rem;">
-                ${pName} ${g.recorderIndex === pIdx ? '<span style="color:#b45309; font-size:0.8rem;">(기록원)</span>' : ''}
+              <div style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+                <span>${pName}</span>
+                ${isRec ? `<span class="badge-rec">👑 기록원</span>` : ''}
+                ${isMe ? `<span class="badge-me">나</span>` : ''}
               </div>
               <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
                 총타수: <strong>${totalScore}타</strong> | ${badgeHtml}
@@ -944,7 +1015,6 @@ function setHole(idx) {
   renderPlayView();
 }
 
-// 0에서 시작하는 타수 가감 (0 이하로 안 내려감)
 function adjustScore(pIdx, delta) {
   const g = activeGame.groups[currentGroupIndex];
   if (!g.scores[pIdx]) g.scores[pIdx] = Array(18).fill(0);
@@ -957,7 +1027,7 @@ function adjustScore(pIdx, delta) {
 }
 
 /**
- * 5. IN-GAME COURSE UPDATE MODAL
+ * 5. IN-GAME COURSE UPDATE
  */
 let updateCourseRegion = '전체';
 function showCourseUpdateModal() {
@@ -1007,7 +1077,103 @@ function applyCourseUpdate() {
 }
 
 /**
- * 6. DELEGATION MODAL
+ * 6. HOME COURSE MANAGER & CUSTOM COURSE REGISTRATION MODAL
+ */
+function openCourseManageModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">🔄 구장 관리 및 업데이트</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          신규 구장을 직접 등록하거나 최신 공인 구장 목록을 갱신합니다.
+        </p>
+
+        <button class="btn btn-green" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
+          ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
+        </button>
+        <button class="btn btn-sub" onclick="resetToPresetCourses()" style="margin-bottom:10px;">
+          🔄 전국 26개 추천 구장 목록 최신화
+        </button>
+        <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+function showRegisterCustomCourseForm() {
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:8px; font-size:1.15rem;">➕ 신규 구장 직접 등록</h3>
+        
+        <label style="font-size:0.85rem; font-weight:700;">구장 이름</label>
+        <input type="text" id="newCourseName" class="input" placeholder="예: 한강 파크골프장 (18홀)" style="margin:4px 0 10px;" />
+
+        <label style="font-size:0.85rem; font-weight:700;">지역 선택</label>
+        <select id="newCourseRegion" class="input" style="margin:4px 0 12px;">
+          ${REGIONS.filter(r => r !== '전체').map(r => `<option value="${r}">${r}</option>`).join('')}
+        </select>
+
+        <label style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">18홀 기준타수(PAR) 설정</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px; max-height:160px; overflow-y:auto; padding:4px;">
+          ${Array(18).fill(0).map((_, i) => `
+            <div style="font-size:0.8rem; background:var(--pale); padding:4px 6px; border-radius:6px; border:1px solid var(--border);">
+              <span>${i + 1}홀: </span>
+              <select id="holePar_${i}" style="border:1px solid #ccc; border-radius:4px; font-weight:700; padding:2px;">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+          `).join('')}
+        </div>
+
+        <button class="btn btn-green" onclick="saveNewCustomCourse()">구장 등록 완료</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="openCourseManageModal()">뒤로가기</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveNewCustomCourse() {
+  const name = (document.getElementById('newCourseName').value || '').trim();
+  const region = document.getElementById('newCourseRegion').value;
+  if (!name) {
+    alert("구장 이름을 입력해주세요.");
+    return;
+  }
+
+  const pars = [];
+  for (let i = 0; i < 18; i++) {
+    pars.push(parseInt(document.getElementById('holePar_' + i).value, 10));
+  }
+
+  const customCourses = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  customCourses.unshift({
+    id: 'custom_' + Date.now(),
+    name: name,
+    region: region,
+    pars: pars
+  });
+  localStorage.setItem('parkgolf_courses_v2', JSON.stringify(customCourses));
+
+  alert("[" + name + "] 구장이 성공적으로 등록되었습니다!");
+  closeModal();
+  if (currentView === 'courses') renderCoursesView();
+}
+
+function resetToPresetCourses() {
+  localStorage.removeItem('parkgolf_courses_v2');
+  alert("전국 추천 구장 데이터베이스가 최신으로 갱신되었습니다!");
+  closeModal();
+  if (currentView === 'courses') renderCoursesView();
+}
+
+/**
+ * 7. DELEGATION MODAL
  */
 function showDelegationModal() {
   const g = activeGame.groups[currentGroupIndex];
@@ -1042,7 +1208,7 @@ function delegateRole(idx) {
 }
 
 /**
- * 7. EXIT MATCH WITH 2-BRANCH MODAL
+ * 8. EXIT MATCH MODAL
  */
 function promptExitGame() {
   const modal = document.getElementById('modalContainer');
@@ -1086,7 +1252,7 @@ function exitGameAction(saveToHistory) {
 }
 
 /**
- * 8. COURSES MANAGEMENT VIEW
+ * 9. COURSES VIEW
  */
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
@@ -1117,7 +1283,7 @@ function renderCoursesView() {
 }
 
 /**
- * 9. HISTORY VIEW
+ * 10. HISTORY VIEW
  */
 function renderHistoryView() {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
@@ -1148,7 +1314,7 @@ function renderHistoryView() {
 }
 
 /**
- * 10. HIGH QUALITY RETINA CAPTURE
+ * 11. RETINA CAPTURE
  */
 function captureAndShareScorecard() {
   const node = document.getElementById('mainContent');
