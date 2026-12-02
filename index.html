@@ -2,1423 +2,1637 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>파크골프 스코어보드</title>
-  
-  <!-- PWA & 메타 설정 -->
-  <meta name="theme-color" content="#194d23" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>파크골프 스코어카드 | 스포츠산업연구소</title>
+  <meta name="theme-color" content="#246738" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛳</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
 
-  <!-- Firebase v13 Compat CDN -->
+  <!-- Firebase Compat CDN -->
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
-  
-  <!-- html2canvas CDN (고화질 스코어카드 이미지 저장용) -->
+  <!-- html2canvas for High Quality Retina Capture -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <style>
     :root {
-      --bg-dark: #191c19;
-      --card-bg: #222622;
-      --card-border: #2e352f;
-      --header-green: #194d23;
-      --accent-green: #3fb950;
-      --pill-green: #238636;
-      --gold: #d29922;
-      --btn-gold: #e5a924;
-      --btn-gold-hover: #c9921b;
-      --blue-badge: #388bfd;
-      --danger: #f85149;
-      --text-white: #f0f6fc;
-      --text-gray: #8b949e;
-      --font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --green: #246738;
+      --dark: #174728;
+      --mid: #3b8754;
+      --light: #e7f3e9;
+      --pale: #f3f8f4;
+      --gold: #f4c430;
+      --red: #c0392b;
+      --blue: #2980b9;
+      --gray: #6b7280;
+      --border: #d2e4d6;
+      --card-bg: #ffffff;
+      --text: #1f2937;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
     body {
-      font-family: var(--font-family);
-      background-color: var(--bg-dark);
-      color: var(--text-white);
-      line-height: 1.4;
-      padding-bottom: 40px;
+      background: #eef5ef;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
     }
-
-    /* 상단 녹색 네비게이션 헤더 */
-    .top-header {
-      background: var(--header-green);
-      padding: 13px 16px;
+    #app {
+      width: 100%;
+      max-width: 500px;
+      min-height: 100vh;
+      background: var(--card-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 20px rgba(0,0,0,0.08);
+    }
+    .header {
+      background: linear-gradient(135deg, var(--dark) 0%, var(--green) 100%);
+      color: #fff;
+      padding: 16px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
-    .top-header h1 {
-      font-size: 1.18rem;
+    .header h1 {
+      font-size: 1.15rem;
       font-weight: 800;
-      color: #fff;
+      letter-spacing: -0.3px;
       display: flex;
       align-items: center;
       gap: 6px;
-      cursor: pointer;
     }
-    .top-conn-pill {
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255,255,255,0.15);
-      padding: 5px 10px;
-      border-radius: 20px;
-      font-size: 0.78rem;
+    .main {
+      flex: 1;
+      padding: 18px 16px 90px;
+      overflow-y: auto;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card-title {
+      font-size: 1.05rem;
       font-weight: 700;
-      color: #7ee787;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .green-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: #3fb950;
-      box-shadow: 0 0 6px #3fb950;
-    }
-
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
-      padding: 12px;
-    }
-
-    /* 만보계 얇은 바 */
-    .pedometer-bar {
-      background: #1c211d;
-      border: 1px solid #29322a;
-      border-radius: 10px;
-      padding: 7px 12px;
-      margin-bottom: 10px;
+      color: var(--dark);
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.82rem;
     }
-    .pedometer-btn {
-      background: #272e28;
-      border: 1px solid #3b463d;
-      color: #c9d1d9;
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--green);
+      color: var(--green);
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: #4a3800;
+    }
+    .btn-red {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-sub {
+      background: var(--light);
+      color: var(--dark);
+      border: 1px solid var(--border);
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      width: auto;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      background: #fff;
+      transition: border 0.2s;
+    }
+    .input:focus {
+      border-color: var(--green);
+    }
+    .footer-brand {
+      text-align: center;
+      padding: 14px 10px;
+      font-size: 0.8rem;
+      color: var(--gray);
+      background: var(--pale);
+      border-top: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 12px;
       font-size: 0.75rem;
       font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* 카드 */
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-
-    /* 구장/방번호 상태 바 (스크린샷 최상단 바) */
-    .room-status-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .role-badge {
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-    .role-badge.readonly {
-      background: rgba(56, 139, 253, 0.15);
-      border: 1.5px solid #2160c4;
-      color: #58a6ff;
-    }
-    .role-badge.recorder {
-      background: rgba(210, 153, 34, 0.25);
-      border: 1.5px solid #d29922;
-      color: #f2cc60;
-    }
-    .course-title-text {
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 190px;
-    }
-    .room-number-tag {
-      background: #1b3823;
-      border: 1.5px solid #2ea043;
-      color: #7ee787;
-      font-size: 1.15rem;
-      font-weight: 900;
-      padding: 3px 12px;
-      border-radius: 8px;
-      letter-spacing: 1px;
-    }
-
-    /* 홀 네비게이터 */
-    .hole-nav-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .hole-nav-btn {
-      background: #2c332e;
-      border: 1px solid #3f4a41;
-      color: #c9d1d9;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .hole-title-wrap {
-      font-size: 1.25rem;
-      font-weight: 900;
-      color: #fff;
-    }
-    .hole-title-wrap span {
-      font-size: 0.95rem;
-      color: var(--text-gray);
-      margin-left: 4px;
-      font-weight: 700;
-    }
-
-    /* 1~18 홀 선택 버튼 그리드 (정확히 2행 분할) */
-    .hole-grid {
-      display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      gap: 5px;
-    }
-    .hole-btn {
-      background: #2a302b;
-      border: 1px solid #374039;
-      color: #8b949e;
-      border-radius: 8px;
-      height: 38px;
-      font-weight: 800;
-      font-size: 0.9rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .hole-btn.active {
-      background: #c3e6cb !important;
-      color: #0d2813 !important;
-      border: 1.5px solid #7ee787 !important;
-      font-weight: 900;
-    }
-
-    /* 타수 입력 섹션 헤더 */
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .section-header h3 {
-      font-size: 1.05rem;
-      font-weight: 900;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-delegate {
-      background: rgba(210, 153, 34, 0.2);
-      border: 1px solid #d29922;
-      color: #f2cc60;
-      font-size: 0.8rem;
-      font-weight: 800;
-      padding: 5px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    /* 선수별 카드 (스크린샷과 100% 동일) */
-    .player-row-card {
-      background: #1b1e1c;
-      border: 1px solid #2b332d;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: all 0.2s;
-    }
-    .player-row-card.is-me-card {
-      border: 1.5px solid #3fb950 !important;
-      background: rgba(63, 185, 80, 0.08) !important;
-    }
-    .player-info-left {
-      display: flex;
-      flex-direction: column;
       gap: 3px;
     }
-    .player-name-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #fff;
+    .badge-leader {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
     }
-    .badge-gold {
-      background: rgba(210, 153, 34, 0.25);
-      border: 1px solid #d29922;
-      color: #f2cc60;
+    .badge-member {
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #bae6fd;
+    }
+    .badge-spectator {
+      background: #f3f4f6;
+      color: #4b5563;
+      border: 1px solid #d1d5db;
+    }
+    .badge-room {
+      background: #dcfce7;
+      color: #166534;
+      font-family: monospace;
+      font-size: 1.15rem;
+      letter-spacing: 2px;
+      padding: 4px 12px;
+    }
+    .badge-me {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      font-size: 0.75rem;
       padding: 2px 6px;
       border-radius: 6px;
-      font-size: 0.72rem;
       font-weight: 800;
     }
-    .badge-green-me {
-      background: rgba(35, 134, 54, 0.35);
-      border: 1px solid #2ea043;
-      color: #7ee787;
-      padding: 2px 7px;
+    .badge-rec {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      font-size: 0.75rem;
+      padding: 2px 6px;
       border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
+      font-weight: 700;
     }
-    .player-sub-line {
-      font-size: 0.8rem;
-      color: var(--text-gray);
+    .filter-tabs {
       display: flex;
-      align-items: center;
       gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
     }
-
-    /* 스페셜 뱃지들 (홀인원, 이글 등) */
-    .badge-score-result {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 0.72rem;
-      font-weight: 800;
-    }
-    .res-hio { background: rgba(218, 54, 51, 0.2); color: #ff7b72; border: 1px solid #da3633; }
-    .res-eagle { background: rgba(163, 113, 247, 0.2); color: #d2a8ff; border: 1px solid #a371f7; }
-    .res-birdie { background: rgba(56, 139, 253, 0.2); color: #79c0ff; border: 1px solid #388bfd; }
-    .res-par { background: rgba(46, 160, 67, 0.2); color: #7ee787; border: 1px solid #2ea043; }
-    .res-bogey { background: rgba(139, 148, 158, 0.15); color: #c9d1d9; border: 1px solid #484f58; }
-
-    /* 타수 조작 영역 (기록원일 때와 아닐 때) */
-    .score-edit-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-counter {
-      width: 40px;
-      height: 40px;
-      border-radius: 9px;
-      background: #2b332d;
-      border: 1px solid #3f4b41;
-      color: #fff;
-      font-size: 1.35rem;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .filter-tab {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gray);
       cursor: pointer;
     }
-    .btn-counter:active { transform: scale(0.95); background: #3c493f; }
-    .score-val-btn {
-      min-width: 62px;
-      height: 40px;
-      padding: 0 10px;
-      border-radius: 9px;
-      background: #171b18;
-      border: 1.5px solid #3e4d41;
+    .filter-tab.active {
+      background: var(--green);
       color: #fff;
-      font-size: 1.15rem;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      border-color: var(--green);
     }
+    .score-badge-box {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .score-none { background: #f3f4f6; color: #9ca3af; }
+    .score-hio { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .score-eagle { background: #fce7f3; color: #be185d; border: 1px solid #fbcfe8; }
+    .score-birdie { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .score-par { background: #eef2ff; color: #3730a3; }
+    .score-bogey { background: #e0f2fe; color: #0369a1; }
 
-    /* 일반조원(읽기전용) 텍스트 */
-    .score-readonly-text {
-      font-size: 1.25rem;
-      font-weight: 900;
-      color: #ffffff;
-      padding-right: 8px;
-    }
-    .score-readonly-text.unentered {
-      color: #768390;
-      font-size: 1.05rem;
-    }
-
-    /* 하단 액션 버튼 바 (스크린샷 하단) */
-    .bottom-btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1.3fr;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .btn-action {
-      padding: 13px 10px;
-      border-radius: 10px;
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .btn-exit { background: #282f2a; border: 1.5px solid #3f4a41; color: #c9d1d9; }
-    .btn-save-scorecard { background: var(--btn-gold); color: #171a17; }
-    .btn-save-scorecard:hover { background: var(--btn-gold-hover); }
-
-    /* 폼 입력창 */
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 0.82rem; color: var(--text-gray); margin-bottom: 4px; }
-    .form-input {
-      width: 100%;
-      padding: 10px 12px;
-      background: #171a17;
-      border: 1.5px solid #333d35;
-      border-radius: 8px;
-      color: #fff;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    .form-input:focus { border-color: var(--accent-green); }
-
-    /* 모달 */
-    .modal-overlay {
+    /* Modal Backdrop */
+    .modal-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.78);
-      backdrop-filter: blur(2px);
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
-      padding: 14px;
+      padding: 16px;
     }
-    .modal-overlay.hidden { display: none; }
-    .modal-box {
-      background: #202521;
-      border: 1px solid #313a33;
+    .modal-content {
+      background: #fff;
       border-radius: 16px;
+      padding: 20px;
       width: 100%;
       max-width: 440px;
       max-height: 90vh;
       overflow-y: auto;
-      padding: 18px;
-      color: #fff;
-    }
-    .modal-box-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      border-bottom: 1px solid #2e3830;
-      padding-bottom: 8px;
-    }
-    .modal-box-head h3 { font-size: 1.1rem; font-weight: 800; }
-    .btn-modal-close { background: none; border: none; font-size: 1.4rem; color: #8b949e; cursor: pointer; }
-
-    /* 토스트 메시지 */
-    #toastBox {
-      position: fixed;
-      bottom: 80px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #238636;
-      border: 1.5px solid #3fb950;
-      color: #fff;
-      padding: 12px 20px;
-      border-radius: 30px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      z-index: 3000;
-      display: none;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-      text-align: center;
-      max-width: 90%;
-      white-space: pre-line;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
     }
 
-    /* 18홀 캡처 스코어카드 */
-    #scorecardCaptureArea {
-      background: #ffffff;
-      padding: 16px;
-      border-radius: 8px;
-      color: #111;
-      width: 100%;
-    }
-    .cert-table {
+    /* Scorecard Table for Capture */
+    .score-table {
       width: 100%;
       border-collapse: collapse;
+      font-size: 0.76rem;
       text-align: center;
-      font-size: 0.72rem;
-      margin-top: 8px;
+      margin-bottom: 8px;
     }
-    .cert-table th, .cert-table td {
-      border: 1px solid #222;
-      padding: 5px 2px;
+    .score-table th, .score-table td {
+      border: 1px solid #c8dcd0;
+      padding: 6px 2px;
     }
-    .cert-table th { background: #e9f3ea; font-weight: 800; color: #174728; }
+    .score-table th {
+      background: #eaf3ed;
+      color: #174728;
+      font-weight: 800;
+    }
+    .score-cell-hio { background: #fee2e2; font-weight: 800; color: #991b1b; }
+    .score-cell-eagle { background: #fce7f3; font-weight: 800; color: #9d174d; }
+    .score-cell-birdie { background: #fef3c7; font-weight: 800; color: #92400e; }
+    .score-cell-par { background: #f8fafc; font-weight: 600; color: #334155; }
+    .score-cell-bogey { background: #f0fdf4; color: #166534; }
   </style>
 </head>
 <body>
-
-  <!-- 상단 녹색 바 -->
-  <header class="top-header">
-    <h1 onclick="goHome()">⛳ 파크골프 스코어보드</h1>
-    <div class="top-conn-pill">
-      <span class="green-dot"></span>
-      <span>실시간 연결 (<span id="headerRoomCode">대기</span>)</span>
-    </div>
+<div id="app">
+  <header class="header">
+    <h1>⛳ 파크골프 스코어보드</h1>
+    <span id="headerSyncStatus" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px;">🟢 실시간 연결</span>
   </header>
 
-  <div class="container">
+  <main class="main" id="mainContent"></main>
 
-    <!-- 하드웨어 만보계 바 -->
-    <div class="pedometer-bar">
-      <div>
-        <span style="color:var(--text-gray);">걸음수:</span>
-        <strong id="pedometerStepText" style="color:#7ee787; font-size:0.95rem; margin-left:4px;">0보</strong>
-        <span id="pedometerDistText" style="color:var(--text-gray); font-size:0.8rem;">(0.00 km)</span>
+  <footer class="footer-brand">
+    <strong>스포츠산업연구소</strong> | 스마트 파크골프 플랫폼
+  </footer>
+</div>
+
+<div id="modalContainer" style="display:none;"></div>
+
+<script>
+/**
+ * 1. FIREBASE & CORE STATE
+ */
+const firebaseConfig = {
+  databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/",
+  projectId: "parkgolf-scorecard"
+};
+
+let db = null;
+try {
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+} catch (e) {
+  console.warn("Firebase Init Notice:", e);
+}
+
+let currentView = 'home';
+let activeGame = null;
+let currentGroupIndex = 0;
+let currentHoleIndex = 0;
+
+let myIdentity = {
+  role: 'recorder',
+  groupIndex: 0,
+  playerIndex: 0
+};
+
+let pendingJoinGame = null;
+let currentRegion = '전체';
+
+// Pedometer NaN 방어 로직 (안전한 정수 파싱)
+let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
+let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
+if (!Number.isFinite(rawSteps) || rawSteps < 0) {
+  localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+}
+
+function getSafeSteps() {
+  return (Number.isFinite(pacerSteps) && pacerSteps >= 0) ? pacerSteps : 0;
+}
+
+function getSafeKm() {
+  const steps = getSafeSteps();
+  const km = steps * 0.0007;
+  return (Number.isFinite(km) ? km : 0).toFixed(2);
+}
+
+const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
+
+const FALLBACK_PRESET_COURSES = [
+  { id: 'c_seoul_1', region: '서울', name: '여의도 파크골프장 (18홀)', pars: [3,4,3,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_gyeonggi_1', region: '경기/인천', name: '화성 동탄 파크골프장 (18홀)', pars: [3,3,4,4,5,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_gangwon_1', region: '강원', name: '춘천 소양강 파크골프장 (18홀)', pars: [4,3,4,3,5,3,4,4,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_chungcheong_1', region: '충청', name: '세종 금강 파크골프장 (18홀)', pars: [3,4,3,5,4,3,4,3,5, 4,3,4,3,5,3,4,3,5] },
+  { id: 'c_honam_1', region: '호남', name: '순천만 국가정원 파크골프장 (18홀)', pars: [3,4,4,3,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] },
+  { id: 'c_yeongnam_1', region: '영남', name: '대구 수성 파크골프장 (18홀)', pars: [3,3,4,5,4,3,4,3,5, 3,4,3,5,4,3,4,3,5] },
+  { id: 'c_jeju_1', region: '제주', name: '제주 회천 파크골프장 (18홀)', pars: [4,3,4,4,5,3,4,3,5, 3,4,3,4,5,3,4,3,5] }
+];
+
+let loadedJsonCourses = [];
+
+function normalizeCourseItem(item, idx) {
+  if (!item) return null;
+  const name = item.name || item.courseName || `구장 ${idx + 1}`;
+  let region = item.region || item.area || '기타';
+  if (region === '경기' || region === '인천') region = '경기/인천';
+
+  let pars = Array.isArray(item.pars) ? item.pars.map(Number) : [];
+  if (pars.length < 18) {
+    while (pars.length < 18) pars.push(4);
+  } else if (pars.length > 18) {
+    pars = pars.slice(0, 18);
+  }
+  pars = pars.map(p => (p >= 3 && p <= 5 ? p : 4));
+
+  return {
+    id: String(item.id || `c_json_${idx}_${Date.now()}`),
+    name: name,
+    region: region,
+    pars: pars
+  };
+}
+
+async function loadCoursesJson(isManual = false) {
+  try {
+    const res = await fetch('./courses.json?t=' + Date.now());
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rawData = await res.json();
+    
+    let list = [];
+    if (Array.isArray(rawData)) {
+      list = rawData;
+    } else if (rawData && Array.isArray(rawData.courses)) {
+      list = rawData.courses;
+    } else if (rawData && typeof rawData === 'object') {
+      list = Object.values(rawData);
+    }
+
+    const parsed = list.map((item, idx) => normalizeCourseItem(item, idx)).filter(Boolean);
+    if (parsed.length > 0) {
+      loadedJsonCourses = parsed;
+      localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(parsed));
+      if (isManual) {
+        alert(`성공! courses.json에서 총 ${parsed.length}개의 구장 정보를 불러왔습니다.`);
+      }
+    }
+  } catch (err) {
+    console.warn("courses.json 로드 안내:", err.message);
+    const cached = localStorage.getItem('parkgolf_json_courses_cache_v1');
+    if (cached) {
+      try {
+        loadedJsonCourses = JSON.parse(cached);
+      } catch(e) {}
+    }
+    if (isManual) {
+      alert(`courses.json 파일을 읽을 수 없습니다.\n기존 캐시된 ${loadedJsonCourses.length}개 구장 또는 기본 구장을 유지합니다.`);
+    }
+  }
+}
+
+function getAllCourses() {
+  const base = loadedJsonCourses.length > 0 ? loadedJsonCourses : FALLBACK_PRESET_COURSES;
+  const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  const map = new Map();
+  base.forEach(c => map.set(c.id, c));
+  custom.forEach(c => map.set(c.id, c));
+  return Array.from(map.values());
+}
+
+function gen4DigitCode() {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function saveActiveGameLocally() {
+  if (activeGame) {
+    localStorage.setItem('parkgolf_game_v8', JSON.stringify(activeGame));
+    localStorage.setItem('parkgolf_identity_' + activeGame.roomCode, JSON.stringify(myIdentity));
+  } else {
+    localStorage.removeItem('parkgolf_game_v8');
+  }
+}
+
+function loadActiveGameLocally() {
+  const data = localStorage.getItem('parkgolf_game_v8');
+  if (data) {
+    try {
+      activeGame = JSON.parse(data);
+      const ident = localStorage.getItem('parkgolf_identity_' + activeGame.roomCode);
+      if (ident) myIdentity = JSON.parse(ident);
+    } catch(e) {}
+  }
+}
+
+function closeModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'none';
+  modal.innerHTML = '';
+}
+
+/**
+ * 2. HARDWARE STEP SENSOR
+ */
+function initStepSensor() {
+  if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then(state => {
+        if (state === 'granted') startMotionListener();
+      }).catch(console.error);
+    } else {
+      startMotionListener();
+    }
+  }
+}
+
+let lastAccelMag = 0;
+let lastStepTime = 0;
+function startMotionListener() {
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+    const delta = Math.abs(mag - lastAccelMag);
+    lastAccelMag = mag;
+
+    const now = Date.now();
+    if (delta > 3.8 && (now - lastStepTime) > 330) {
+      lastStepTime = now;
+      pacerSteps = getSafeSteps() + 1;
+      localStorage.setItem('parkgolf_device_sensor_steps_v2', pacerSteps);
+      const el = document.getElementById('homeStepCount');
+      if (el) el.innerText = pacerSteps.toLocaleString() + '보';
+      const kmEl = document.getElementById('homeStepKm');
+      if (kmEl) kmEl.innerText = '(' + getSafeKm() + ' km)';
+    }
+  });
+}
+
+function resetSteps() {
+  if (confirm("걸음 수를 0보로 초기화하시겠습니까?")) {
+    pacerSteps = 0;
+    localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+    const el = document.getElementById('homeStepCount');
+    if (el) el.innerText = '0보';
+    const kmEl = document.getElementById('homeStepKm');
+    if (kmEl) kmEl.innerText = '(0.00 km)';
+    renderHomeView();
+  }
+}
+
+/**
+ * 3. FIREBASE SYNC
+ */
+function syncGameToFirebase(gameObj) {
+  if (!db || !gameObj || !gameObj.roomCode) return;
+  db.ref('rooms/' + gameObj.roomCode).set(gameObj).catch(err => {
+    if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
+      const statusEl = document.getElementById('headerSyncStatus');
+      if (statusEl) statusEl.innerText = '🟡 로컬 모드';
+    }
+  });
+}
+
+function listenFirebaseRoom(code) {
+  if (!db || !code) return;
+  const statusEl = document.getElementById('headerSyncStatus');
+  db.ref('rooms/' + code).on('value', (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      activeGame = data;
+      saveActiveGameLocally();
+      if (statusEl) statusEl.innerText = '🟢 실시간 연결 (' + code + ')';
+      if (currentView === 'play') renderPlayView();
+    }
+  });
+}
+
+/**
+ * 4. ROUTER
+ */
+function render() {
+  if (currentView === 'home') renderHomeView();
+  else if (currentView === 'create') renderCreateView();
+  else if (currentView === 'join') renderJoinView();
+  else if (currentView === 'play') renderPlayView();
+  else if (currentView === 'courses') renderCoursesView();
+  else if (currentView === 'history') renderHistoryView();
+}
+
+/**
+ * VIEW 1: HOME
+ */
+function renderHomeView() {
+  const container = document.getElementById('mainContent');
+  const totalCoursesCount = getAllCourses().length;
+  const displaySteps = getSafeSteps();
+  const displayKm = getSafeKm();
+
+  container.innerHTML = `
+    <!-- Sensor Pedometer Card (0보 / 0.00 km 기본 표기 보장) -->
+    <div class="card" style="background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+          🏃 실시간 스마트 만보기
+        </span>
+        <button class="btn btn-sm btn-gold" onclick="initStepSensor()" style="font-size:0.75rem; padding:4px 8px;">센서 활성화</button>
       </div>
-      <div>
-        <button class="pedometer-btn" onclick="openCourseModal()">구장목록</button>
-        <button class="pedometer-btn" onclick="openHistoryModal()" style="margin-left:4px;">기록장</button>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
+        <div>
+          <span id="homeStepCount" style="font-size:1.9rem; font-weight:800; letter-spacing:-1px;">${displaySteps.toLocaleString()}보</span>
+          <span id="homeStepKm" style="font-size:0.85rem; opacity:0.85; margin-left:6px;">(${displayKm} km)</span>
+        </div>
+        <button class="btn btn-sm" onclick="resetSteps()" style="background:rgba(255,255,255,0.2); color:#fff; border:none;">초기화</button>
       </div>
     </div>
 
-    <!-- 1. 홈 화면 (방 생성 & 참여) -->
-    <div id="viewHome">
-      <div class="card">
-        <h2 style="font-size:1.05rem; margin-bottom:12px; color:#fff;">새 게임 개설 (방 만들기)</h2>
-        <div class="form-group">
-          <label>구장 선택</label>
-          <select id="homeCourseSelect" class="form-input"></select>
+    <!-- Active Match Alert Card -->
+    ${activeGame ? `
+      <div class="card" style="border:2px solid var(--green); background:var(--light);">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span>🔥 진행 중인 라운드</span>
+          <span class="badge badge-room">${activeGame.roomCode}</span>
         </div>
-        <div class="form-group">
-          <label>방장(본인) 이름</label>
-          <input type="text" id="homeHostName" class="form-input" placeholder="홍길동" />
-        </div>
-        <div class="form-group">
-          <label>동반 플레이어 (쉼표 , 로 구분 2~3명)</label>
-          <input type="text" id="homeCompanions" class="form-input" placeholder="김철수, 이영희, 박찬호" />
-        </div>
-        <button class="btn-action" style="width:100%; background:var(--pill-green); color:#fff;" onclick="createGameRoom()">방 개설 및 즉시 시작</button>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size:1.05rem; margin-bottom:12px; color:#fff;">기존 방 참여하기</h2>
-        <div class="form-group">
-          <label>4자리 방 번호</label>
-          <input type="number" id="homeJoinCode" class="form-input" placeholder="예: 5747" maxlength="4" />
-        </div>
-        <button class="btn-action" style="width:100%; background:var(--blue-badge); color:#fff;" onclick="joinGameRoom()">방 입장하기</button>
-      </div>
-    </div>
-
-    <!-- 2. 게임 스코어보드 메인 화면 (스크린샷 일치) -->
-    <div id="viewScoreboard" style="display:none;">
-
-      <!-- 상단 구장/방번호 바 (스크린샷 첫 번째 박스) -->
-      <div class="card" style="padding:10px 14px; margin-bottom:10px;">
-        <div class="room-status-bar">
-          <!-- 🔥 실시간 권한 뱃지 (기록원 넘겨받으면 즉시 '👑 기록원'으로 전환!) -->
-          <div id="displayRoleBadge" class="role-badge readonly">
-            🔒 일반조원 (조회)
-          </div>
-          <div class="course-title-text" id="displayCourseTitle">[경기] 양평 파크골프장</div>
-          <div class="room-number-tag" id="displayRoomNumber">5747</div>
+        <p style="font-size:0.9rem; color:var(--dark); margin-bottom:12px;">
+          <strong>${activeGame.courseName}</strong> (${activeGame.groups ? activeGame.groups.length : 1}개 조)
+        </p>
+        <div class="grid-2">
+          <button class="btn btn-green" onclick="currentView='play'; render();">라운드 이어하기</button>
+          <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료</button>
         </div>
       </div>
+    ` : ''}
 
-      <!-- 홀 선택 및 PAR 안내 카드 (스크린샷 두 번째 박스) -->
-      <div class="card" style="margin-bottom:10px;">
-        <div class="hole-nav-header">
-          <button class="hole-nav-btn" onclick="navigateHole(-1)">◀ 이전홀</button>
-          <div class="hole-title-wrap">
-            <span id="displayHoleNum">1번 홀</span>
-            <span id="displayHolePar">(PAR 4)</span>
-          </div>
-          <button class="hole-nav-btn" onclick="navigateHole(1)">다음홀 ▶</button>
-        </div>
-
-        <!-- 1~18 홀 선택 버튼 그리드 (2행) -->
-        <div class="hole-grid" id="holeButtonsContainer"></div>
+    <!-- Game Starter Grid -->
+    <div class="card">
+      <div class="card-title">⛳ 새 라운드 시작</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="btn btn-green" onclick="startNewDraft('normal')">
+          👤 일반 대회<br/><span style="font-size:0.75rem; font-weight:normal;">(1개 조 3~4인)</span>
+        </button>
+        <button class="btn btn-sub" onclick="startNewDraft('team')">
+          👥 단체 대회<br/><span style="font-size:0.75rem; font-weight:normal;">(다수 조 편성)</span>
+        </button>
       </div>
-
-      <!-- 타수 입력 섹션 (스크린샷 세 번째 박스) -->
-      <div class="card">
-        <div class="section-header">
-          <h3>🚩 <span id="displayGroupTitle">1조 타수 입력</span></h3>
-          <!-- 🔥 기록원에게만 노출되는 넘기기 버튼 -->
-          <button id="btnTransferAuthority" class="btn-delegate" style="display:none;" onclick="openDelegateModal()">
-            👑 기록원 넘기기
-          </button>
-        </div>
-
-        <!-- 선수별 타수 카드 리스트 -->
-        <div id="playersCardContainer"></div>
-
-        <!-- 하단 액션 버튼 바 (스크린샷 최하단) -->
-        <div class="bottom-btn-row">
-          <button class="btn-action btn-exit" onclick="confirmExit()">라운드 종료 / 나가기</button>
-          <button class="btn-action btn-save-scorecard" onclick="openScorecardModal()">📸 스코어카드 저장</button>
-        </div>
-      </div>
-
-    </div>
-
-  </div>
-
-  <!-- 토스트 알림창 -->
-  <div id="toastBox"></div>
-
-  <!-- 1. 본인 선택 모달 (입장 시) -->
-  <div id="identityModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="modal-box-head">
-        <h3>본인 선수 선택</h3>
-      </div>
-      <p style="font-size:0.85rem; color:var(--text-gray); margin-bottom:12px;">스코어보드에서 '나'로 표시할 선수를 선택해주세요.</p>
-      <div id="identitySelectList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
-      <button class="btn-action btn-exit" style="width:100%;" onclick="selectSpectator()">👁️ 관전 모드로 입장</button>
-    </div>
-  </div>
-
-  <!-- 2. 기록원 위임 모달 -->
-  <div id="delegateModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="modal-box-head">
-        <h3>기록원 권한 넘기기</h3>
-        <button class="btn-modal-close" onclick="closeModal('delegateModal')">&times;</button>
-      </div>
-      <p style="font-size:0.85rem; color:var(--text-gray); margin-bottom:12px;">기록원을 넘길 동반자를 선택하세요. 즉시 권한이 인계됩니다.</p>
-      <div id="delegateCandidatesList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    </div>
-  </div>
-
-  <!-- 3. 점수 직접 선택 모달 (0~10타) -->
-  <div id="directScoreModal" class="modal-overlay hidden">
-    <div class="modal-box" style="max-width:340px;">
-      <div class="modal-box-head">
-        <h3 id="directScoreHoleTitle">1번홀 점수 선택</h3>
-        <button class="btn-modal-close" onclick="closeModal('directScoreModal')">&times;</button>
-      </div>
-      <p id="directScorePlayerName" style="font-size:0.92rem; color:#7ee787; font-weight:800; margin-bottom:12px;">선수 1</p>
-      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;">
-        <button class="btn-counter" style="width:100%; font-size:0.85rem;" onclick="applyDirectScore(0)">0 (미입력)</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(1)">1</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(2)">2</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(3)">3</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(4)">4</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(5)">5</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(6)">6</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(7)">7</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(8)">8</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(9)">9</button>
-        <button class="btn-counter" style="width:100%;" onclick="applyDirectScore(10)">10</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. 구장 관리 모달 -->
-  <div id="courseModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="modal-box-head">
-        <h3>구장 목록 및 courses.json 동기화</h3>
-        <button class="btn-modal-close" onclick="closeModal('courseModal')">&times;</button>
-      </div>
-      <p style="font-size:0.85rem; color:var(--text-gray); margin-bottom:10px;">
-        등록된 구장: <strong id="courseCountSpan" style="color:#7ee787;">0</strong>개
-      </p>
-      <button class="btn-action" style="width:100%; background:var(--pill-green); color:#fff; margin-bottom:10px;" onclick="fetchCoursesJson(true)">
-        🔄 courses.json 원격 동기화
+      <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
+        🔢 4자리 방 번호로 입장 (선수/관전)
       </button>
-      <div id="courseListDiv" style="max-height:220px; overflow-y:auto; border:1px solid #333; padding:8px; border-radius:8px; font-size:0.85rem;"></div>
     </div>
-  </div>
 
-  <!-- 5. 내 라운드 기록장 모달 -->
-  <div id="historyModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="modal-box-head">
-        <h3>내 라운드 기록장</h3>
-        <button class="btn-modal-close" onclick="closeModal('historyModal')">&times;</button>
+    <!-- Course & Record Management -->
+    <div class="card">
+      <div class="card-title">
+        <span>📂 기록 및 코스 관리</span>
+        <span style="font-size:0.8rem; color:var(--mid); font-weight:700;">등록 구장: ${totalCoursesCount}개</span>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span style="font-size:0.82rem; color:var(--text-gray);">저장된 라운드 내역</span>
-        <button class="hole-nav-btn" style="color:#ff7b72; border-color:#da3633; padding:3px 8px;" onclick="clearAllHistory()">전체 삭제</button>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="grid-2">
+          <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
+          <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
+        </div>
+        <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 업데이트 및 신규 등록</button>
       </div>
-      <div id="historyListDiv" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
     </div>
-  </div>
+  `;
+}
 
-  <!-- 6. 공식 18홀 스코어카드 저장 모달 -->
-  <div id="scorecardCertModal" class="modal-overlay hidden">
-    <div class="modal-box" style="max-width:540px;">
-      <div class="modal-box-head">
-        <h3>공식 스코어카드 저장</h3>
-        <button class="btn-modal-close" onclick="closeModal('scorecardCertModal')">&times;</button>
+/**
+ * VIEW 2: CREATE MATCH
+ */
+let draftConfig = null;
+function startNewDraft(type) {
+  const all = getAllCourses();
+  const defaultCourse = all[0];
+  currentRegion = '전체';
+  draftConfig = {
+    matchType: type,
+    roomCode: gen4DigitCode(),
+    courseId: defaultCourse.id,
+    courseName: defaultCourse.name,
+    pars: [...defaultCourse.pars],
+    groups: [
+      {
+        name: '1조',
+        recorderIndex: 0,
+        players: ['선수 1', '선수 2', '선수 3', '선수 4'],
+        scores: Array(4).fill(0).map(() => Array(18).fill(0))
+      }
+    ]
+  };
+  currentView = 'create';
+  render();
+}
+
+function renderCreateView() {
+  const container = document.getElementById('mainContent');
+  const availableCourses = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>${draftConfig.matchType === 'normal' ? '👤 일반 대회 만들기' : '👥 단체 대회 만들기'}</span>
+        <span class="badge badge-room">${draftConfig.roomCode}</span>
       </div>
 
-      <div id="scorecardCaptureArea">
-        <div style="text-align:center; border-bottom:2px solid #246738; padding-bottom:6px; margin-bottom:6px;">
-          <h2 style="color:#174728; font-size:1.25rem;">PARK GOLF OFFICIAL SCORECARD</h2>
-          <div style="font-size:0.8rem; color:#555; margin-top:2px;">
-            <span id="certCourseName">양평 파크골프장</span> | 
-            <span id="certDate">2025. 00. 00</span> | 
-            <span id="certGroup">1조</span>
+      <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">구장 선택 (${availableCourses.length}개 선택 가능)</label>
+      <div class="filter-tabs" style="margin-top:6px;">
+        ${REGIONS.map(r => `
+          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="filterCreateCourseRegion('${r}')">${r}</button>
+        `).join('')}
+      </div>
+      <select class="input" style="margin-bottom:14px;" onchange="selectDraftCourse(this.value)">
+        ${availableCourses.map(c => `
+          <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+        `).join('')}
+      </select>
+
+      <div id="groupListContainer">
+        ${draftConfig.groups.map((g, gIdx) => `
+          <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="color:var(--dark);">${g.name} (선수 3~4명)</strong>
+              ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1 ? `
+                <button class="btn btn-sm btn-red" onclick="removeGroup(${gIdx})">삭제</button>
+              ` : ''}
+            </div>
+            ${g.players.map((p, pIdx) => `
+              <div style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
+                <span style="font-size:0.85rem; width:20px; text-align:center; font-weight:700;">${pIdx + 1}</span>
+                <input type="text" class="input" style="padding:8px 10px;" value="${p}" onchange="updatePlayerName(${gIdx}, ${pIdx}, this.value)" placeholder="선수명" />
+                ${g.players.length > 3 ? `
+                  <button class="btn btn-sm btn-sub" onclick="removePlayer(${gIdx}, ${pIdx})" style="padding:6px 8px;">✕</button>
+                ` : ''}
+              </div>
+            `).join('')}
+            ${g.players.length < 4 ? `
+              <button class="btn btn-sm btn-outline" style="margin-top:4px;" onclick="addPlayerToGroup(${gIdx})">➕ 선수 추가 (최대 4명)</button>
+            ` : ''}
           </div>
-        </div>
-
-        <table class="cert-table" id="certScoreTable"></table>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.78rem; font-weight:800; color:#333; border-top:1px dashed #aaa; padding-top:6px;">
-          <span>기록원 서명: ________________</span>
-          <span style="color:#246738;">스포츠산업연구소</span>
-        </div>
+        `).join('')}
       </div>
 
-      <div style="margin-top:12px; display:flex; gap:8px;">
-        <button class="btn-action btn-save-scorecard" style="width:100%;" onclick="downloadScorecardImage()">📸 이미지 다운로드</button>
-        <button class="btn-action btn-exit" style="width:80px;" onclick="closeModal('scorecardCertModal')">닫기</button>
+      ${draftConfig.matchType === 'team' ? `
+        <button class="btn btn-sub" onclick="addGroup()" style="margin-bottom:14px;">➕ 새 조(Group) 추가</button>
+      ` : ''}
+
+      <div class="grid-2">
+        <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
+        <button class="btn btn-green" onclick="finalizeCreateGame()">경기 시작하기 ⛳</button>
       </div>
     </div>
-  </div>
+  `;
+}
 
-  <script>
-    /* ==========================================================================
-       1. Firebase & 전역 상태
-       ========================================================================== */
-    const firebaseConfig = {
-      databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/",
-      projectId: "parkgolf-scorecard"
-    };
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+function filterCreateCourseRegion(r) {
+  currentRegion = r;
+  const filtered = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  if (filtered.length > 0 && !filtered.some(c => c.id === draftConfig.courseId)) {
+    selectDraftCourse(filtered[0].id);
+  }
+  renderCreateView();
+}
+
+function selectDraftCourse(cid) {
+  const c = getAllCourses().find(x => x.id === cid);
+  if (c) {
+    draftConfig.courseId = c.id;
+    draftConfig.courseName = c.name;
+    draftConfig.pars = [...c.pars];
+  }
+}
+
+function addPlayerToGroup(gIdx) {
+  if (draftConfig.groups[gIdx].players.length < 4) {
+    draftConfig.groups[gIdx].players.push('선수 ' + (draftConfig.groups[gIdx].players.length + 1));
+    draftConfig.groups[gIdx].scores.push(Array(18).fill(0));
+    renderCreateView();
+  }
+}
+
+function removePlayer(gIdx, pIdx) {
+  if (draftConfig.groups[gIdx].players.length > 3) {
+    draftConfig.groups[gIdx].players.splice(pIdx, 1);
+    draftConfig.groups[gIdx].scores.splice(pIdx, 1);
+    if (draftConfig.groups[gIdx].recorderIndex >= draftConfig.groups[gIdx].players.length) {
+      draftConfig.groups[gIdx].recorderIndex = 0;
     }
-    const db = firebase.database();
+    renderCreateView();
+  } else {
+    alert("파크골프는 조당 최소 3명의 인원이 필요합니다.");
+  }
+}
 
-    const DEFAULT_COURSES = [
-      { id: 'yp_01', name: '[경기] 양평 파크골프장', pars: [4,3,4,4,5,3,4,3,4, 4,3,4,3,5,4,3,4,3] },
-      { id: 'cc_01', name: '[강원] 춘천 소양강 파크골프장', pars: [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4] },
-      { id: 'hc_01', name: '[강원] 화천 산천어 파크골프장', pars: [3,4,4,3,5,4,3,3,4, 4,3,4,3,5,3,4,4,3] },
-      { id: 'std_01', name: '표준 18홀 구장 (PAR 66)', pars: [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4] }
-    ];
+function addGroup() {
+  const nextNum = draftConfig.groups.length + 1;
+  draftConfig.groups.push({
+    name: nextNum + '조',
+    recorderIndex: 0,
+    players: ['선수 1', '선수 2', '선수 3', '선수 4'],
+    scores: Array(4).fill(0).map(() => Array(18).fill(0))
+  });
+  renderCreateView();
+}
 
-    let courseList = [...DEFAULT_COURSES];
-    let currentRoomCode = null;
-    let roomRef = null;
-    let currentRoomData = null;
+function removeGroup(idx) {
+  if (draftConfig.groups.length > 1) {
+    draftConfig.groups.splice(idx, 1);
+    renderCreateView();
+  }
+}
 
-    let selectedHoleNum = 1; // 1~18
-    let directInputPlayerIdx = null;
+function updatePlayerName(gIdx, pIdx, val) {
+  draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
+}
 
-    /* ==========================================================================
-       2. 만보계 (0보 안전 초기화)
-       ========================================================================== */
-    let rawSteps = parseInt(localStorage.getItem('parkgolf_sensor_steps_v3') || '0', 10);
-    let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
-    let prevAccel = null;
+function finalizeCreateGame() {
+  activeGame = JSON.parse(JSON.stringify(draftConfig));
+  myIdentity = {
+    role: 'recorder',
+    groupIndex: 0,
+    playerIndex: 0
+  };
+  currentGroupIndex = 0;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
 
-    function getSteps() { return (Number.isFinite(pacerSteps) && pacerSteps >= 0) ? pacerSteps : 0; }
-    function getKm() { return (getSteps() * 0.0007).toFixed(2); }
-
-    function updatePedometerUI() {
-      document.getElementById('pedometerStepText').innerText = `${getSteps().toLocaleString()}보`;
-      document.getElementById('pedometerDistText').innerText = `(${getKm()} km)`;
-    }
-
-    window.addEventListener('devicemotion', (e) => {
-      const a = e.accelerationIncludingGravity;
-      if (!a) return;
-      const mag = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
-      if (prevAccel !== null) {
-        if (Math.abs(mag - prevAccel) > 3.2) {
-          pacerSteps++;
-          localStorage.setItem('parkgolf_sensor_steps_v3', String(pacerSteps));
-          updatePedometerUI();
-        }
-      }
-      prevAccel = mag;
-    });
-
-    /* ==========================================================================
-       3. 구장 로딩 (courses.json)
-       ========================================================================== */
-    async function fetchCoursesJson(isManual = false) {
-      try {
-        const res = await fetch('./courses.json?t=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const raw = Array.isArray(data) ? data : (data.courses || Object.values(data));
-        const list = raw.map((c, i) => {
-          if (!c) return null;
-          const name = c.name || c.courseName || `구장 ${i+1}`;
-          let pars = c.pars || c.parList;
-          if (!Array.isArray(pars) || pars.length === 0) pars = [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4];
-          return { id: c.id || `c_${i}`, name: name.trim(), pars: pars.map(p => Number(p)||3) };
-        }).filter(Boolean);
-
-        if (list.length > 0) {
-          courseList = list;
-          localStorage.setItem('parkgolf_json_cache_v3', JSON.stringify(list));
-          if (isManual) showToast(`✅ 총 ${list.length}개 구장 동기화 완료!`);
-        }
-      } catch (e) {
-        const cached = localStorage.getItem('parkgolf_json_cache_v3');
-        if (cached) {
-          try { courseList = JSON.parse(cached); } catch(err){}
-        }
-        if (isManual) showToast('구장 캐시 데이터를 불러왔습니다.');
-      }
-      populateCourseSelect();
-    }
-
-    function populateCourseSelect() {
-      const sel = document.getElementById('homeCourseSelect');
-      sel.innerHTML = '';
-      courseList.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.id;
-        const total = c.pars.slice(0, 18).reduce((a,b)=>a+b, 0);
-        opt.innerText = `${c.name} (PAR ${total})`;
-        sel.appendChild(opt);
-      });
-      document.getElementById('courseCountSpan').innerText = courseList.length;
-    }
-
-    function openCourseModal() {
-      populateCourseSelect();
-      const div = document.getElementById('courseListDiv');
-      div.innerHTML = courseList.map(c => `
-        <div style="padding:4px 0; border-bottom:1px dashed #333;">
-          ⛳ <strong>${c.name}</strong> <span style="color:#7ee787;">(PAR ${c.pars.slice(0,18).reduce((a,b)=>a+b,0)})</span>
-        </div>
-      `).join('');
-      openModal('courseModal');
-    }
-
-    /* ==========================================================================
-       4. 🔥 핵심: 사용자 신원 및 실시간 기록원 판정 (완벽 수정부)
-       ========================================================================== */
-    function getStoredIdentity(code) {
-      if (!code) return null;
-      try {
-        const raw = localStorage.getItem('parkgolf_user_' + code);
-        return raw ? JSON.parse(raw) : null;
-      } catch(e) { return null; }
-    }
-
-    function setStoredIdentity(code, idObj) {
-      if (!code) return;
-      localStorage.setItem('parkgolf_user_' + code, JSON.stringify(idObj));
-    }
-
-    // 🌟 핵심 판정: 이 순간 내가 현재 기록원인가?
-    function isMeCurrentlyRecorder() {
-      if (!currentRoomData || !currentRoomCode) return false;
-      const myId = getStoredIdentity(currentRoomCode);
-      if (!myId || myId.isSpectator) return false;
-
-      const group = currentRoomData.groups[0];
-      const curRecIdx = Number(group.recorderIndex ?? 0);
-      const myIdx = Number(myId.playerIndex);
-
-      // 1. 번호(index)가 일치하면 즉시 기록원
-      if (myIdx === curRecIdx) return true;
-
-      // 2. 이름 일치 확인 (보완책)
-      const recPlayer = group.players[curRecIdx];
-      const recName = (recPlayer ? recPlayer.name : group.recorderName || '').trim();
-      const myName = (myId.playerName || '').trim();
-      if (recName && myName && recName === myName) return true;
-
-      // 3. 방장인 경우 비상 조작 허용
-      if (myId.isHost) return true;
-
-      return false;
-    }
-
-    /* ==========================================================================
-       5. 게임 방 개설 & 입장
-       ========================================================================== */
-    async function createGameRoom() {
-      const hostName = (document.getElementById('homeHostName').value || '선수 1').trim();
-      const compStr = document.getElementById('homeCompanions').value;
-      const courseId = document.getElementById('homeCourseSelect').value;
-      const course = courseList.find(c => c.id === courseId) || courseList[0];
-
-      const companions = compStr.split(',').map(s => s.trim()).filter(Boolean);
-      const allNames = [hostName, ...companions];
-      while (allNames.length < 4) {
-        allNames.push(`선수 ${allNames.length + 1}`);
-      }
-
-      // 4자리 방 번호
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-
-      const newRoom = {
-        roomCode: code,
-        courseName: course.name,
-        pars: course.pars.slice(0, 18),
-        groups: [{
-          name: '1조',
-          recorderIndex: 0, // 방장이 초기 기록원
-          recorderName: hostName,
-          players: allNames.map(name => ({
-            name,
-            scores: Array(18).fill(0)
-          }))
-        }],
-        updatedAt: Date.now()
-      };
-
-      try {
-        await db.ref('rooms/' + code).set(newRoom);
-        
-        // 내 신원 등록 (방장, 0번 선수)
-        setStoredIdentity(code, {
-          playerIndex: 0,
-          playerName: hostName,
-          isHost: true,
-          isSpectator: false
-        });
-
-        enterRoom(code);
-        showToast(`[${code}] 방이 개설되었습니다!`);
-      } catch (err) {
-        alert('방 생성 오류: ' + err.message);
-      }
-    }
-
-    async function joinGameRoom() {
-      const code = (document.getElementById('homeJoinCode').value || '').trim();
-      if (code.length !== 4) {
-        showToast('유효한 4자리 방 번호를 입력하세요.');
-        return;
-      }
-
-      try {
-        const snap = await db.ref('rooms/' + code).once('value');
-        if (!snap.exists()) {
-          showToast('해당 방을 찾을 수 없습니다.');
-          return;
-        }
-        currentRoomCode = code;
-        currentRoomData = snap.val();
-
-        // 기존에 신원을 골랐던 적이 있으면 바로 입장, 없으면 팝업 노출
-        const myId = getStoredIdentity(code);
-        if (myId) {
-          enterRoom(code);
-        } else {
-          showIdentityPicker();
-        }
-      } catch (err) {
-        alert('입장 에러: ' + err.message);
-      }
-    }
-
-    function showIdentityPicker() {
-      const list = document.getElementById('identitySelectList');
-      list.innerHTML = '';
-      const group = currentRoomData.groups[0];
-
-      group.players.forEach((p, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'btn-action btn-exit';
-        btn.style.cssText = 'width:100%; justify-content:space-between; padding:10px 14px;';
-        const isRec = (Number(group.recorderIndex) === idx);
-        btn.innerHTML = `<span>🏌️ <strong>${p.name}</strong> ${isRec ? '<span class="badge-gold">기록원</span>' : ''}</span> <span style="color:#7ee787;">선택 ▶</span>`;
-        btn.onclick = () => {
-          setStoredIdentity(currentRoomCode, {
-            playerIndex: idx,
-            playerName: p.name,
-            isHost: false,
-            isSpectator: false
-          });
-          closeModal('identityModal');
-          enterRoom(currentRoomCode);
-          showToast(`[${p.name}] 님으로 입장했습니다.`);
-        };
-        list.appendChild(btn);
-      });
-
-      openModal('identityModal');
-    }
-
-    function selectSpectator() {
-      setStoredIdentity(currentRoomCode, { isSpectator: true, isHost: false });
-      closeModal('identityModal');
-      enterRoom(currentRoomCode);
-      showToast('관전 모드로 입장했습니다.');
-    }
-
-    /* ==========================================================================
-       6. 방 진입 & 실시간 Firebase 수신 (기록원 넘겨받기 즉시 감지)
-       ========================================================================== */
-    function enterRoom(code) {
-      currentRoomCode = code;
-      document.getElementById('viewHome').style.display = 'none';
-      document.getElementById('viewScoreboard').style.display = 'block';
-      document.getElementById('headerRoomCode').innerText = code;
-      document.getElementById('displayRoomNumber').innerText = code;
-
-      if (roomRef) roomRef.off();
-      roomRef = db.ref('rooms/' + code);
-
-      let lastRecorderIdx = null;
-
-      roomRef.on('value', (snap) => {
-        if (!snap.exists()) {
-          alert('방이 종료되었습니다.');
-          goHome();
-          return;
-        }
-        currentRoomData = snap.val();
-
-        // 🔥 기록원 변경 감지 및 즉각 피드백
-        const grp = currentRoomData.groups[0];
-        const newRecIdx = Number(grp.recorderIndex ?? 0);
-        const myId = getStoredIdentity(currentRoomCode);
-
-        if (lastRecorderIdx !== null && lastRecorderIdx !== newRecIdx) {
-          if (myId && !myId.isSpectator && Number(myId.playerIndex) === newRecIdx) {
-            // 본인이 기록원을 넘겨받은 바로 그 순간 진동 & 토스트!
-            if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
-            showToast(`🎉 기록원 권한을 넘겨받았습니다!\n이제 점수를 입력할 수 있습니다!`, 4000);
-          } else {
-            const newName = grp.players[newRecIdx]?.name || '동반자';
-            showToast(`👑 기록원이 [${newName}] 님으로 변경되었습니다.`);
-          }
-        }
-        lastRecorderIdx = newRecIdx;
-
-        // 🔥 매 실시간 수신마다 화면 전체를 새로 렌더링하여 버튼 즉시 활성화!
-        renderScoreboard();
-      });
-    }
-
-    /* ==========================================================================
-       7. 스코어보드 렌더링 (스크린샷과 100% 동일 & 입력창 완벽 활성화)
-       ========================================================================== */
-    function renderScoreboard() {
-      if (!currentRoomData) return;
-
-      const group = currentRoomData.groups[0];
-      const pars = currentRoomData.pars;
-      const currentPar = pars[selectedHoleNum - 1] || 4;
-      const isRecorder = isMeCurrentlyRecorder(); // 🔥 매 순간 단일 기준으로 실시간 계산!
-      const myId = getStoredIdentity(currentRoomCode);
-
-      // 상단 구장명
-      document.getElementById('displayCourseTitle').innerText = currentRoomData.courseName;
-
-      // 🔥 [핵심] 상단 권한 뱃지: 기록원이면 즉시 '👑 기록원'으로 전환!
-      const roleBadge = document.getElementById('displayRoleBadge');
-      const btnDelegate = document.getElementById('btnTransferAuthority');
-
-      if (isRecorder) {
-        roleBadge.className = 'role-badge recorder';
-        roleBadge.innerHTML = '👑 기록원 (타수입력 가능)';
-        btnDelegate.style.display = 'block'; // 넘기기 버튼 보임
-      } else {
-        roleBadge.className = 'role-badge readonly';
-        roleBadge.innerHTML = '🔒 일반조원 (조회)';
-        btnDelegate.style.display = 'none'; // 일반조원은 넘기기 버튼 숨김
-      }
-
-      // 홀 정보 헤더
-      document.getElementById('displayHoleNum').innerText = `${selectedHoleNum}번 홀`;
-      document.getElementById('displayHolePar').innerText = `(PAR ${currentPar})`;
-      document.getElementById('displayGroupTitle').innerText = `${group.name} 타수 입력`;
-
-      // 1~18 홀 버튼 그리드 (2행)
-      const grid = document.getElementById('holeButtonsContainer');
-      grid.innerHTML = '';
-      for (let h = 1; h <= 18; h++) {
-        const btn = document.createElement('button');
-        btn.className = `hole-btn ${h === selectedHoleNum ? 'active' : ''}`;
-        btn.innerText = h;
-        btn.onclick = () => {
-          selectedHoleNum = h;
-          renderScoreboard();
-        };
-        grid.appendChild(btn);
-      }
-
-      // 선수별 카드 리스트 렌더링
-      const cardList = document.getElementById('playersCardContainer');
-      cardList.innerHTML = '';
-
-      group.players.forEach((player, pIdx) => {
-        const isThisPlayerRecorder = (Number(group.recorderIndex) === pIdx);
-        const isMe = (myId && !myId.isSpectator && Number(myId.playerIndex) === pIdx);
-
-        const score = player.scores[selectedHoleNum - 1] || 0; // 0 = 미입력
-        const total = player.scores.reduce((a, b) => a + (Number(b) || 0), 0);
-
-        // 결과 뱃지 (🌟 홀인원, 💖 이글 등)
-        let badgeHtml = '';
-        if (score === 1) {
-          badgeHtml = `<span class="badge-score-result res-hio">🌟 홀인원</span>`;
-        } else if (score > 1) {
-          const diff = score - currentPar;
-          if (diff <= -2) badgeHtml = `<span class="badge-score-result res-eagle">💖 이글</span>`;
-          else if (diff === -1) badgeHtml = `<span class="badge-score-result res-birdie">⭐ 버디</span>`;
-          else if (diff === 0) badgeHtml = `<span class="badge-score-result res-par">PAR</span>`;
-          else badgeHtml = `<span class="badge-score-result res-bogey">+${diff}</span>`;
-        } else {
-          badgeHtml = `<span class="badge-score-result res-bogey">미입력</span>`;
-        }
-
-        const card = document.createElement('div');
-        card.className = `player-row-card ${isMe ? 'is-me-card' : ''}`;
-
-        // 좌측: 이름 + 뱃지 + 총타수
-        let leftHtml = `
-          <div class="player-info-left">
-            <div class="player-name-line">
-              <span>${player.name}</span>
-              ${isThisPlayerRecorder ? '<span class="badge-gold">👑 기록원</span>' : ''}
-              ${isMe ? '<span class="badge-green-me">나</span>' : ''}
-            </div>
-            <div class="player-sub-line">
-              <span>총타수: ${total}타</span> | ${badgeHtml}
-            </div>
-          </div>
-        `;
-
-        // 우측: 🔥 기록원이면 무조건 [-], [타수], [+] 입력창 노출!
-        let rightHtml = '';
-        if (isRecorder) {
-          rightHtml = `
-            <div class="score-edit-box">
-              <button class="btn-counter" onclick="adjustScore(${pIdx}, -1)">−</button>
-              <button class="score-val-btn" onclick="openDirectScoreModal(${pIdx})">
-                ${score === 0 ? '미입력' : `${score}타`}
-              </button>
-              <button class="btn-counter" onclick="adjustScore(${pIdx}, +1)">+</button>
-            </div>
-          `;
-        } else {
-          // 일반조원/관전자는 텍스트만 표시
-          rightHtml = `
-            <div>
-              <span class="score-readonly-text ${score === 0 ? 'unentered' : ''}">
-                ${score === 0 ? '미입력' : `${score}타`}
-              </span>
-            </div>
-          `;
-        }
-
-        card.innerHTML = leftHtml + rightHtml;
-        cardList.appendChild(card);
-      });
-    }
-
-    /* ==========================================================================
-       8. 타수 증감 & 직접 입력
-       ========================================================================== */
-    function navigateHole(delta) {
-      selectedHoleNum = Math.max(1, Math.min(18, selectedHoleNum + delta));
-      renderScoreboard();
-    }
-
-    async function adjustScore(playerIdx, delta) {
-      if (!isMeCurrentlyRecorder()) {
-        showToast('타수 입력은 기록원만 가능합니다.');
-        return;
-      }
-      const group = currentRoomData.groups[0];
-      const cur = Number(group.players[playerIdx].scores[selectedHoleNum - 1]) || 0;
+/**
+ * VIEW 3: JOIN MATCH & IDENTITY SELECTION
+ */
+function renderJoinView() {
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">🔢 4자리 방 번호로 입장</div>
+      <p style="font-size:0.88rem; color:var(--gray); margin-bottom:14px;">
+        조장이 공유한 <strong>4자리 숫자 코드</strong>를 입력하세요.
+      </p>
+      <input type="tel" id="joinRoomInput" class="input" maxlength="4" placeholder="예: 5134" style="font-size:1.5rem; letter-spacing:6px; text-align:center; font-weight:800; margin-bottom:14px;" />
       
-      let next = cur + delta;
-      if (next < 0) next = 0; // 0타 미만 불가
+      <div class="grid-2">
+        <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
+        <button class="btn btn-green" onclick="fetchRoomAndPromptIdentity()">방 조회하기</button>
+      </div>
+    </div>
+  `;
+}
 
-      const path = `rooms/${currentRoomCode}/groups/0/players/${playerIdx}/scores/${selectedHoleNum - 1}`;
-      try {
-        await db.ref(path).set(next);
-      } catch (e) {
-        showToast('저장 실패: ' + e.message);
-      }
+function fetchRoomAndPromptIdentity() {
+  const code = (document.getElementById('joinRoomInput').value || '').trim();
+  if (!/^\d{4}$/.test(code)) {
+    alert("4자리 숫자 코드를 올바르게 입력해주세요.");
+    return;
+  }
+  if (!db) {
+    alert("Firebase 데이터베이스 연결을 확인해주세요.");
+    return;
+  }
+  db.ref('rooms/' + code).once('value').then(snapshot => {
+    const data = snapshot.val();
+    if (data && data.groups) {
+      pendingJoinGame = data;
+      showJoinIdentityModal();
+    } else {
+      alert("해당 방 번호의 경기를 찾을 수 없습니다.");
     }
+  }).catch(err => {
+    alert("방 조회 실패: " + err.message);
+  });
+}
 
-    function openDirectScoreModal(playerIdx) {
-      if (!isMeCurrentlyRecorder()) return;
-      directInputPlayerIdx = playerIdx;
-      const player = currentRoomData.groups[0].players[playerIdx];
-      document.getElementById('directScoreHoleTitle').innerText = `${selectedHoleNum}번홀 점수 선택`;
-      document.getElementById('directScorePlayerName').innerText = `선수: ${player.name}`;
-      openModal('directScoreModal');
-    }
+function showJoinIdentityModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">👤 동반자 및 역할 선택</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          내가 어떤 선수인지 선택하거나 관전 모드를 선택하세요.
+        </p>
 
-    async function applyDirectScore(val) {
-      if (directInputPlayerIdx === null || !currentRoomCode) return;
-      const path = `rooms/${currentRoomCode}/groups/0/players/${directInputPlayerIdx}/scores/${selectedHoleNum - 1}`;
-      try {
-        await db.ref(path).set(val);
-        closeModal('directScoreModal');
-      } catch(e) {
-        showToast('저장 실패: ' + e.message);
-      }
-    }
+        <label style="font-size:0.85rem; font-weight:700;">소속 조 선택</label>
+        <select id="selectJoinGroup" class="input" style="margin:6px 0 12px;" onchange="renderJoinPlayerButtons()">
+          ${pendingJoinGame.groups.map((g, idx) => `
+            <option value="${idx}">${g.name}</option>
+          `).join('')}
+        </select>
 
-     /* ==========================================================================
-       9. 기록원 넘기기 (위임 실행)
-       ========================================================================== */
-    function openDelegateModal() {
-      const group = currentRoomData.groups[0];
-      const curRecIdx = Number(group.recorderIndex ?? 0);
-      const list = document.getElementById('delegateCandidatesList');
-      list.innerHTML = '';
+        <label style="font-size:0.85rem; font-weight:700;">선수 본인 선택</label>
+        <div id="joinPlayersChoiceList" style="display:flex; flex-direction:column; gap:8px; margin:8px 0 14px;"></div>
 
-      group.players.forEach((p, idx) => {
-        if (idx === curRecIdx) return; // 본인 제외
-        const btn = document.createElement('button');
-        btn.className = 'btn-action btn-exit';
-        btn.style.cssText = 'width:100%; justify-content:space-between; padding:11px;';
-        btn.innerHTML = `<span>👑 <strong>${p.name}</strong> 님에게 넘기기</span> <span style="color:#f2cc60;">위임 ▶</span>`;
-        btn.onclick = () => confirmDelegate(idx, p.name);
-        list.appendChild(btn);
-      });
+        <hr style="border:none; border-top:1px dashed var(--border); margin:12px 0;" />
+        <button class="btn btn-sub" onclick="confirmJoinAsSpectator()" style="margin-bottom:8px;">
+          👁️ 관전 모드로 입장 (수정 불가)
+        </button>
+        <button class="btn btn-outline" onclick="closeModal()">취소</button>
+      </div>
+    </div>
+  `;
+  renderJoinPlayerButtons();
+}
 
-      openModal('delegateModal');
-    }
+function renderJoinPlayerButtons() {
+  const grpIdx = parseInt(document.getElementById('selectJoinGroup').value, 10);
+  const grp = pendingJoinGame.groups[grpIdx];
+  const listEl = document.getElementById('joinPlayersChoiceList');
+  if (!grp || !listEl) return;
 
-    async function confirmDelegate(targetIdx, targetName) {
-      if (!confirm(`[${targetName}] 님에게 기록원 권한을 넘기시겠습니까?\n넘긴 후에는 해당 참가자 폰에서 점수를 입력하게 됩니다.`)) return;
+  listEl.innerHTML = grp.players.map((pName, pIdx) => {
+    const isRec = (grp.recorderIndex === pIdx);
+    return `
+      <button class="btn btn-sub" style="justify-content:space-between;" onclick="confirmJoinAsPlayer(${grpIdx}, ${pIdx})">
+        <span>👤 <strong>${pName}</strong></span>
+        <span style="font-size:0.8rem; color:${isRec ? '#b45309' : 'var(--gray)'};">
+          ${isRec ? '👑 기록원' : '동반자'}
+        </span>
+      </button>
+    `;
+  }).join('');
+}
 
-      try {
-        await db.ref(`rooms/${currentRoomCode}/groups/0`).update({
-          recorderIndex: Number(targetIdx),
-          recorderName: targetName
-        });
-        closeModal('delegateModal');
-        showToast(`기록원을 [${targetName}] 님으로 넘겼습니다.`);
-      } catch (err) {
-        alert('기록원 위임 실패: ' + err.message);
-      }
-    }
+function confirmJoinAsPlayer(grpIdx, pIdx) {
+  const grp = pendingJoinGame.groups[grpIdx];
+  const isRec = (grp.recorderIndex === pIdx);
+  myIdentity = {
+    role: isRec ? 'recorder' : 'companion',
+    groupIndex: grpIdx,
+    playerIndex: pIdx
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = grpIdx;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
 
-    /* ==========================================================================
-       10. 공식 18홀 스코어카드 저장 & 캡처
-       ========================================================================== */
-    function openScorecardModal() {
-      if (!currentRoomData) return;
-      const group = currentRoomData.groups[0];
-      const pars = currentRoomData.pars;
+function confirmJoinAsSpectator() {
+  myIdentity = {
+    role: 'spectator',
+    groupIndex: 0,
+    playerIndex: -1
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = 0;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
 
-      document.getElementById('certCourseName').innerText = currentRoomData.courseName;
-      document.getElementById('certDate').innerText = new Date().toLocaleDateString('ko-KR');
-      document.getElementById('certGroup').innerText = group.name;
+/**
+ * VIEW 4: PLAY SCORECARD
+ */
+function renderPlayView() {
+  if (!activeGame) {
+    currentView = 'home';
+    render();
+    return;
+  }
 
-      const tbl = document.getElementById('certScoreTable');
-      tbl.innerHTML = '';
+  const g = activeGame.groups[currentGroupIndex];
+  const par = activeGame.pars[currentHoleIndex];
+  const canEdit = (myIdentity.role === 'recorder' && myIdentity.groupIndex === currentGroupIndex);
 
-      // Header 1: Hole
-      let trHead = '<thead><tr><th>홀</th>';
-      for (let i = 1; i <= 9; i++) trHead += `<th>${i}</th>`;
-      trHead += '<th style="background:#d9ebd9;">OUT</th>';
-      for (let i = 10; i <= 18; i++) trHead += `<th>${i}</th>`;
-      trHead += '<th style="background:#d9ebd9;">IN</th><th style="background:#c2dec2;">총계</th></tr>';
+  let roleBadge = '<span class="badge badge-spectator">👁️ 관전 모드</span>';
+  if (myIdentity.role === 'recorder' && myIdentity.groupIndex === currentGroupIndex) {
+    roleBadge = '<span class="badge badge-leader">👑 조장/기록원 (입력가능)</span>';
+  } else if (myIdentity.role === 'companion' || myIdentity.role === 'recorder') {
+    roleBadge = '<span class="badge badge-member">🔒 일반조원 (조회)</span>';
+  }
 
-      // Header 2: PAR
-      const outP = pars.slice(0, 9).reduce((a,b)=>a+b, 0);
-      const inP = pars.slice(9, 18).reduce((a,b)=>a+b, 0);
-      let trPar = '<tr><th style="color:#246738;">PAR</th>';
-      for (let i = 0; i < 9; i++) trPar += `<td>${pars[i]}</td>`;
-      trPar += `<td style="background:#d9ebd9; font-weight:800;">${outP}</td>`;
-      for (let i = 9; i < 18; i++) trPar += `<td>${pars[i]}</td>`;
-      trPar += `<td style="background:#d9ebd9; font-weight:800;">${inP}</td>`;
-      trPar += `<td style="background:#c2dec2; font-weight:900;">${outP + inP}</td></tr></thead>`;
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <!-- Top Match Info Card -->
+    <div class="card" style="padding:12px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          ${roleBadge}
+          <strong style="font-size:0.95rem; margin-left:6px;">${activeGame.courseName}</strong>
+        </div>
+        <span class="badge badge-room">${activeGame.roomCode}</span>
+      </div>
 
-      // Body: 플레이어 점수
-      let tbody = '<tbody>';
-      group.players.forEach(p => {
-        let outT = 0, inT = 0;
-        tbody += `<tr><td style="font-weight:800;">${p.name}</td>`;
-        for (let i = 0; i < 9; i++) {
-          const s = p.scores[i] || 0;
-          outT += s;
-          tbody += `<td>${formatScore(s, pars[i])}</td>`;
+      ${canEdit ? `
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장 업데이트</button>
+        </div>
+      ` : ''}
+
+      ${activeGame.groups.length > 1 ? `
+        <div class="filter-tabs" style="margin-top:10px; margin-bottom:0;">
+          ${activeGame.groups.map((grp, idx) => `
+            <button class="filter-tab ${idx === currentGroupIndex ? 'active' : ''}" onclick="switchGroup(${idx})">${grp.name}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- Hole Navigation -->
+    <div class="card" style="padding:12px; text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <button class="btn btn-sm btn-sub" onclick="changeHole(-1)" ${currentHoleIndex === 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 이전홀</button>
+        <span style="font-size:1.2rem; font-weight:800; color:var(--dark);">
+          ${currentHoleIndex + 1}번 홀 <span style="font-size:0.95rem; color:var(--green);">(PAR ${par})</span>
+        </span>
+        <button class="btn btn-sm btn-sub" onclick="changeHole(1)" ${currentHoleIndex === 17 ? 'disabled style="opacity:0.4;"' : ''}>다음홀 ▶</button>
+      </div>
+      
+      <div style="display:grid; grid-template-columns: repeat(9, 1fr); gap:4px; margin-top:8px;">
+        ${activeGame.pars.map((p, idx) => `
+          <button onclick="setHole(${idx})" style="padding:4px 0; font-size:0.75rem; font-weight:700; border-radius:6px; border:1px solid var(--border); background:${idx === currentHoleIndex ? 'var(--green)' : '#fff'}; color:${idx === currentHoleIndex ? '#fff' : 'var(--text)'}; cursor:pointer;">
+            ${idx + 1}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Players Scoring Cards -->
+    <div class="card">
+      <div class="card-title">
+        <span>⛳ ${g.name} 타수 입력</span>
+        ${canEdit ? `<button class="btn btn-sm btn-sub" onclick="showDelegationModal()">👑 기록원 넘기기</button>` : ''}
+      </div>
+
+      ${g.players.map((pName, pIdx) => {
+        const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined) 
+                      ? g.scores[pIdx][currentHoleIndex] : 0;
+        const totalScore = (g.scores && g.scores[pIdx]) ? g.scores[pIdx].reduce((a, b) => a + (b || 0), 0) : 0;
+
+        const isMe = (myIdentity.role !== 'spectator' && myIdentity.groupIndex === currentGroupIndex && myIdentity.playerIndex === pIdx);
+        const isRec = (g.recorderIndex === pIdx);
+
+        let badgeHtml = '';
+        if (score === 0) {
+          badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
+        } else if (score === 1) {
+          badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
+        } else {
+          const diff = score - par;
+          if (diff <= -2) badgeHtml = `<span class="score-badge-box score-eagle">💖 이글</span>`;
+          else if (diff === -1) badgeHtml = `<span class="score-badge-box score-birdie">⭐ 버디</span>`;
+          else if (diff === 0) badgeHtml = `<span class="score-badge-box score-par">파</span>`;
+          else badgeHtml = `<span class="score-badge-box score-bogey">+${diff}</span>`;
         }
-        tbody += `<td style="background:#eef6ef; font-weight:800;">${outT}</td>`;
-        for (let i = 9; i < 18; i++) {
-          const s = p.scores[i] || 0;
-          inT += s;
-          tbody += `<td>${formatScore(s, pars[i])}</td>`;
-        }
-        tbody += `<td style="background:#eef6ef; font-weight:800;">${inT}</td>`;
-        tbody += `<td style="background:#d4e8d4; font-weight:900;">${outT + inT}</td></tr>`;
-      });
-      tbody += '</tbody>';
 
-      tbl.innerHTML = trHead + trPar + tbody;
-      openModal('scorecardCertModal');
-    }
-
-    function formatScore(score, par) {
-      if (score === 0) return '-';
-      if (score === 1) return '🌟 1';
-      const diff = score - par;
-      if (diff <= -2) return `💖 ${score}`;
-      if (diff === -1) return `⭐ ${score}`;
-      return String(score);
-    }
-
-    async function downloadScorecardImage() {
-      const el = document.getElementById('scorecardCaptureArea');
-      showToast('고화질 이미지 생성 중...');
-      try {
-        const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff' });
-        const a = document.createElement('a');
-        a.download = `파크골프_공식스코어카드_${Date.now()}.png`;
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-        showToast('스코어카드가 저장되었습니다!');
-      } catch (err) {
-        alert('이미지 생성 오류: ' + err.message);
-      }
-    }
-
-    /* ==========================================================================
-       11. 내 라운드 기록장 (단건 삭제 & 전체 삭제)
-       ========================================================================== */
-    function openHistoryModal() {
-      renderHistoryRecords();
-      openModal('historyModal');
-    }
-
-    function renderHistoryRecords() {
-      const div = document.getElementById('historyListDiv');
-      div.innerHTML = '';
-      const list = JSON.parse(localStorage.getItem('parkgolf_history_v3') || '[]');
-
-      if (list.length === 0) {
-        div.innerHTML = '<p style="text-align:center; color:var(--text-gray); padding:16px;">저장된 기록이 없습니다.</p>';
-        return;
-      }
-
-      list.forEach((item, idx) => {
-        const box = document.createElement('div');
-        box.style.cssText = 'background:#1a1e1b; border:1px solid #2d362f; border-radius:8px; padding:10px;';
-        const summary = item.players.map(p => `${p.name} (${p.total}타)`).join(', ');
-
-        box.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px;">
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 8px; margin-bottom:4px; border-radius:10px; background:${isMe ? '#eaf5ed' : 'transparent'}; border:${isMe ? '1.5px solid #86efac' : '1px solid #f0f0f0'};">
             <div>
-              <strong style="color:#7ee787; font-size:0.95rem;">${item.courseName}</strong>
-              <div style="font-size:0.75rem; color:var(--text-gray);">${item.date} | ${item.groupName}</div>
+              <div style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+                <span>${pName}</span>
+                ${isRec ? `<span class="badge-rec">👑 기록원</span>` : ''}
+                ${isMe ? `<span class="badge-me">나</span>` : ''}
+              </div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+                총타수: <strong>${totalScore}타</strong> | ${badgeHtml}
+              </div>
             </div>
-            <button class="hole-nav-btn" style="color:#ff7b72; border-color:#da3633; padding:2px 8px; font-size:0.75rem;" onclick="deleteSingleHistory(${idx})">삭제</button>
+            
+            ${canEdit ? `
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, -1)">-</button>
+                <span style="font-size:1.35rem; font-weight:800; min-width:30px; text-align:center; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score}</span>
+                <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, 1)">+</button>
+              </div>
+            ` : `
+              <span style="font-size:1.3rem; font-weight:800; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score === 0 ? '미입력' : score + '타'}</span>
+            `}
           </div>
-          <div style="font-size:0.8rem; color:#c9d1d9; margin-top:4px;">🏌️ ${summary}</div>
         `;
-        div.appendChild(box);
-      });
-    }
+      }).join('')}
+    </div>
 
-    function deleteSingleHistory(idx) {
-      if (!confirm('해당 라운드 기록을 삭제하시겠습니까?')) return;
-      const list = JSON.parse(localStorage.getItem('parkgolf_history_v3') || '[]');
-      list.splice(idx, 1);
-      localStorage.setItem('parkgolf_history_v3', JSON.stringify(list));
-      renderHistoryRecords();
-      showToast('기록이 삭제되었습니다.');
-    }
+    <!-- Match Controls -->
+    <div class="grid-2" style="margin-top:14px;">
+      <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
+      <button class="btn btn-gold" onclick="openScorecardPreviewModal()">📸 스코어카드 저장</button>
+    </div>
+  `;
+}
 
-    function clearAllHistory() {
-      const list = JSON.parse(localStorage.getItem('parkgolf_history_v3') || '[]');
-      if (list.length === 0) return;
-      if (!confirm('모든 라운드 기록을 전체 삭제하시겠습니까?')) return;
-      localStorage.removeItem('parkgolf_history_v3');
-      renderHistoryRecords();
-      showToast('전체 삭제되었습니다.');
-    }
+function switchGroup(idx) {
+  currentGroupIndex = idx;
+  renderPlayView();
+}
 
-    /* ==========================================================================
-       12. 공통 유틸리티
-       ========================================================================== */
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
-    }
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
+function changeHole(delta) {
+  const next = currentHoleIndex + delta;
+  if (next >= 0 && next < 18) {
+    currentHoleIndex = next;
+    renderPlayView();
+  }
+}
 
-    function showToast(msg, duration = 2500) {
-      const t = document.getElementById('toastBox');
-      t.innerText = msg;
-      t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, duration);
-    }
+function setHole(idx) {
+  currentHoleIndex = idx;
+  renderPlayView();
+}
 
-    function confirmExit() {
-      if (confirm('현재 라운드에서 나가 홈으로 이동하시겠습니까?')) {
-        if (currentRoomData) {
-          const group = currentRoomData.groups[0];
-          const rec = {
-            date: new Date().toLocaleString('ko-KR'),
-            courseName: currentRoomData.courseName,
-            groupName: group.name,
-            players: group.players.map(p => ({
-              name: p.name,
-              total: p.scores.reduce((a,b)=>a+(Number(b)||0), 0)
-            }))
-          };
-          const list = JSON.parse(localStorage.getItem('parkgolf_history_v3') || '[]');
-          list.unshift(rec);
-          localStorage.setItem('parkgolf_history_v3', JSON.stringify(list));
-        }
-        goHome();
-      }
-    }
+function adjustScore(pIdx, delta) {
+  const g = activeGame.groups[currentGroupIndex];
+  if (!g.scores[pIdx]) g.scores[pIdx] = Array(18).fill(0);
+  const cur = g.scores[pIdx][currentHoleIndex] || 0;
+  const updated = Math.max(0, cur + delta);
+  g.scores[pIdx][currentHoleIndex] = updated;
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  renderPlayView();
+}
 
-    function goHome() {
-      if (roomRef) roomRef.off();
-      currentRoomCode = null;
-      currentRoomData = null;
-      document.getElementById('viewScoreboard').style.display = 'none';
-      document.getElementById('viewHome').style.display = 'block';
-      document.getElementById('headerRoomCode').innerText = '대기';
-    }
+/**
+ * 5. IN-GAME COURSE UPDATE
+ */
+let updateCourseRegion = '전체';
+function showCourseUpdateModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  const available = getAllCourses().filter(c => updateCourseRegion === '전체' || c.region === updateCourseRegion);
 
-    // 앱 시작 시
-    window.addEventListener('DOMContentLoaded', () => {
-      updatePedometerUI();
-      fetchCoursesJson(false);
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">⛳ 구장 및 PAR 정보 업데이트</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:12px;">
+          구장을 변경하면 참가자 전원에게 실시간 반영되며, <strong>입력된 기존 타수는 그대로 유지</strong>됩니다.
+        </p>
+        
+        <div class="filter-tabs">
+          ${REGIONS.map(r => `
+            <button class="filter-tab ${r === updateCourseRegion ? 'active' : ''}" onclick="updateCourseRegion='${r}'; showCourseUpdateModal();">${r}</button>
+          `).join('')}
+        </div>
+
+        <select id="selectUpdateCourse" class="input" style="margin-bottom:14px;">
+          ${available.map(c => `
+            <option value="${c.id}" ${c.id === activeGame.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+          `).join('')}
+        </select>
+
+        <button class="btn btn-green" onclick="applyCourseUpdate()">구장 업데이트 적용</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="closeModal()">취소</button>
+      </div>
+    </div>
+  `;
+}
+
+function applyCourseUpdate() {
+  const selId = document.getElementById('selectUpdateCourse').value;
+  const course = getAllCourses().find(c => c.id === selId);
+  if (!course) return;
+
+  activeGame.courseId = course.id;
+  activeGame.courseName = course.name;
+  activeGame.pars = [...course.pars];
+
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  closeModal();
+  alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
+  renderPlayView();
+}
+
+/**
+ * 6. HOME COURSE MANAGER MODAL
+ */
+function openCourseManageModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  const count = getAllCourses().length;
+
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">🔄 구장 관리 및 업데이트</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
+        </p>
+
+        <button class="btn btn-green" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
+          🔄 courses.json 최신 데이터 동기화
+        </button>
+
+        <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
+          ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
+        </button>
+
+        <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+async function syncCoursesJsonFile() {
+  await loadCoursesJson(true);
+  openCourseManageModal();
+}
+
+function showRegisterCustomCourseForm() {
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:8px; font-size:1.15rem;">➕ 신규 구장 직접 등록</h3>
+        
+        <label style="font-size:0.85rem; font-weight:700;">구장 이름</label>
+        <input type="text" id="newCourseName" class="input" placeholder="예: 한강 파크골프장 (18홀)" style="margin:4px 0 10px;" />
+
+        <label style="font-size:0.85rem; font-weight:700;">지역 선택</label>
+        <select id="newCourseRegion" class="input" style="margin:4px 0 12px;">
+          ${REGIONS.filter(r => r !== '전체').map(r => `<option value="${r}">${r}</option>`).join('')}
+        </select>
+
+        <label style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">18홀 기준타수(PAR) 설정</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px; max-height:160px; overflow-y:auto; padding:4px;">
+          ${Array(18).fill(0).map((_, i) => `
+            <div style="font-size:0.8rem; background:var(--pale); padding:4px 6px; border-radius:6px; border:1px solid var(--border);">
+              <span>${i + 1}홀: </span>
+              <select id="holePar_${i}" style="border:1px solid #ccc; border-radius:4px; font-weight:700; padding:2px;">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+          `).join('')}
+        </div>
+
+        <button class="btn btn-green" onclick="saveNewCustomCourse()">구장 등록 완료</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="openCourseManageModal()">뒤로가기</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveNewCustomCourse() {
+  const name = (document.getElementById('newCourseName').value || '').trim();
+  const region = document.getElementById('newCourseRegion').value;
+  if (!name) {
+    alert("구장 이름을 입력해주세요.");
+    return;
+  }
+
+  const pars = [];
+  for (let i = 0; i < 18; i++) {
+    pars.push(parseInt(document.getElementById('holePar_' + i).value, 10));
+  }
+
+  const customCourses = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  customCourses.unshift({
+    id: 'custom_' + Date.now(),
+    name: name,
+    region: region,
+    pars: pars
+  });
+  localStorage.setItem('parkgolf_courses_v2', JSON.stringify(customCourses));
+
+  alert("[" + name + "] 구장이 성공적으로 등록되었습니다!");
+  closeModal();
+  if (currentView === 'courses') renderCoursesView();
+}
+
+/**
+ * 7. DELEGATION MODAL
+ */
+function showDelegationModal() {
+  const g = activeGame.groups[currentGroupIndex];
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">👑 기록원 권한 넘기기</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">타수 입력 권한을 넘길 동반자를 선택하세요.</p>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+          ${g.players.map((p, idx) => `
+            <button class="btn btn-sub" onclick="delegateRole(${idx})">${p} 님에게 위임</button>
+          `).join('')}
+        </div>
+        <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+function delegateRole(idx) {
+  activeGame.groups[currentGroupIndex].recorderIndex = idx;
+  if (myIdentity.playerIndex !== idx) {
+    myIdentity.role = 'companion';
+  }
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  closeModal();
+  alert("기록원 권한이 위임되었습니다.");
+  renderPlayView();
+}
+
+/**
+ * 8. EXIT MATCH MODAL
+ */
+function promptExitGame() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">⛳ 라운드 종료</h3>
+        <p style="font-size:0.88rem; color:var(--gray); margin-bottom:16px;">
+          경기를 종료하시겠습니까? 기록을 보관하거나 즉시 종료할 수 있습니다.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-green" onclick="exitGameAction(true)">💾 내 기록장에 저장하고 종료</button>
+          <button class="btn btn-red" onclick="exitGameAction(false)">🗑️ 저장하지 않고 그냥 종료</button>
+          <button class="btn btn-sub" onclick="closeModal()">계속 플레이하기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function exitGameAction(saveToHistory) {
+  if (saveToHistory && activeGame) {
+    const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+    historyList.unshift({
+      date: new Date().toLocaleDateString('ko-KR'),
+      courseName: activeGame.courseName,
+      groups: activeGame.groups,
+      pars: activeGame.pars
     });
-  </script>
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
+  }
+  if (activeGame) {
+    localStorage.removeItem('parkgolf_identity_' + activeGame.roomCode);
+  }
+  activeGame = null;
+  localStorage.removeItem('parkgolf_game_v8');
+  closeModal();
+  currentView = 'home';
+  render();
+}
+
+/**
+ * 9. COURSES VIEW
+ */
+function renderCoursesView() {
+  const container = document.getElementById('mainContent');
+  const all = getAllCourses();
+  const filtered = all.filter(c => currentRegion === '전체' || c.region === currentRegion);
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>⛳ 등록된 파크골프장 코스 (${filtered.length}개)</span>
+        <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();">홈으로</button>
+      </div>
+      <div class="filter-tabs">
+        ${REGIONS.map(r => `
+          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="currentRegion='${r}'; renderCoursesView();">${r}</button>
+        `).join('')}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${filtered.map(c => `
+          <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
+            <div style="font-weight:700; color:var(--dark);">${c.name}</div>
+            <div style="font-size:0.8rem; color:var(--gray); margin-top:4px;">
+              지역: <strong>${c.region}</strong> | 기준타수: PAR ${c.pars.reduce((a,b)=>a+b, 0)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 10. HISTORY VIEW (개별 삭제 + 전체 삭제 지원)
+ */
+function renderHistoryView() {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>📜 내 라운드 기록장 (${historyList.length}건)</span>
+        <div style="display:flex; gap:6px;">
+          ${historyList.length > 0 ? `
+            <button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>
+          ` : ''}
+          <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>
+        </div>
+      </div>
+      ${historyList.length === 0 ? `
+        <p style="text-align:center; color:var(--gray); padding:30px 0;">저장된 라운드 기록이 없습니다.</p>
+      ` : historyList.map((h, idx) => `
+        <div style="padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--pale);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <strong style="font-size:0.95rem; color:var(--dark);">${h.courseName}</strong>
+              <span style="font-size:0.75rem; color:var(--gray); margin-left:6px;">${h.date}</span>
+            </div>
+            <button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem;" onclick="deleteSingleHistoryRecord(${idx})">삭제</button>
+          </div>
+          ${h.groups.map(g => `
+            <div style="font-size:0.85rem; color:#444; margin-top:4px;">
+              <strong>${g.name}:</strong> ${g.players.map((p, i) => `${p} (${g.scores[i].reduce((a,b)=>a+b, 0)}타)`).join(', ')}
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// 개별 기록 삭제 함수
+function deleteSingleHistoryRecord(index) {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (index < 0 || index >= historyList.length) return;
+  const target = historyList[index];
+  if (confirm(`[${target.courseName} - ${target.date}] 기록을 삭제하시겠습니까?`)) {
+    historyList.splice(index, 1);
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
+    renderHistoryView();
+  }
+}
+
+// 전체 기록 일괄 삭제 함수
+function clearAllHistoryRecords() {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (historyList.length === 0) return;
+  if (confirm("저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
+    localStorage.removeItem('parkgolf_my_history_records_v1');
+    renderHistoryView();
+  }
+}
+
+/**
+ * 11. ENHANCED 18-HOLE SCORECARD WITH EMOJIS & EXPORT
+ */
+function formatHoleCell(score, par) {
+  if (!score || score === 0) {
+    return `<td class="score-cell-bogey" style="color:#aaa;">-</td>`;
+  }
+  if (score === 1) {
+    return `<td class="score-cell-hio" title="홀인원">🌟 1</td>`;
+  }
+  const diff = score - par;
+  if (diff <= -2) {
+    return `<td class="score-cell-eagle" title="이글">💖 ${score}</td>`;
+  } else if (diff === -1) {
+    return `<td class="score-cell-birdie" title="버디">⭐ ${score}</td>`;
+  } else if (diff === 0) {
+    return `<td class="score-cell-par">${score}</td>`;
+  } else {
+    return `<td class="score-cell-bogey">${score}</td>`;
+  }
+}
+
+function openScorecardPreviewModal() {
+  if (!activeGame) return;
+  const g = activeGame.groups[currentGroupIndex];
+  const pars = activeGame.pars;
+  const outPars = pars.slice(0, 9);
+  const inPars = pars.slice(9, 18);
+  const outParSum = outPars.reduce((a,b)=>a+b, 0);
+  const inParSum = inPars.reduce((a,b)=>a+b, 0);
+  const totalParSum = outParSum + inParSum;
+
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:480px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--dark); font-size:1.1rem; display:flex; align-items:center; gap:5px;">
+            📸 공식 18홀 스코어카드
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div id="captureScorecardTarget" style="background:#fff; padding:16px; border-radius:12px; border:2px solid var(--green); box-shadow:0 4px 10px rgba(0,0,0,0.06);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--green); padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:1.15rem; font-weight:800; color:var(--dark);">⛳ ${activeGame.courseName}</div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+                ${new Date().toLocaleDateString('ko-KR')} | ${g.name}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge badge-room" style="font-size:1rem; padding:3px 8px;">방 번호: ${activeGame.roomCode}</span>
+            </div>
+          </div>
+
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">▶ 전반 코스 (OUT)</div>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th style="width:68px;">선수명</th>
+                ${outPars.map((_, i) => `<th style="width:24px;">${i+1}</th>`).join('')}
+                <th style="width:36px; background:#d7ebd9;">OUT</th>
+              </tr>
+              <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                <td style="font-weight:700;">PAR</td>
+                ${outPars.map(p => `<td>${p}</td>`).join('')}
+                <td style="font-weight:800; background:#e2f0e4;">${outParSum}</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.players.map((pName, pIdx) => {
+                const isMe = (myIdentity.role !== 'spectator' && myIdentity.groupIndex === currentGroupIndex && myIdentity.playerIndex === pIdx);
+                const isRec = (g.recorderIndex === pIdx);
+                const rowScores = g.scores[pIdx] || Array(18).fill(0);
+                const outSum = rowScores.slice(0, 9).reduce((a,b)=>a+b, 0);
+                return `
+                  <tr>
+                    <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem;">
+                      ${pName}
+                      ${isRec ? `<span style="color:#b45309; font-size:0.65rem;">(기록)</span>` : ''}
+                      ${isMe ? `<span style="color:#15803d; font-size:0.65rem;">(나)</span>` : ''}
+                    </td>
+                    ${outPars.map((p, hIdx) => formatHoleCell(rowScores[hIdx], p)).join('')}
+                    <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${outSum}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ 후반 코스 (IN) 및 최종 종합</div>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th style="width:68px;">선수명</th>
+                ${inPars.map((_, i) => `<th style="width:24px;">${i+10}</th>`).join('')}
+                <th style="width:36px; background:#d7ebd9;">IN</th>
+                <th style="width:44px; background:#246738; color:#fff;">TOTAL</th>
+              </tr>
+              <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                <td style="font-weight:700;">PAR</td>
+                ${inPars.map(p => `<td>${p}</td>`).join('')}
+                <td style="font-weight:800; background:#e2f0e4;">${inParSum}</td>
+                <td style="font-weight:800; background:#1c522d; color:#fff;">${totalParSum}</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.players.map((pName, pIdx) => {
+                const isMe = (myIdentity.role !== 'spectator' && myIdentity.groupIndex === currentGroupIndex && myIdentity.playerIndex === pIdx);
+                const isRec = (g.recorderIndex === pIdx);
+                const rowScores = g.scores[pIdx] || Array(18).fill(0);
+                const inSum = rowScores.slice(9, 18).reduce((a,b)=>a+b, 0);
+                const totalSum = rowScores.reduce((a,b)=>a+b, 0);
+                return `
+                  <tr>
+                    <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem;">
+                      ${pName}
+                      ${isRec ? `<span style="color:#b45309; font-size:0.65rem;">(기록)</span>` : ''}
+                      ${isMe ? `<span style="color:#15803d; font-size:0.65rem;">(나)</span>` : ''}
+                    </td>
+                    ${inPars.map((p, hIdx) => formatHoleCell(rowScores[hIdx+9], p)).join('')}
+                    <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${inSum}</td>
+                    <td style="font-weight:900; background:#fef9c3; color:#854d0e; font-size:0.85rem;">${totalSum}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray);">
+            <div>
+              <span>🌟홀인원</span> | <span>💖이글</span> | <span>⭐버디</span>
+            </div>
+            <div>
+              <strong>스포츠산업연구소</strong>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-gold" onclick="executeHighQualityScorecardCapture()">
+            🖼️ 고화질 이미지 저장 및 공유
+          </button>
+          <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function executeHighQualityScorecardCapture() {
+  const target = document.getElementById('captureScorecardTarget');
+  if (!target) return;
+  if (typeof html2canvas === 'undefined') {
+    alert("이미지 생성 엔진을 로딩 중입니다.");
+    return;
+  }
+
+  html2canvas(target, {
+    scale: 2.5,
+    backgroundColor: '#ffffff',
+    useCORS: true
+  }).then(canvas => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const fileName = `파크골프_공식스코어카드_${activeGame.courseName.replace(/\s+/g, '_')}_${Date.now()}.png`;
+
+    if (navigator.share && navigator.canShare) {
+      fetch(dataUrl)
+        .then(res => res.blob())
+        .then(blob => {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({
+              files: [file],
+              title: '파크골프 스코어카드',
+              text: `[${activeGame.courseName}] 18홀 스코어카드입니다.`
+            }).catch(() => downloadDataUrl(dataUrl, fileName));
+          } else {
+            downloadDataUrl(dataUrl, fileName);
+          }
+        }).catch(() => downloadDataUrl(dataUrl, fileName));
+    } else {
+      downloadDataUrl(dataUrl, fileName);
+    }
+  }).catch(err => {
+    alert("이미지 생성 중 오류: " + err.message);
+  });
+}
+
+function downloadDataUrl(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
+}
+
+/**
+ * APP INITIALIZATION
+ */
+window.addEventListener('DOMContentLoaded', async () => {
+  await loadCoursesJson(false);
+  loadActiveGameLocally();
+  if (activeGame && activeGame.roomCode) {
+    listenFirebaseRoom(activeGame.roomCode);
+  }
+  render();
+});
+</script>
 </body>
 </html>
