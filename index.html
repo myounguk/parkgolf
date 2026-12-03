@@ -327,8 +327,19 @@
   </header>
   <main class="main" id="mainContent"></main>
   <footer class="footer-brand">
-    <strong>스포츠산업연구소</strong> | 스마트 파크골프
-  </footer>
+  <strong>스포츠산업연구소</strong> | 스마트 파크골프
+  <div style="margin-top:6px;">
+    <button
+      id="adminLoginButton"
+      type="button"
+      onclick="toggleAdminLogin()"
+      style="background:none; border:none; color:#6b7280;
+             font-size:0.75rem; text-decoration:underline;
+             cursor:pointer;">
+      관리자 로그인
+    </button>
+  </div>
+</footer>
 </div>
 <div id="modalContainer" style="display:none;"></div>
 <script>
@@ -341,6 +352,61 @@ const firebaseConfig = {
   databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/",
   projectId: "parkgolf-scorecard"
 };
+  // Firebase Authentication → Users에서 확인한 관리자 UID
+const ADMIN_UID = "9tC5WZpIvXSPgqxa5AMmXrwDkku1";
+
+// 현재 로그인한 계정이 관리자인지 확인
+function isAdmin() {
+  if (typeof firebase === "undefined" || !firebase.auth) {
+    return false;
+  }
+
+  const user = firebase.auth().currentUser;
+  return !!user && user.uid === ADMIN_UID;
+}
+
+// 관리자 로그인 또는 로그아웃
+async function toggleAdminLogin() {
+  if (typeof firebase === "undefined" || !firebase.auth) {
+    alert("Firebase 인증 모듈을 불러오지 못했습니다.");
+    return;
+  }
+
+  try {
+    if (firebase.auth().currentUser) {
+      if (confirm("관리자 계정에서 로그아웃하시겠습니까?")) {
+        await firebase.auth().signOut();
+        alert("로그아웃되었습니다.");
+      }
+      return;
+    }
+
+    const email = prompt("관리자 이메일을 입력해주세요.");
+    if (!email) return;
+
+    const password = prompt("관리자 비밀번호를 입력해주세요.");
+    if (!password) return;
+
+    const result = await firebase.auth().signInWithEmailAndPassword(
+      email.trim(),
+      password
+    );
+
+    if (result.user.uid !== ADMIN_UID) {
+      await firebase.auth().signOut();
+      alert("이 계정에는 관리자 권한이 없습니다.");
+      return;
+    }
+
+    alert("관리자로 로그인했습니다.");
+  } catch (err) {
+    console.error("관리자 로그인 오류:", err);
+    alert(
+      "로그인 실패: " + (err.message || "알 수 없는 오류") +
+      "\n오류 코드: " + (err.code || "없음")
+    );
+  }
+}
 let db = null;
 try {
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -1357,9 +1423,13 @@ function openCourseManageModal() {
         </p>
         
         <!-- 🌟 관리자 배포 버튼: 클릭 시 모든 사용자 폰에 자동 실시간 반영 -->
-        <button class="btn btn-green" onclick="deployCoursesToCloud()" style="margin-bottom:10px;">
-          ☁️ 현재 구장 등록 실시간 배포(관리자용)
-        </button>
+        ${isAdmin() ? `
+  <button class="btn btn-green"
+          onclick="deployCoursesToCloud()"
+          style="margin-bottom:10px;">
+    ☁️ 현재 구장 등록 실시간 배포(관리자용)
+  </button>
+` : ''}
 
         <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
           ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
@@ -1797,6 +1867,16 @@ function downloadDataUrl(url, filename) {
  * APP INITIALIZATION (앱 실행 시 무소음 클라우드 자동 동기화)
  */
 window.addEventListener('DOMContentLoaded', async () => {
+    if (typeof firebase !== "undefined" && firebase.auth) {
+    firebase.auth().onAuthStateChanged(() => {
+      const button = document.getElementById("adminLoginButton");
+      if (button) {
+        button.textContent = isAdmin()
+          ? "관리자 로그아웃"
+          : "관리자 로그인";
+      }
+    });
+  }
   // 1. 클라우드에서 최신 배포된 구장 목록 자동 조회 및 적용
   await autoSyncCoursesFromCloud();
   loadActiveGameLocally();
