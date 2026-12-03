@@ -1319,8 +1319,15 @@ function openCourseManageModal() {
         <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
         </p>
-        <button class="btn btn-green" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
-          🔄 최신 데이터 동기화
+
+        <!-- 🌟 파일 직접 선택하여 불러오기 버튼 추가 -->
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none;" onchange="handleCourseJsonUpload(this)" />
+        <button class="btn btn-green" onclick="document.getElementById('jsonFileInput').click()" style="margin-bottom:10px;">
+          📁 내 기기에서 courses.json 파일 선택하여 불러오기
+        </button>
+
+        <button class="btn btn-sub" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
+          🔄 웹 서버에서 최신 데이터 동기화
         </button>
         <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
           ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
@@ -1331,6 +1338,33 @@ function openCourseManageModal() {
   `;
 }
 
+// 🌟 파일 선택 시 즉시 읽어서 저장하는 함수
+function handleCourseJsonUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const rawData = JSON.parse(e.target.result);
+      let list = Array.isArray(rawData) ? rawData : (rawData.courses || Object.values(rawData));
+      const parsed = list.map((item, idx) => normalizeCourseItem(item, idx)).filter(Boolean);
+      
+      if (parsed.length > 0) {
+        loadedJsonCourses = parsed;
+        localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(parsed));
+        alert(`🎉 성공! [${file.name}] 파일에서 총 ${parsed.length}개의 구장 정보를 불러왔습니다.`);
+        closeModal();
+        if (currentView === 'courses') renderCoursesView();
+      } else {
+        alert("구장 데이터 규격이 올바르지 않습니다.");
+      }
+    } catch(err) {
+      alert("JSON 파일 파싱 실패: " + err.message);
+    }
+  };
+  reader.readAsText(file, "UTF-8");
+}
 async function syncCoursesJsonFile() {
   await loadCoursesJson(true);
   openCourseManageModal();
