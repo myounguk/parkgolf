@@ -512,20 +512,41 @@ async function autoSyncCoursesFromCloud() {
  * 🌟 [핵심] 관리자 전용: 현재 구장 목록 전체 사용자에게 실시간 배포
  */
 async function deployCoursesToCloud() {
-  if (!db) {
-    alert("Firebase 클라우드 데이터베이스에 연결할 수 없습니다.");
+  if (!db || !firebase.auth) {
+    alert("Firebase 데이터베이스 또는 인증 모듈을 확인해주세요.");
     return;
   }
+
   const allCourses = getAllCourses();
-  if (!confirm(`현재 등록된 총 ${allCourses.length}개 구장 정보를 모든 사용자에게 실시간 배포하시겠습니까?\n\n배포 후에는 다른 사용자들이 앱을 다시 설치할 필요 없이 앱을 켜기만 하면 자동으로 최신 구장이 적용됩니다.`)) {
+
+  if (!confirm(`총 ${allCourses.length}개 구장을 배포하시겠습니까?`)) {
     return;
   }
+
   try {
-    await db.ref('cloud_official_courses').set(allCourses);
-    alert(`🎉 배포 완료!\n\n총 ${allCourses.length}개 구장 목록이 클라우드에 성공적으로 배포되었습니다.\n이제 모든 사용자의 기기에서 앱 실행 시 자동으로 최신 구장이 적용됩니다.`);
+    if (!firebase.auth().currentUser) {
+      const email = prompt("관리자 이메일을 입력해주세요.");
+      if (!email) return;
+
+      const password = prompt("관리자 비밀번호를 입력해주세요.");
+      if (!password) return;
+
+      await firebase.auth().signInWithEmailAndPassword(
+        email.trim(),
+        password
+      );
+    }
+
+    await db.ref("cloud_official_courses").set(allCourses);
+
+    alert(`배포 완료! 총 ${allCourses.length}개 구장이 저장되었습니다.`);
     closeModal();
   } catch (err) {
-    alert("배포 실패: " + err.message);
+    console.error("배포 실패:", err);
+    alert(
+      "배포 실패: " + (err.message || "알 수 없는 오류") +
+      "\n오류 코드: " + (err.code || "없음")
+    );
   }
 }
 
