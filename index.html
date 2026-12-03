@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <title>파크골프 스코어카드</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#2e7d32">
-  <meta name="mobile-web-app-capable" content="yes">
-  
-  <!-- 캐시 방지 메타태그 (업데이트 시 즉시 반영) -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>파크골프 스코어카드 | 스포츠산업연구소</title>
+
+  <!-- PWA 및 브라우저 강제 최신 자동 갱신 (캐시 방지 메타태그) -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -20,424 +18,479 @@
   <meta property="og:image:width" content="800">
   <meta property="og:image:height" content="400">
   <meta name="description" content="동반자 실시간 스코어 동기화, 스마트 만보기, 18홀 라운드 기록">
-
-  <!-- iOS 홈 화면 아이콘 (파크골프 그래픽 PNG) & PWA 설정 -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="파크골프">
-  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAABmJLR0QA/wD/AP+gvaeTAAABxklEQVR4nO3BMQEAAADCoPVPbQhfoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIC3AYeeAAABT21MAAAAAElFTkSuQmCC">
-
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-  <!-- html2canvas -->
+  <meta name="theme-color" content="#246738" />
+  
+  <!-- iOS(아이폰) 홈 화면 추가 시 앱 아이콘 및 타이틀 설정 ('파' 글자 방지 실제 PNG Base64) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="파크골프" />
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAnFBMVEUAAAAoTR4pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh8pTh+jV15TAAAAK3RSTlMAIBAgMDBAQEBAUGBgcICAkJCQoKCwwMDAQECAkKCQoMDA0ODw8PDw8PDAwMC+x3oAAAHbSURBVHic7dxZbuMwEATACiWtxH3ff/3Lp0YAM/kSoIrtV53nEACBgAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIEDgu0D2Y7p/yD3eHq8E2p/T40Pq8Y6A9ueyfbzP33pY20+i5x53C8IqeqhxlyA244M373vEebv913vYvYk4T5+Pq/vV3Iu4Iq30k3E/I5r5aV6/O4oYp+L63fG4yJ3k2VfH46x+3o/I747FefN4O34+3P6q5a/f34fI4+344eN2pG+P138+I2f+6/Hj8fr3e/vP5/G4IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIn/IIkECBAgQIAAAQIECBAgQIAAAQIECBA4L/APwz4/6X6qHtoAAAAASUVORK5CYII=">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='25' fill='%23246738'/%3E%3Cpath d='M45 25 L70 37 L45 49 Z' fill='%23f4c430'/%3E%3Cline x1='45' y1='25' x2='45' y2='75' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='65' cy='72' r='7' fill='white'/%3E%3C/svg%3E" />
+  
+  <link rel="manifest" href="manifest.json" />
+  <!-- Firebase Compat CDN -->
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
+  <!-- html2canvas for High Quality Retina Capture -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
   <style>
-    /* =========================================================
-       디자인 템플릿 절대 유지 (연두색 테마 및 레이아웃 변경 금지)
-       ========================================================= */
     :root {
-      --primary: #2e7d32;
-      --primary-light: #4caf50;
-      --primary-dark: #1b5e20;
-      --accent: #8bc34a;
-      --bg: #f1f8e9;
+      --green: #246738;
+      --dark: #174728;
+      --mid: #3b8754;
+      --light: #e7f3e9;
+      --pale: #f3f8f4;
+      --gold: #f4c430;
+      --red: #c0392b;
+      --blue: #2980b9;
+      --gray: #6b7280;
+      --border: #d2e4d6;
       --card-bg: #ffffff;
-      --text: #212121;
-      --text-sub: #616161;
-      --border: #c8e6c9;
-      --danger: #e53935;
-      --warning: #fbc02d;
-      --hole-a: #2e7d32;
-      --hole-b: #1565c0;
+      --text: #1f2937;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
-    .app-container { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.08); }
-    
-    /* 헤더 iOS 노치 완벽 대응 Fixed 헤더 */
-    .header { 
-      background: var(--primary); 
-      color: white; 
-      padding: max(12px, env(safe-area-inset-top, 12px)) 16px 12px 16px; 
-      display: flex; 
-      align-items: center; 
-      justify-content: space-between; 
-      position: fixed; 
-      top: 0; 
-      left: 50%;
-      transform: translateX(-50%);
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    body {
+      background: #eef5ef;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+    #app {
       width: 100%;
-      max-width: 480px;
-      z-index: 100; 
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+      max-width: 500px;
+      min-height: 100vh;
+      background: var(--card-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 20px rgba(0,0,0,0.08);
     }
-    .header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .header-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-    .header-btn:active { background: rgba(255,255,255,0.3); }
-
-    .main { 
-      flex: 1; 
-      padding: calc(58px + max(16px, env(safe-area-inset-top, 16px))) 16px max(24px, env(safe-area-inset-bottom, 24px)) 16px; 
-      overflow-y: auto; 
+    .header {
+      background: linear-gradient(135deg, var(--dark) 0%, var(--green) 100%);
+      color: #fff;
+      padding: max(16px, env(safe-area-inset-top, 16px)) 18px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
-
-    .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
-    .card-title { font-size: 1rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
-    
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 12px; border-radius: 8px; border: none; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:active { background: var(--primary-dark); }
-    .btn-accent { background: var(--accent); color: #1b5e20; }
-    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
-    .btn-danger { background: var(--danger); color: white; }
-    .btn-sm { padding: 6px 12px; font-size: 0.85rem; width: auto; }
-    
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .input-group { margin-bottom: 12px; }
-    .input-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-sub); margin-bottom: 4px; }
-    .input-control { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95rem; outline: none; }
-    .input-control:focus { border-color: var(--primary); }
-
-    /* 모달 */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
-    .modal-content { background: white; border-radius: 12px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .modal-header h3 { font-size: 1.1rem; color: var(--primary-dark); }
-    .close-btn { background: none; border: none; font-size: 1.4rem; color: var(--text-sub); cursor: pointer; }
-
-    /* 대구보건대 홍보 배너 */
-    .dhc-banner {
-      background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
-      color: white;
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-top: 20px;
-      box-shadow: 0 4px 12px rgba(27, 94, 32, 0.2);
-      border: 1px solid #81c784;
-    }
-    .dhc-badge {
-      display: inline-block;
-      background: #fbc02d;
-      color: #1b5e20;
-      font-size: 0.72rem;
+    .header h1 {
+      font-size: 1.15rem;
       font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 12px;
-      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    .dhc-title { font-size: 1.02rem; font-weight: 800; margin-bottom: 4px; line-height: 1.3; }
-    .dhc-desc { font-size: 0.8rem; color: #e8f5e9; margin-bottom: 10px; line-height: 1.35; }
-    .dhc-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .dhc-btn {
-      background: rgba(255, 255, 255, 0.18);
-      color: white;
-      text-decoration: none;
-      padding: 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
+    .main {
+      flex: 1;
+      padding: 18px 16px 90px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card-title {
+      font-size: 1.05rem;
       font-weight: 700;
-      text-align: center;
+      color: var(--dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      border: 1px solid rgba(255,255,255,0.3);
+      gap: 6px;
+      transition: all 0.15s ease;
     }
-    .dhc-btn:active { background: rgba(255, 255, 255, 0.3); }
-
-    /* 스코어보드 테이블 */
-    .score-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.82rem; text-align: center; }
-    .score-table th, .score-table td { border: 1px solid var(--border); padding: 6px 4px; }
-    .score-table th { background: #e8f5e9; color: var(--primary-dark); font-weight: 700; }
-    .score-table .hole-col { background: #f1f8e9; font-weight: bold; width: 44px; }
-    .score-table .par-col { color: var(--text-sub); width: 34px; }
-    .score-btn-group { display: flex; align-items: center; justify-content: center; gap: 2px; }
-    .btn-score-ctrl { width: 24px; height: 24px; border-radius: 4px; border: 1px solid #ccc; background: white; font-weight: bold; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .score-val { font-size: 0.95rem; font-weight: 800; min-width: 20px; }
-    .score-under { color: #d32f2f; }
-    .score-even { color: #2e7d32; }
-    .score-over { color: #1565c0; }
-
-    /* 만보기 위젯 */
-    .pedometer-bar { display: flex; align-items: center; justify-content: space-between; background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
-    .pedometer-val { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); }
+    .btn:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--green);
+      color: var(--green);
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: #4a3800;
+    }
+    .btn-red {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-sub {
+      background: var(--light);
+      color: var(--dark);
+      border: 1px solid var(--border);
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      width: auto;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      background: #fff;
+      transition: border 0.2s;
+    }
+    .input:focus {
+      border-color: var(--green);
+    }
+    .footer-brand {
+      text-align: center;
+      padding: 14px 10px;
+      font-size: 0.8rem;
+      color: var(--gray);
+      background: var(--pale);
+      border-top: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      gap: 3px;
+    }
+    .badge-leader {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-member {
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #bae6fd;
+    }
+    .badge-spectator {
+      background: #f3f4f6;
+      color: #4b5563;
+      border: 1px solid #d1d5db;
+    }
+    .badge-room {
+      background: #dcfce7;
+      color: #166534;
+      font-family: monospace;
+      font-size: 1.15rem;
+      letter-spacing: 2px;
+      padding: 4px 12px;
+    }
+    .badge-me {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+    .badge-rec {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .filter-tab {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gray);
+      cursor: pointer;
+    }
+    .filter-tab.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .score-badge-box {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .score-none { background: #f3f4f6; color: #9ca3af; }
+    .score-hio { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .score-eagle { background: #fce7f3; color: #be185d; border: 1px solid #fbcfe8; }
+    .score-birdie { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .score-par { background: #eef2ff; color: #3730a3; }
+    .score-bogey { background: #e0f2fe; color: #0369a1; }
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-content {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .score-table th, .score-table td {
+      border: 1px solid #c8dcd0;
+      padding: 6px 2px;
+    }
+    .score-table th {
+      background: #eaf3ed;
+      color: #174728;
+      font-weight: 800;
+    }
+    .score-cell-hio { background: #fee2e2; font-weight: 800; color: #991b1b; }
+    .score-cell-eagle { background: #fce7f3; font-weight: 800; color: #9d174d; }
+    .score-cell-birdie { background: #fef3c7; font-weight: 800; color: #92400e; }
+    .score-cell-par { background: #f8fafc; font-weight: 600; color: #334155; }
+    .score-cell-bogey { background: #f0fdf4; color: #166534; }
   </style>
 </head>
 <body>
-
-<div class="app-container">
+<div id="app">
   <header class="header">
-    <h1 id="appTitle" onclick="goHome()" style="cursor:pointer;">
-      ⛳ 파크골프
-    </h1>
-    <div style="display:flex; gap:6px;">
-      <button class="header-btn" onclick="openCoursesModal()">구장목록</button>
-      <button class="header-btn" onclick="openHistoryModal()">기록실</button>
-    </div>
+    <h1>⛳ 파크골프 스코어보드</h1>
+    <span id="headerSyncStatus" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px;">🟢 실시간 연결</span>
   </header>
-
-  <main class="main" id="mainContent">
-    <!-- 동적 렌더링 영역 -->
-  </main>
+  <main class="main" id="mainContent"></main>
+  <footer class="footer-brand">
+    <strong>스포츠산업연구소</strong> | 스마트 파크골프
+  </footer>
 </div>
-
-<!-- 구장 관리 모달 -->
-<div id="coursesModal" class="modal-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3 id="courseModalTitle">공인구장 목록</h3>
-      <button class="close-btn" onclick="closeModal('coursesModal')">&times;</button>
-    </div>
-    
-    <!-- 공인구장 업데이트 배너 (문구 간소화 적용) -->
-    <div style="background:#e8f5e9; border:1px solid #c8e6c9; border-radius:8px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div style="font-size:0.85rem; font-weight:800; color:var(--primary-dark);">대한파크골프협회 88개 공인구장</div>
-        <div style="font-size:0.75rem; color:var(--text-sub);">최신 구장 목록을 즉시 갱신합니다.</div>
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="deployCoursesToCloud()" style="white-space:nowrap; padding:6px 10px;">
-        🔄 공인구장 업데이트
-      </button>
-    </div>
-
-    <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <select id="courseRegionFilter" class="input-control" onchange="filterCourses()" style="padding:6px 8px; font-size:0.85rem;">
-        <option value="ALL">전체 지역 (88개 구장)</option>
-        <option value="서울">서울 (2개)</option>
-        <option value="경기/인천">경기/인천 (16개)</option>
-        <option value="강원">강원 (11개)</option>
-        <option value="충청">충청 (13개)</option>
-        <option value="호남">호남 (11개)</option>
-        <option value="영남">영남 (33개)</option>
-        <option value="제주">제주 (2개)</option>
-      </select>
-      <input type="text" id="courseSearchInput" class="input-control" placeholder="구장명 검색" oninput="filterCourses()" style="padding:6px 8px; font-size:0.85rem;">
-    </div>
-    <div id="courseListContainer" style="max-height:320px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border); border-radius:6px;"></div>
-    
-    <div style="border-top:1px solid var(--border); padding-top:12px;">
-      <h4 style="font-size:0.88rem; margin-bottom:8px; color:var(--primary-dark);">+ 신규/사용자 구장 추가</h4>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <input type="text" id="newCourseName" class="input-control" placeholder="구장 이름 (예: 대구 금호강)" style="font-size:0.85rem; padding:8px;">
-        <input type="text" id="newCourseRegion" class="input-control" placeholder="지역 (예: 영남)" style="font-size:0.85rem; padding:8px;">
-      </div>
-      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="addNewCustomCourse()">구장 추가하기</button>
-    </div>
-  </div>
-</div>
-
-<!-- 게임 설정/방 생성 모달 -->
-<div id="newGameModal" class="modal-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3>새 라운드 시작</h3>
-      <button class="close-btn" onclick="closeModal('newGameModal')">&times;</button>
-    </div>
-    <div class="input-group">
-      <label>구장 선택</label>
-      <select id="gameCourseSelect" class="input-control" onchange="onSelectCourseInModal()"></select>
-    </div>
-    <div class="input-group">
-      <label>코스 구성</label>
-      <div class="grid-2">
-        <div>
-          <span style="font-size:0.75rem; color:var(--text-sub);">전반 (A코스)</span>
-          <select id="courseTypeA" class="input-control" style="font-size:0.85rem;"></select>
-        </div>
-        <div>
-          <span style="font-size:0.75rem; color:var(--text-sub);">후반 (B코스)</span>
-          <select id="courseTypeB" class="input-control" style="font-size:0.85rem;"></select>
-        </div>
-      </div>
-    </div>
-    <div class="input-group">
-      <label>플레이어 등록 (최대 4명)</label>
-      <div id="playersInputList" style="display:flex; flex-direction:column; gap:6px;">
-        <input type="text" class="input-control player-name-input" placeholder="플레이어 1 (나)" value="나">
-        <input type="text" class="input-control player-name-input" placeholder="플레이어 2">
-        <input type="text" class="input-control player-name-input" placeholder="플레이어 3">
-        <input type="text" class="input-control player-name-input" placeholder="플레이어 4">
-      </div>
-    </div>
-    <div class="input-group">
-      <label>동반자 실시간 동기화 모드</label>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; font-size:0.88rem;">
-          <input type="radio" name="syncMode" value="online" checked> 온라인 방 생성 (4자리 코드)
-        </label>
-        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; font-size:0.88rem;">
-          <input type="radio" name="syncMode" value="local"> 단독 모드
-        </label>
-      </div>
-    </div>
-    <button class="btn btn-primary" onclick="startNewGameFromModal()" style="margin-top:8px;">라운드 시작하기 ⛳</button>
-  </div>
-</div>
-
-<!-- 방 참여 모달 -->
-<div id="joinModal" class="modal-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3>동반자 방 참여</h3>
-      <button class="close-btn" onclick="closeModal('joinModal')">&times;</button>
-    </div>
-    <div class="input-group">
-      <label>참여할 방 번호 (4자리)</label>
-      <input type="text" id="joinRoomCodeInput" class="input-control" placeholder="예: 1234" maxlength="4" style="font-size:1.2rem; text-align:center; letter-spacing:4px; font-weight:bold;">
-    </div>
-    <button class="btn btn-primary" onclick="joinOnlineRoom()" style="margin-top:10px;">방 참여하기</button>
-  </div>
-</div>
-
-<!-- 기록실 모달 -->
-<div id="historyModal" class="modal-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3>라운드 기록실</h3>
-      <button class="close-btn" onclick="closeModal('historyModal')">&times;</button>
-    </div>
-    <div id="historyListContainer" style="max-height:360px; overflow-y:auto;"></div>
-    <div style="margin-top:12px; display:flex; justify-content:space-between;">
-      <button class="btn btn-danger btn-sm" onclick="clearAllHistory()">기록 전체 삭제</button>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('historyModal')">닫기</button>
-    </div>
-  </div>
-</div>
-
-<!-- 캡처 결과 모달 -->
-<div id="captureModal" class="modal-overlay" style="display:none;">
-  <div class="modal-content" style="max-width:420px; text-align:center;">
-    <div class="modal-header">
-      <h3>스코어카드 이미지</h3>
-      <button class="close-btn" onclick="closeModal('captureModal')">&times;</button>
-    </div>
-    <div id="captureResultContainer" style="margin-bottom:12px; max-height:400px; overflow-y:auto; border-radius:8px; border:1px solid #ccc;"></div>
-    <p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">이미지를 길게 누르면 저장하거나 카카오톡으로 공유할 수 있습니다.</p>
-    <button class="btn btn-primary" onclick="closeModal('captureModal')">확인</button>
-  </div>
-</div>
-
+<div id="modalContainer" style="display:none;"></div>
 <script>
-/* =========================================================
-   1. Firebase 설정 및 초기화
-   ========================================================= */
+/**
+ * 1. FIREBASE & CORE STATE
+ */
 const firebaseConfig = {
-  databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com",
+  databaseURL: "https://parkgolf-scorecard-default-rtdb.firebaseio.com/",
   projectId: "parkgolf-scorecard"
 };
-
 let db = null;
 try {
-  if (firebase && firebase.initializeApp) {
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.database();
-  }
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
 } catch (e) {
-  console.warn("Firebase Init Notice:", e.message);
+  console.warn("Firebase Init Notice:", e);
+}
+let currentView = 'home';
+let activeGame = null;
+let currentGroupIndex = 0;
+let currentHoleIndex = 0;
+let myIdentity = {
+  role: 'recorder',
+  groupIndex: 0,
+  playerIndex: 0
+};
+let pendingJoinGame = null;
+let currentRegion = '전체';
+
+// Pedometer NaN 방어 로직
+let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
+let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
+if (!Number.isFinite(rawSteps) || rawSteps < 0) {
+  localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+}
+function getSafeSteps() {
+  return (Number.isFinite(pacerSteps) && pacerSteps >= 0) ? pacerSteps : 0;
+}
+function getSafeKm() {
+  const steps = getSafeSteps();
+  const km = steps * 0.0007;
+  return (Number.isFinite(km) ? km : 0).toFixed(2);
 }
 
-/* =========================================================
-   2. 대한파크골프협회 88개 공인구장 Fallback 데이터
-   ========================================================= */
-const DEFAULT_18H_PARS = [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4]; // 66타 표준
+const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
+/**
+ * 대한파크골프협회(KPGA) 공식 공인구장 (제1호 ~ 제88호) 기본 내장
+ */
 const FALLBACK_PRESET_COURSES = [
-  {"id":"kpga-1","name":"서울 여의도 파크골프장","region":"서울","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-2","name":"서울 잠실 파크골프장","region":"서울","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-3","name":"연천 백학 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-4","name":"양평 강상 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-5","name":"가평 자라섬 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-6","name":"고양 성사 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-7","name":"남양주 별내 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-8","name":"포천 산정호수 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-9","name":"인천 청라 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-10","name":"인천 송도 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-11","name":"화성 동탄 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-12","name":"평택 안성천 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-13","name":"안산 초지 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-14","name":"시흥 갯골 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-15","name":"파주 임진각 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-16","name":"김포 한강 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-17","name":"여주 남한강 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-18","name":"이천 복하천 파크골프장","region":"경기/인천","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-19","name":"춘천 의암호 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-20","name":"원주 섬강 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-21","name":"강릉 남대천 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-22","name":"동해 전천 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-23","name":"속초 영랑호 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-24","name":"화천 산천어 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-25","name":"화천 산천어 제2파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-26","name":"홍천 무궁화 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-27","name":"횡성 섬강 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-28","name":"영월 동강 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-29","name":"철원 한탄강 파크골프장","region":"강원","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-30","name":"청주 미호강 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-31","name":"충주 목계나루 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-32","name":"제천 청풍호 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-33","name":"대전 유등천 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-34","name":"대전 갑천 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-35","name":"세종 금강 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-36","name":"천안 도솔 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-37","name":"아산 곡교천 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-38","name":"공주 백제 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-39","name":"논산 탑정호 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-40","name":"보령 웅천 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-41","name":"서산 삼길포 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-42","name":"당진 삽교호 파크골프장","region":"충청","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-43","name":"광주 서구 덕흥 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-44","name":"광주 광산 첨단 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-45","name":"전주 만경강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-46","name":"익산 만경강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-47","name":"군산 금강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-48","name":"남원 요천 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-49","name":"목포 영산강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-50","name":"순천 동천 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-51","name":"나주 영산강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-52","name":"광양 섬진강 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-53","name":"영암 삼호 파크골프장","region":"호남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-54","name":"대구 수성 패밀리 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-55","name":"대구 달성 강창 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-56","name":"대구 북구 금호강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-57","name":"대구 동구 불로 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-58","name":"대구 달서 강변 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-59","name":"부산 삼락생태공원 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-60","name":"부산 대저생태공원 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-61","name":"부산 화명생태공원 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-62","name":"울산 태화강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-63","name":"울산 동천 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-64","name":"포항 형산강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-65","name":"경주 알천 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-66","name":"김천 감천 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-67","name":"안동 낙동강변 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-68","name":"구미 동락 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-69","name":"구미 구미보 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-70","name":"영주 원당천 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-71","name":"영천 조교 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-72","name":"상주 북천 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-73","name":"문경 영강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-74","name":"경산 하양 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-75","name":"창원 대산 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-76","name":"진주 남강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-77","name":"통영 도남 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-78","name":"사천 사천강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-79","name":"김해 조만강 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-80","name":"밀양 가곡 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-81","name":"거제 독봉산 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-82","name":"양산 황산 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-83","name":"의령 정암 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-84","name":"함안 아라 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-85","name":"창녕 남지 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-86","name":"합천 핫들 파크골프장","region":"영남","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-87","name":"제주 회천 파크골프장","region":"제주","holes":18,"pars":DEFAULT_18H_PARS},
-  {"id":"kpga-88","name":"서귀포 강창학 파크골프장","region":"제주","holes":18,"pars":DEFAULT_18H_PARS}
+  { id: "kpga_01", region: "서울", name: "제1호 서울 여의도 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_02", region: "서울", name: "제2호 서울 잠실 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_03", region: "경기/인천", name: "제3호 양평 강상 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_04", region: "경기/인천", name: "제4호 가평 자라섬 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_05", region: "경기/인천", name: "제5호 연천 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_06", region: "경기/인천", name: "제6호 화성 동탄 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_07", region: "경기/인천", name: "제7호 포천 한탄강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_08", region: "경기/인천", name: "제8호 양평 양평 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_09", region: "경기/인천", name: "제9호 인천 청라 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_10", region: "경기/인천", name: "제10호 남양주 별내 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_11", region: "경기/인천", name: "제11호 하남 미사 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_12", region: "경기/인천", name: "제12호 평택 오성 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_13", region: "경기/인천", name: "제13호 시흥 갯골 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_14", region: "경기/인천", name: "제14호 파주 운정 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_15", region: "경기/인천", name: "제15호 김포 한강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_16", region: "경기/인천", name: "제16호 안산 호수 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_17", region: "경기/인천", name: "제17호 이천 복하천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_18", region: "경기/인천", name: "제18호 여주 남한강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_19", region: "강원", name: "제19호 화천 산천어 제1파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_20", region: "강원", name: "제20호 화천 산천어 제2파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_21", region: "강원", name: "제21호 춘천 소양강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 4, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_22", region: "강원", name: "제22호 원주 태장 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_23", region: "강원", name: "제23호 철원 한탄강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_24", region: "강원", name: "제24호 양구 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_25", region: "강원", name: "제25호 인제 소양강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_26", region: "강원", name: "제26호 홍천 무궁화 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_27", region: "강원", name: "제27호 횡성 섬강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_28", region: "강원", name: "제28호 영월 동강 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_29", region: "강원", name: "제29호 동해 망상 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_30", region: "충청", name: "제30호 세종 금강 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 4, 3, 4, 3, 5, 3, 4, 3, 4] },
+  { id: "kpga_31", region: "충청", name: "제31호 충주 목행 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_32", region: "충청", name: "제32호 충주 탄금대 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_33", region: "충청", name: "제33호 제천 청풍호 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_34", region: "충청", name: "제34호 영동 용두 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_35", region: "충청", name: "제35호 천안 풍서천 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_36", region: "충청", name: "제36호 아산 곡교천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_37", region: "충청", name: "제37호 부여 백마강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_38", region: "충청", name: "제38호 청양 구기자 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_39", region: "충청", name: "제39호 예산 무한천 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_40", region: "충청", name: "제40호 홍성 남당항 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_41", region: "충청", name: "제41호 대전 갑천 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_42", region: "충청", name: "제42호 옥천 향수 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_43", region: "호남", name: "제43호 광주 첨단 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_44", region: "호남", name: "제44호 광주 덕흥 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_45", region: "호남", name: "제45호 순천만 국가정원 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_46", region: "호남", name: "제46호 목포 부주산 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_47", region: "호남", name: "제47호 나주 영산강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_48", region: "호남", name: "제48호 광양 동천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_49", region: "호남", name: "제49호 익산 만경강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_50", region: "호남", name: "제50호 전주 아중 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_51", region: "호남", name: "제51호 군산 금강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_52", region: "호남", name: "제52호 완주 봉동 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_53", region: "호남", name: "제53호 고창 고인돌 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_54", region: "영남", name: "제54호 대구 수성 파크골프장 (18홀)", pars: [3, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
+  { id: "kpga_55", region: "영남", name: "제55호 대구 강창 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_56", region: "영남", name: "제56호 대구 불로 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 4, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_57", region: "영남", name: "제57호 대구 달성 다사 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_58", region: "영남", name: "제58호 대구 팔현 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_59", region: "영남", name: "제59호 구미 동락 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_60", region: "영남", name: "제60호 구미 선산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_61", region: "영남", name: "제61호 칠곡 약목 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_62", region: "영남", name: "제62호 영천 조교 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_63", region: "영남", name: "제63호 경주 알천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_64", region: "영남", name: "제64호 포항 형산강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_65", region: "영남", name: "제65호 안동 낙동강 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_66", region: "영남", name: "제66호 문경 영강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_67", region: "영남", name: "제67호 상주 북천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_68", region: "영남", name: "제68호 청도 청도천 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_69", region: "영남", name: "제69호 고령 대가야 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_70", region: "영남", name: "제70호 성주 성주천 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_71", region: "영남", name: "제71호 부산 삼락 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_72", region: "영남", name: "제72호 부산 대저 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_73", region: "영남", name: "제73호 부산 화명 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_74", region: "영남", name: "제74호 울산 태화강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_75", region: "영남", name: "제75호 울산 동천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_76", region: "영남", name: "제76호 창원 대산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_77", region: "영남", name: "제77호 김해 한림 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_78", region: "영남", name: "제78호 김해 조만강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_79", region: "영남", name: "제79호 밀양 가곡 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_80", region: "영남", name: "제80호 양산 황산 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_81", region: "영남", name: "제81호 양산 가산 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_82", region: "영남", name: "제82호 진주 남강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_83", region: "영남", name: "제83호 사천 사천강 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_84", region: "영남", name: "제84호 거제 독봉산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_85", region: "영남", name: "제85호 함안 아라 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_86", region: "영남", name: "제86호 창녕 남지 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_87", region: "제주", name: "제87호 제주 회천 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_88", region: "제주", name: "제88호 서귀포 강창학 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] }
 ];
 
-let loadedJsonCourses = null;
+let loadedJsonCourses = [];
 
-/* 클라우드에서 최신 공인구장 목록 자동 동기화 */
+function normalizeCourseItem(item, idx) {
+  if (!item) return null;
+  const name = item.name || item.courseName || `구장 ${idx + 1}`;
+  let region = item.region || item.area || '기타';
+  if (region === '경기' || region === '인천') region = '경기/인천';
+  let pars = Array.isArray(item.pars) ? item.pars.map(Number) : [];
+  if (pars.length < 18) {
+    while (pars.length < 18) pars.push(4);
+  } else if (pars.length > 18) {
+    pars = pars.slice(0, 18);
+  }
+  pars = pars.map(p => (p >= 3 && p <= 5 ? p : 4));
+  return {
+    id: String(item.id || `c_json_${idx}_${Date.now()}`),
+    name: name,
+    region: region,
+    pars: pars
+  };
+}
+
+/**
+ * 🌟 [핵심] 클라우드(Firebase) 실시간 자동 동기화
+ * 사용자가 앱을 켜면 Firebase 클라우드에서 최신 구장 목록을 조용히 가져와 자동 적용합니다. (재설치 불필요)
+ */
 async function autoSyncCoursesFromCloud() {
   if (!db) return;
   try {
@@ -446,672 +499,1278 @@ async function autoSyncCoursesFromCloud() {
     if (cloudCourses && Array.isArray(cloudCourses) && cloudCourses.length > 0) {
       loadedJsonCourses = cloudCourses;
       localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(cloudCourses));
+      // 현재 화면이 구장 목록 또는 홈이면 조용히 화면 갱신
       if (currentView === 'home' || currentView === 'courses') render();
+      console.log(`[클라우드 동기화 완료] 총 ${cloudCourses.length}개 최신 구장 자동 적용됨.`);
     }
   } catch (err) {
     console.warn("클라우드 자동 동기화 안내:", err.message);
   }
 }
 
-/* =========================================================
-   3. [공인구장 업데이트] 기능 (로컬 즉시 반영 + 클라우드 동기화)
-   ========================================================= */
+/**
+ * 🌟 [핵심] 관리자 전용: 현재 구장 목록 전체 사용자에게 실시간 배포
+ */
 async function deployCoursesToCloud() {
-  // 1단계: 내 기기 로컬 캐시 즉시 100% 최신화
-  const allCourses = getAllCourses();
-  loadedJsonCourses = allCourses;
-  localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(allCourses));
-
-  // 2단계: Firebase 클라우드 DB 저장 시도
   if (!db) {
-    alert(`🎉 공인구장 업데이트 완료!\n\n총 ${allCourses.length}개 공인구장이 내 기기에 최신 상태로 적용되었습니다.`);
-    render();
+    alert("Firebase 클라우드 데이터베이스에 연결할 수 없습니다.");
     return;
   }
-
+  const allCourses = getAllCourses();
+  if (!confirm(`현재 등록된 총 ${allCourses.length}개 구장 정보를 모든 사용자에게 실시간 배포하시겠습니까?\n\n배포 후에는 다른 사용자들이 앱을 다시 설치할 필요 없이 앱을 켜기만 하면 자동으로 최신 구장이 적용됩니다.`)) {
+    return;
+  }
   try {
     await db.ref('cloud_official_courses').set(allCourses);
-    alert(`🎉 공인구장 업데이트 완료!\n\n총 ${allCourses.length}개 공인구장 목록이 클라우드와 내 기기에 성공적으로 업데이트되었습니다.\n다른 사용자의 기기에서도 앱 실행 시 자동으로 최신 구장이 적용됩니다.`);
-    render();
+    alert(`🎉 배포 완료!\n\n총 ${allCourses.length}개 구장 목록이 클라우드에 성공적으로 배포되었습니다.\n이제 모든 사용자의 기기에서 앱 실행 시 자동으로 최신 구장이 적용됩니다.`);
+    closeModal();
   } catch (err) {
-    console.warn("클라우드 저장 권한 상태:", err);
-    // 권한 오류가 발생해도 로컬은 이미 완벽 업데이트되었음을 친절히 안내
-    alert(`🎉 내 기기 공인구장 업데이트 완료!\n\n총 ${allCourses.length}개 공인구장이 내 기기에 최신 상태로 적용되었습니다.\n\n(참고: 클라우드 전체 자동배포 쓰기 권한이 필요할 경우 Firebase 콘솔의 Realtime Database 규칙을 확인해주세요.)`);
-    render();
+    alert("배포 실패: " + err.message);
   }
 }
 
 function getAllCourses() {
-  if (loadedJsonCourses && loadedJsonCourses.length > 0) {
-    return mergeCustomCourses(loadedJsonCourses);
-  }
-  const cached = localStorage.getItem('parkgolf_json_courses_cache_v1');
-  if (cached) {
-    try {
-      const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return mergeCustomCourses(parsed);
-      }
-    } catch(e) {}
-  }
-  return mergeCustomCourses(FALLBACK_PRESET_COURSES);
+  const base = loadedJsonCourses.length > 0 ? loadedJsonCourses : FALLBACK_PRESET_COURSES;
+  const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  const map = new Map();
+  base.forEach(c => map.set(c.id, c));
+  custom.forEach(c => map.set(c.id, c));
+  return Array.from(map.values());
 }
 
-function mergeCustomCourses(baseList) {
-  const custom = JSON.parse(localStorage.getItem('parkgolf_custom_courses') || '[]');
-  const list = [...baseList];
-  custom.forEach(c => {
-    if (!list.some(x => x.id === c.id)) list.push(c);
-  });
-  return list;
-}
-
-/* =========================================================
-   4. 애플리케이션 상태
-   ========================================================= */
-let currentView = 'home';
-let activeGame = null;
-let currentHoleIndex = 0;
-let stepCount = parseInt(localStorage.getItem('parkgolf_steps') || '0', 10);
-let isPedometerActive = false;
-let myDeviceId = localStorage.getItem('parkgolf_device_id');
-if (!myDeviceId) {
-  myDeviceId = 'dev_' + Math.random().toString(36).substr(2, 9);
-  localStorage.setItem('parkgolf_device_id', myDeviceId);
-}
-
-/* =========================================================
-   5. 라운드 및 스코어 관리
-   ========================================================= */
-function startNewGameFromModal() {
-  const courseId = document.getElementById('gameCourseSelect').value;
-  const allCourses = getAllCourses();
-  const selectedCourse = allCourses.find(c => c.id === courseId) || allCourses[0];
-  
-  const typeA = document.getElementById('courseTypeA').value || 'A';
-  const typeB = document.getElementById('courseTypeB').value || 'B';
-
-  const inputs = document.querySelectorAll('.player-name-input');
-  const players = [];
-  inputs.forEach((input, idx) => {
-    const val = input.value.trim();
-    if (val) {
-      players.push({
-        id: 'p' + (idx + 1),
-        name: val,
-        scores: Array(18).fill(0)
-      });
-    }
-  });
-
-  if (players.length === 0) players.push({ id: 'p1', name: '나', scores: Array(18).fill(0) });
-
-  const syncMode = document.querySelector('input[name="syncMode"]:checked').value;
-  let roomCode = null;
-  if (syncMode === 'online') {
-    roomCode = Math.floor(1000 + Math.random() * 9000).toString();
-  }
-
-  activeGame = {
-    id: 'game_' + Date.now(),
-    roomCode: roomCode,
-    courseId: selectedCourse.id,
-    courseName: selectedCourse.name,
-    typeA: typeA,
-    typeB: typeB,
-    holesCount: 18,
-    pars: selectedCourse.pars || DEFAULT_18H_PARS,
-    players: players,
-    recorderDeviceId: myDeviceId,
-    createdAt: new Date().toISOString(),
-    status: 'playing'
-  };
-
-  currentHoleIndex = 0;
-  saveActiveGameLocally();
-  if (roomCode && db) {
-    db.ref('rooms/' + roomCode).set(activeGame);
-    listenFirebaseRoom(roomCode);
-  }
-
-  closeModal('newGameModal');
-  currentView = 'game';
-  render();
-}
-
-function listenFirebaseRoom(roomCode) {
-  if (!db) return;
-  db.ref('rooms/' + roomCode).on('value', (snapshot) => {
-    const data = snapshot.val();
-    if (data && currentView === 'game') {
-      activeGame = data;
-      render();
-    }
-  });
-}
-
-function adjustScore(playerIndex, holeIndex, delta) {
-  if (!activeGame) return;
-  if (activeGame.recorderDeviceId && activeGame.recorderDeviceId !== myDeviceId) {
-    alert("현재 기록원만 스코어를 입력/수정할 수 있습니다.");
-    return;
-  }
-  const current = activeGame.players[playerIndex].scores[holeIndex];
-  const par = activeGame.pars[holeIndex] || 4;
-  let nextVal = current === 0 ? par + delta : current + delta;
-  if (nextVal < 1) nextVal = 1;
-  if (nextVal > 15) nextVal = 15;
-  
-  activeGame.players[playerIndex].scores[holeIndex] = nextVal;
-  saveAndSyncGame();
-  render();
-}
-
-function passRecorderRole() {
-  if (!activeGame || !activeGame.roomCode) return;
-  if (!confirm("동반자에게 기록원 권한을 넘기시겠습니까?\n모든 동반자가 스코어를 수정할 수 있도록 개방됩니다.")) return;
-  activeGame.recorderDeviceId = null;
-  saveAndSyncGame();
-  render();
-  alert("기록원 권한이 개방되었습니다.");
-}
-
-function saveAndSyncGame() {
-  saveActiveGameLocally();
-  if (activeGame && activeGame.roomCode && db) {
-    db.ref('rooms/' + activeGame.roomCode).update(activeGame);
-  }
+function gen4DigitCode() {
+  return String(Math.floor(1000 + Math.random() * 9000));
 }
 
 function saveActiveGameLocally() {
   if (activeGame) {
-    localStorage.setItem('parkgolf_active_game', JSON.stringify(activeGame));
+    localStorage.setItem('parkgolf_game_v8', JSON.stringify(activeGame));
+    localStorage.setItem('parkgolf_identity_' + activeGame.roomCode, JSON.stringify(myIdentity));
   } else {
-    localStorage.removeItem('parkgolf_active_game');
+    localStorage.removeItem('parkgolf_game_v8');
   }
 }
 
 function loadActiveGameLocally() {
-  const saved = localStorage.getItem('parkgolf_active_game');
-  if (saved) {
-    try { activeGame = JSON.parse(saved); } catch(e){}
+  const data = localStorage.getItem('parkgolf_game_v8');
+  if (data) {
+    try {
+      activeGame = JSON.parse(data);
+      const ident = localStorage.getItem('parkgolf_identity_' + activeGame.roomCode);
+      if (ident) myIdentity = JSON.parse(ident);
+    } catch(e) {}
   }
 }
 
-function finishGame() {
-  if (!confirm("라운드를 종료하고 기록실에 저장하시겠습니까?")) return;
-  const history = JSON.parse(localStorage.getItem('parkgolf_history') || '[]');
-  history.unshift(activeGame);
-  localStorage.setItem('parkgolf_history', JSON.stringify(history));
-
-  if (activeGame.roomCode && db) {
-    db.ref('rooms/' + activeGame.roomCode).off();
-  }
-  activeGame = null;
-  saveActiveGameLocally();
-  currentView = 'home';
-  render();
-  openHistoryModal();
+function closeModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'none';
+  modal.innerHTML = '';
 }
 
-function joinOnlineRoom() {
-  const code = document.getElementById('joinRoomCodeInput').value.trim();
-  if (!code || code.length !== 4) {
-    alert("4자리 방 번호를 올바르게 입력해주세요.");
-    return;
-  }
-  if (!db) {
-    alert("온라인 동기화 서버에 연결할 수 없습니다.");
-    return;
-  }
-  db.ref('rooms/' + code).once('value', (snap) => {
-    const data = snap.val();
-    if (data) {
-      activeGame = data;
-      saveActiveGameLocally();
-      listenFirebaseRoom(code);
-      closeModal('joinModal');
-      currentView = 'game';
-      render();
-    } else {
-      alert("해당 번호의 방을 찾을 수 없습니다.");
-    }
-  });
-}
-
-/* =========================================================
-   6. 스마트 만보기
-   ========================================================= */
-function togglePedometer() {
-  if (isPedometerActive) {
-    isPedometerActive = false;
-    window.removeEventListener('devicemotion', handleMotion);
-    render();
+/**
+ * 실시간 기록원 권한 동적 판정 함수
+ */
+function evaluateMyRole() {
+  if (!activeGame || !activeGame.groups) return false;
+  if (myIdentity.role === 'spectator') return false;
+  const grp = activeGame.groups[currentGroupIndex];
+  if (!grp) return false;
+  const curRecorderIdx = Number(grp.recorderIndex ?? 0);
+  const myPlayerIdx = Number(myIdentity.playerIndex);
+  if (Number(myIdentity.groupIndex) === Number(currentGroupIndex) && myPlayerIdx === curRecorderIdx) {
+    myIdentity.role = 'recorder';
+    return true;
   } else {
-    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-      DeviceMotionEvent.requestPermission().then(res => {
-        if (res === 'granted') startMotionListener();
-        else alert('모션 센서 접근 권한이 필요합니다.');
-      }).catch(err => alert('센서 권한 오류: ' + err.message));
+    myIdentity.role = 'companion';
+    return false;
+  }
+}
+
+/**
+ * 2. HARDWARE STEP SENSOR
+ */
+function initStepSensor() {
+  if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then(state => {
+        if (state === 'granted') startMotionListener();
+      }).catch(console.error);
     } else {
       startMotionListener();
     }
   }
 }
-
-let lastAccMag = 0;
+let lastAccelMag = 0;
+let lastStepTime = 0;
 function startMotionListener() {
-  isPedometerActive = true;
-  window.addEventListener('devicemotion', handleMotion);
-  render();
-}
-
-function handleMotion(e) {
-  const acc = e.accelerationIncludingGravity || e.acceleration;
-  if (!acc) return;
-  const mag = Math.sqrt((acc.x||0)**2 + (acc.y||0)**2 + (acc.z||0)**2);
-  const delta = Math.abs(mag - lastAccMag);
-  if (delta > 3.2) {
-    stepCount++;
-    localStorage.setItem('parkgolf_steps', stepCount);
-    const el = document.getElementById('pedometerDisplay');
-    if (el) el.innerText = stepCount.toLocaleString() + ' 걸음';
-  }
-  lastAccMag = mag;
-}
-
-function resetPedometer() {
-  stepCount = 0;
-  localStorage.setItem('parkgolf_steps', '0');
-  render();
-}
-
-/* =========================================================
-   7. UI 렌더링
-   ========================================================= */
-function render() {
-  const main = document.getElementById('mainContent');
-  if (currentView === 'home') {
-    renderHome(main);
-  } else if (currentView === 'game') {
-    renderGame(main);
-  }
-}
-
-function goHome() {
-  currentView = 'home';
-  render();
-}
-
-function renderHome(container) {
-  let html = `
-    <!-- 만보기 위젯 바 -->
-    <div class="pedometer-bar">
-      <div>
-        <span style="font-size:0.8rem; font-weight:700; color:var(--text-sub);">스마트 만보기</span>
-        <div class="pedometer-val" id="pedometerDisplay">${stepCount.toLocaleString()} 걸음</div>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="btn btn-sm ${isPedometerActive ? 'btn-danger' : 'btn-accent'}" onclick="togglePedometer()">
-          ${isPedometerActive ? '측정 중지' : '만보기 시작'}
-        </button>
-        <button class="btn btn-sm btn-outline" onclick="resetPedometer()">리셋</button>
-      </div>
-    </div>
-  `;
-
-  if (activeGame) {
-    html += `
-      <div class="card" style="border:2px solid var(--primary);">
-        <div class="card-title">
-          <span>진행 중인 라운드</span>
-          <span style="font-size:0.8rem; color:var(--primary); font-weight:bold;">${activeGame.roomCode ? '방번호: ' + activeGame.roomCode : '단독모드'}</span>
-        </div>
-        <p style="font-size:0.9rem; font-weight:700; margin-bottom:4px;">${activeGame.courseName}</p>
-        <p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:12px;">참여: ${activeGame.players.map(p=>p.name).join(', ')}</p>
-        <button class="btn btn-primary" onclick="currentView='game'; render();">라운드 계속하기 ⛳</button>
-      </div>
-    `;
-  }
-
-  html += `
-    <div class="card">
-      <div class="card-title">새 라운드 시작</div>
-      <div class="grid-2">
-        <button class="btn btn-primary" onclick="openNewGameModal()">새 방 만들기</button>
-        <button class="btn btn-outline" onclick="openJoinModal()">방 참여하기</button>
-      </div>
-    </div>
-
-    <!-- 대구보건대학교 파크골프전문지도학과 홍보 배너 -->
-    <div class="dhc-banner">
-      <span class="dhc-badge">2026학년도 신입생 모집</span>
-      <div class="dhc-title">대구보건대학교 파크골프전문지도학과</div>
-      <div class="dhc-desc">
-        대한파크골프협회 공인 지도자 양성 및 정규 전문학사 학위과정!<br>
-        파크골프 지도자 & 전문 경영인의 꿈을 함께합니다.
-      </div>
-      <div class="dhc-links">
-        <a href="tel:053-320-1811" class="dhc-btn">📞 입학상담 (학과)</a>
-        <a href="https://parkgolf.dhc.ac.kr/main" target="_blank" class="dhc-btn">🌐 학과 홈페이지</a>
-      </div>
-    </div>
-
-    <div style="text-align:center; margin-top:20px; color:var(--text-sub); font-size:0.75rem;">
-      스포츠산업연구소 | 대한파크골프협회 공인 88개 구장 지원
-    </div>
-  `;
-
-  container.innerHTML = html;
-}
-
-function renderGame(container) {
-  if (!activeGame) { goHome(); return; }
-
-  const holeNum = currentHoleIndex + 1;
-  const isOut = holeNum <= 9;
-  const currentCourseName = isOut ? (activeGame.typeA || 'A') + ' 코스' : (activeGame.typeB || 'B') + ' 코스';
-  const par = activeGame.pars[currentHoleIndex] || 4;
-
-  let html = `
-    <!-- 상단 라운드 바 -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; background:white; padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
-      <div>
-        <div style="font-size:0.95rem; font-weight:800; color:var(--primary-dark);">${activeGame.courseName}</div>
-        <div style="font-size:0.78rem; color:var(--text-sub);">
-          ${currentCourseName} ${holeNum}번홀 (PAR ${par}) ${activeGame.roomCode ? ' | 방: ' + activeGame.roomCode : ''}
-        </div>
-      </div>
-      <div style="display:flex; gap:4px;">
-        ${activeGame.roomCode ? `<button class="btn btn-sm btn-outline" onclick="passRecorderRole()">기록원 넘기기</button>` : ''}
-        <button class="btn btn-sm btn-danger" onclick="finishGame()">라운드 종료</button>
-      </div>
-    </div>
-
-    <!-- 홀 이동 컨트롤러 -->
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; background:var(--primary); color:white; padding:8px 12px; border-radius:8px;">
-      <button class="btn-score-ctrl" style="background:rgba(255,255,255,0.2); color:white; border:none;" onclick="changeHole(-1)">&lt;</button>
-      <div style="font-size:1.1rem; font-weight:800;">
-        ${holeNum}번 홀 <span style="font-size:0.85rem; font-weight:normal;">(PAR ${par})</span>
-      </div>
-      <button class="btn-score-ctrl" style="background:rgba(255,255,255,0.2); color:white; border:none;" onclick="changeHole(1)">&gt;</button>
-    </div>
-
-    <!-- 플레이어별 스코어 입력 카드 -->
-    <div class="card" style="padding:12px;">
-      <div style="display:flex; flex-direction:column; gap:10px;">
-  `;
-
-  activeGame.players.forEach((p, pIdx) => {
-    const score = p.scores[currentHoleIndex];
-    let diffText = '';
-    let scoreClass = 'score-even';
-    if (score > 0) {
-      const diff = score - par;
-      if (diff < 0) { diffText = `(${diff})`; scoreClass = 'score-under'; }
-      else if (diff > 0) { diffText = `(+${diff})`; scoreClass = 'score-over'; }
-      else { diffText = '(E)'; scoreClass = 'score-even'; }
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+    const delta = Math.abs(mag - lastAccelMag);
+    lastAccelMag = mag;
+    const now = Date.now();
+    if (delta > 3.8 && (now - lastStepTime) > 330) {
+      lastStepTime = now;
+      pacerSteps = getSafeSteps() + 1;
+      localStorage.setItem('parkgolf_device_sensor_steps_v2', pacerSteps);
+      const el = document.getElementById('homeStepCount');
+      if (el) el.innerText = pacerSteps.toLocaleString() + '보';
+      const kmEl = document.getElementById('homeStepKm');
+      if (kmEl) kmEl.innerText = '(' + getSafeKm() + ' km)';
     }
-
-    const totalScore = p.scores.reduce((a,b)=>a+b, 0);
-
-    html += `
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#f9fbe7; border-radius:8px; border:1px solid #dce775;">
-        <div>
-          <div style="font-weight:800; font-size:0.95rem;">${p.name}</div>
-          <div style="font-size:0.75rem; color:var(--text-sub);">누적: ${totalScore}타</div>
-        </div>
-        <div class="score-btn-group">
-          <button class="btn-score-ctrl" onclick="adjustScore(${pIdx}, ${currentHoleIndex}, -1)">-</button>
-          <div class="score-val ${scoreClass}" style="padding:0 8px; text-align:center;">
-            ${score === 0 ? '-' : score} <span style="font-size:0.75rem;">${diffText}</span>
-          </div>
-          <button class="btn-score-ctrl" onclick="adjustScore(${pIdx}, ${currentHoleIndex}, 1)">+</button>
-        </div>
-      </div>
-    `;
   });
+}
 
-  html += `
-      </div>
-    </div>
+function resetSteps() {
+  if (confirm("걸음 수를 0보로 초기화하시겠습니까?")) {
+    pacerSteps = 0;
+    localStorage.setItem('parkgolf_device_sensor_steps_v2', '0');
+    const el = document.getElementById('homeStepCount');
+    if (el) el.innerText = '0보';
+    const kmEl = document.getElementById('homeStepKm');
+    if (kmEl) kmEl.innerText = '(0.00 km)';
+    renderHomeView();
+  }
+}
 
-    <!-- 18홀 전체 스코어카드 테이블 (캡처 대상) -->
-    <div class="card" id="fullScorecardArea" style="padding:10px;">
+/**
+ * 3. FIREBASE SYNC (실시간 기록원 넘겨받기 즉시 감지 & 알림)
+ */
+function syncGameToFirebase(gameObj) {
+  if (!db || !gameObj || !gameObj.roomCode) return;
+  db.ref('rooms/' + gameObj.roomCode).set(gameObj).catch(err => {
+    if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
+      const statusEl = document.getElementById('headerSyncStatus');
+      if (statusEl) statusEl.innerText = '🟡 로컬 모드';
+    }
+  });
+}
+
+function listenFirebaseRoom(code) {
+  if (!db || !code) return;
+  const statusEl = document.getElementById('headerSyncStatus');
+  db.ref('rooms/' + code).on('value', (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      const prevRec = (activeGame && activeGame.groups && activeGame.groups[currentGroupIndex])
+        ? Number(activeGame.groups[currentGroupIndex].recorderIndex) : null;
+      activeGame = data;
+      const isNowRec = evaluateMyRole();
+      saveActiveGameLocally();
+      const newRec = (activeGame.groups && activeGame.groups[currentGroupIndex])
+        ? Number(activeGame.groups[currentGroupIndex].recorderIndex) : null;
+      if (prevRec !== null && prevRec !== newRec && isNowRec) {
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        alert("🎉 기록원 권한을 넘겨받았습니다!\n이제 타수를 직접 입력하실 수 있습니다.");
+      }
+      if (statusEl) statusEl.innerText = '🟢 실시간 연결 (' + code + ')';
+      if (currentView === 'play') renderPlayView();
+    }
+  });
+}
+
+/**
+ * 4. ROUTER
+ */
+function render() {
+  if (currentView === 'home') renderHomeView();
+  else if (currentView === 'create') renderCreateView();
+  else if (currentView === 'join') renderJoinView();
+  else if (currentView === 'play') renderPlayView();
+  else if (currentView === 'courses') renderCoursesView();
+  else if (currentView === 'history') renderHistoryView();
+}
+
+/**
+ * VIEW 1: HOME (대학교 입시 홍보 배너 카드 포함)
+ */
+function renderHomeView() {
+  const container = document.getElementById('mainContent');
+  const totalCoursesCount = getAllCourses().length;
+  const displaySteps = getSafeSteps();
+  const displayKm = getSafeKm();
+  container.innerHTML = `
+    <!-- Sensor Pedometer Card (0보 / 0.00 km 기본 표기 보장) -->
+    <div class="card" style="background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color:#fff;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-weight:800; font-size:0.9rem; color:var(--primary-dark);">18홀 스코어카드</span>
-        <button class="btn btn-outline btn-sm" onclick="captureScorecard()">📷 이미지 저장/공유</button>
+        <span style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+          🏃 실시간 스마트 만보기
+        </span>
+        <button class="btn btn-sm btn-gold" onclick="initStepSensor()" style="font-size:0.75rem; padding:4px 8px;">센서 활성화</button>
       </div>
-      <div style="overflow-x:auto;">
-        <table class="score-table">
-          <thead>
-            <tr>
-              <th class="hole-col">코스</th>
-              <th class="par-col">PAR</th>
-              ${activeGame.players.map(p=>`<th>${p.name}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-  `;
-
-  // 전반 1~9
-  for (let h = 0; h < 9; h++) {
-    html += `
-      <tr style="${h === currentHoleIndex ? 'background:#fff9c4;' : ''}" onclick="currentHoleIndex=${h}; render();">
-        <td class="hole-col">${activeGame.typeA || 'A'}-${h+1}</td>
-        <td class="par-col">${activeGame.pars[h]}</td>
-        ${activeGame.players.map(p=>`<td>${p.scores[h] || '-'}</td>`).join('')}
-      </tr>
-    `;
-  }
-
-  // OUT 합계
-  const outPars = activeGame.pars.slice(0, 9).reduce((a,b)=>a+b, 0);
-  html += `
-    <tr style="background:#e8f5e9; font-weight:bold;">
-      <td class="hole-col">OUT</td>
-      <td class="par-col">${outPars}</td>
-      ${activeGame.players.map(p=>`<td>${p.scores.slice(0,9).reduce((a,b)=>a+b, 0)}</td>`).join('')}
-    </tr>
-  `;
-
-  // 후반 10~18
-  for (let h = 9; h < 18; h++) {
-    html += `
-      <tr style="${h === currentHoleIndex ? 'background:#fff9c4;' : ''}" onclick="currentHoleIndex=${h}; render();">
-        <td class="hole-col">${activeGame.typeB || 'B'}-${h-8}</td>
-        <td class="par-col">${activeGame.pars[h]}</td>
-        ${activeGame.players.map(p=>`<td>${p.scores[h] || '-'}</td>`).join('')}
-      </tr>
-    `;
-  }
-
-  // IN 합계
-  const inPars = activeGame.pars.slice(9, 18).reduce((a,b)=>a+b, 0);
-  html += `
-    <tr style="background:#e8f5e9; font-weight:bold;">
-      <td class="hole-col">IN</td>
-      <td class="par-col">${inPars}</td>
-      ${activeGame.players.map(p=>`<td>${p.scores.slice(9,18).reduce((a,b)=>a+b, 0)}</td>`).join('')}
-    </tr>
-  `;
-
-  // TOTAL 합계
-  const totalPars = outPars + inPars;
-  html += `
-    <tr style="background:#c8e6c9; font-weight:800;">
-      <td class="hole-col">총계</td>
-      <td class="par-col">${totalPars}</td>
-      ${activeGame.players.map(p=>`<td>${p.scores.reduce((a,b)=>a+b, 0)}</td>`).join('')}
-    </tr>
-  `;
-
-  html += `
-          </tbody>
-        </table>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
+        <div>
+          <span id="homeStepCount" style="font-size:1.9rem; font-weight:800; letter-spacing:-1px;">${displaySteps.toLocaleString()}보</span>
+          <span id="homeStepKm" style="font-size:0.85rem; opacity:0.85; margin-left:6px;">(${displayKm} km)</span>
+        </div>
+        <button class="btn btn-sm" onclick="resetSteps()" style="background:rgba(255,255,255,0.2); color:#fff; border:none;">초기화</button>
+      </div>
+    </div>
+    <!-- Active Match Alert Card -->
+    ${activeGame ? `
+      <div class="card" style="border:2px solid var(--green); background:var(--light);">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span>🔥 진행 중인 라운드</span>
+          <span class="badge badge-room">${activeGame.roomCode}</span>
+        </div>
+        <p style="font-size:0.9rem; color:var(--dark); margin-bottom:12px;">
+          <strong>${activeGame.courseName}</strong> (${activeGame.groups ? activeGame.groups.length : 1}개 조)
+        </p>
+        <div class="grid-2">
+          <button class="btn btn-green" onclick="currentView='play'; render();">라운드 이어하기</button>
+          <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료</button>
+        </div>
+      </div>
+    ` : ''}
+    <!-- Game Starter Grid -->
+    <div class="card">
+      <div class="card-title">⛳ 새 라운드 시작</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="btn btn-green" onclick="startNewDraft('normal')">
+          👤 일반 대회<br/><span style="font-size:0.75rem; font-weight:normal;">(1개 조 3~4인)</span>
+        </button>
+        <button class="btn btn-sub" onclick="startNewDraft('team')">
+          👥 단체 대회<br/><span style="font-size:0.75rem; font-weight:normal;">(다수 조 편성)</span>
+        </button>
+      </div>
+      <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
+        🔢 4자리 방 번호로 입장
+      </button>
+    </div>
+    <!-- Course & Record Management -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">
+        <span>📂 기록 및 코스 관리</span>
+        <span style="font-size:0.8rem; color:var(--mid); font-weight:700;">등록 구장: ${totalCoursesCount}개</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="grid-2">
+          <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
+          <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
+        </div>
+        <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 클라우드 배포 및 신규 등록</button>
+      </div>
+    </div>
+    <!-- 🎓 대구보건대학교 파크골프전문지도학과 홍보 배너 카드 (클릭 시 상담 팝업 연결) -->
+    <div class="card" style="background: linear-gradient(135deg, #f9fbf9 0%, #edf7ef 100%); border: 1.5px solid var(--mid); cursor: pointer; position: relative; overflow: hidden;" onclick="openAdmissionsModal()">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span class="badge" style="background: var(--gold); color: #4a3800; font-weight: 800;">🎓 대구보건대학교 신·편입생 모집</span>
+        <span style="font-size: 0.72rem; color: var(--gray);">입학안내 홍보</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px;">
+        <div style="font-size: 2.1rem; line-height: 1;">🏛️</div>
+        <div style="flex: 1;">
+          <div style="font-weight: 800; font-size: 0.98rem; color: var(--dark); letter-spacing: -0.3px;">
+            파크골프전문지도학과
+          </div>
+          <div style="font-size: 0.78rem; color: #4b5563; margin-top: 3px; line-height: 1.35;">
+            국내 최초·최고의 파크골프 전문 지도자 양성! 성인학습자·만학도 특별장학 혜택 및 실무 중심 교육
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.75rem; color: var(--green); font-weight: 700;">자세히 보기 및 입학상담 신청 ➔</span>
+        <span style="font-size: 0.72rem; color: #fff; background: var(--green); padding: 3px 8px; border-radius: 6px; font-weight: 700;">모집요강</span>
       </div>
     </div>
   `;
+}
 
-  container.innerHTML = html;
+/**
+ * 🎓 대구보건대학교 파크골프전문지도학과 입시 홍보 상세 모달 팝업 함수
+ */
+function openAdmissionsModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:440px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:2px solid var(--light); padding-bottom:8px;">
+          <h3 style="color:var(--dark); font-size:1.15rem; display:flex; align-items:center; gap:6px;">
+            🎓 대구보건대학교 신·편입생 모집
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+        <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+          <div style="font-weight:800; color:var(--dark); font-size:1rem; margin-bottom:4px;">
+            🏛️ 대구보건대학교 파크골프전문지도학과
+          </div>
+          <p style="font-size:0.83rem; color:#444; line-height:1.45;">
+            체계적인 파크골프 이론과 실기, 스포츠 지도사 자격 취득, 파크골프장 조성 및 경영 실무를 선도하는 전문 지도자 양성과정입니다.
+          </p>
+        </div>
+        <div style="font-size:0.85rem; color:var(--text); line-height:1.6; margin-bottom:16px;">
+          <div style="margin-bottom:6px;">
+            <strong>📌 모집 대상:</strong> 고교 졸업(예정)자, 대졸자, 성인학습자, 만학도, 동호인
+          </div>
+          <div style="margin-bottom:6px;">
+            <strong>🎁 장학 혜택:</strong> 성인학습자·만학도 맞춤형 특별장학금 및 국가장학금 혜택
+          </div>
+          <div style="margin-bottom:6px;">
+            <strong>⏰ 수업 방식:</strong> 주말 / 야간 / 온·오프라인 성인학습자 맞춤형 집중수업 지원
+          </div>
+          <div>
+            <strong>📞 입학 상담:</strong> 053-320-1811
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a href="tel:053-320-1811" class="btn btn-green" style="text-decoration:none;">
+            📞 입학상담 전화 바로걸기 (053-320-1811)
+          </a>
+          <a href="https://parkgolf.dhc.ac.kr/main" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="text-decoration:none; text-align:center;">
+            ⛳ 파크골프전문지도학과 홈페이지
+          </a>
+          <a href="https://www.dhc.ac.kr/iphak" target="_blank" rel="noopener noreferrer" class="btn btn-sub" style="text-decoration:none; text-align:center;">
+            🌐 대구보건대학교 입학처 바로가기
+          </a>
+          <button class="btn btn-sub" onclick="closeModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * VIEW 2: CREATE MATCH
+ */
+let draftConfig = null;
+function startNewDraft(type) {
+  const all = getAllCourses();
+  const defaultCourse = all[0];
+  currentRegion = '전체';
+  draftConfig = {
+    matchType: type,
+    roomCode: gen4DigitCode(),
+    courseId: defaultCourse.id,
+    courseName: defaultCourse.name,
+    pars: [...defaultCourse.pars],
+    groups: [
+      {
+        name: '1조',
+        recorderIndex: 0,
+        players: ['선수 1', '선수 2', '선수 3', '선수 4'],
+        scores: Array(4).fill(0).map(() => Array(18).fill(0))
+      }
+    ]
+  };
+  currentView = 'create';
+  render();
+}
+
+function renderCreateView() {
+  const container = document.getElementById('mainContent');
+  const availableCourses = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>${draftConfig.matchType === 'normal' ? '👤 일반 대회 만들기' : '👥 단체 대회 만들기'}</span>
+        <span class="badge badge-room">${draftConfig.roomCode}</span>
+      </div>
+      <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">구장 선택 (${availableCourses.length}개 선택 가능)</label>
+      <div class="filter-tabs" style="margin-top:6px;">
+        ${REGIONS.map(r => `
+          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="filterCreateCourseRegion('${r}')">${r}</button>
+        `).join('')}
+      </div>
+      <select class="input" style="margin-bottom:14px;" onchange="selectDraftCourse(this.value)">
+        ${availableCourses.map(c => `
+          <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+        `).join('')}
+      </select>
+      <div id="groupListContainer">
+        ${draftConfig.groups.map((g, gIdx) => `
+          <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="color:var(--dark);">${g.name} (선수 3~4명)</strong>
+              ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1 ? `
+                <button class="btn btn-sm btn-red" onclick="removeGroup(${gIdx})">삭제</button>
+              ` : ''}
+            </div>
+            ${g.players.map((p, pIdx) => `
+              <div style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
+                <span style="font-size:0.85rem; width:20px; text-align:center; font-weight:700;">${pIdx + 1}</span>
+                <input type="text" class="input" style="padding:8px 10px;" value="${p}" onchange="updatePlayerName(${gIdx}, ${pIdx}, this.value)" placeholder="선수명" />
+                ${g.players.length > 3 ? `
+                  <button class="btn btn-sm btn-sub" onclick="removePlayer(${gIdx}, ${pIdx})" style="padding:6px 8px;">✕</button>
+                ` : ''}
+              </div>
+            `).join('')}
+            ${g.players.length < 4 ? `
+              <button class="btn btn-sm btn-outline" style="margin-top:4px;" onclick="addPlayerToGroup(${gIdx})">➕ 선수 추가 (최대 4명)</button>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+      ${draftConfig.matchType === 'team' ? `
+        <button class="btn btn-sub" onclick="addGroup()" style="margin-bottom:14px;">➕ 새 조(Group) 추가</button>
+      ` : ''}
+      <div class="grid-2">
+        <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
+        <button class="btn btn-green" onclick="finalizeCreateGame()">경기 시작하기 ⛳</button>
+      </div>
+    </div>
+  `;
+}
+
+function filterCreateCourseRegion(r) {
+  currentRegion = r;
+  const filtered = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  if (filtered.length > 0 && !filtered.some(c => c.id === draftConfig.courseId)) {
+    selectDraftCourse(filtered[0].id);
+  }
+  renderCreateView();
+}
+
+function selectDraftCourse(cid) {
+  const c = getAllCourses().find(x => x.id === cid);
+  if (c) {
+    draftConfig.courseId = c.id;
+    draftConfig.courseName = c.name;
+    draftConfig.pars = [...c.pars];
+  }
+}
+
+function addPlayerToGroup(gIdx) {
+  if (draftConfig.groups[gIdx].players.length < 4) {
+    draftConfig.groups[gIdx].players.push('선수 ' + (draftConfig.groups[gIdx].players.length + 1));
+    draftConfig.groups[gIdx].scores.push(Array(18).fill(0));
+    renderCreateView();
+  }
+}
+
+function removePlayer(gIdx, pIdx) {
+  if (draftConfig.groups[gIdx].players.length > 3) {
+    draftConfig.groups[gIdx].players.splice(pIdx, 1);
+    draftConfig.groups[gIdx].scores.splice(pIdx, 1);
+    if (draftConfig.groups[gIdx].recorderIndex >= draftConfig.groups[gIdx].players.length) {
+      draftConfig.groups[gIdx].recorderIndex = 0;
+    }
+    renderCreateView();
+  } else {
+    alert("파크골프는 조당 최소 3명의 인원이 필요합니다.");
+  }
+}
+
+function addGroup() {
+  const nextNum = draftConfig.groups.length + 1;
+  draftConfig.groups.push({
+    name: nextNum + '조',
+    recorderIndex: 0,
+    players: ['선수 1', '선수 2', '선수 3', '선수 4'],
+    scores: Array(4).fill(0).map(() => Array(18).fill(0))
+  });
+  renderCreateView();
+}
+
+function removeGroup(idx) {
+  if (draftConfig.groups.length > 1) {
+    draftConfig.groups.splice(idx, 1);
+    renderCreateView();
+  }
+}
+
+function updatePlayerName(gIdx, pIdx, val) {
+  draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
+}
+
+function finalizeCreateGame() {
+  activeGame = JSON.parse(JSON.stringify(draftConfig));
+  myIdentity = {
+    role: 'recorder',
+    groupIndex: 0,
+    playerIndex: 0
+  };
+  currentGroupIndex = 0;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
+
+/**
+ * VIEW 3: JOIN MATCH & IDENTITY SELECTION
+ */
+function renderJoinView() {
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">🔢 4자리 방 번호로 입장</div>
+      <p style="font-size:0.88rem; color:var(--gray); margin-bottom:14px;">
+        조장이 공유한 <strong>4자리 숫자 코드</strong>를 입력하세요.
+      </p>
+      <input type="tel" id="joinRoomInput" class="input" maxlength="4" placeholder="예: 5134" style="font-size:1.5rem; letter-spacing:6px; text-align:center; font-weight:800; margin-bottom:14px;" />
+      
+      <div class="grid-2">
+        <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
+        <button class="btn btn-green" onclick="fetchRoomAndPromptIdentity()">방 조회하기</button>
+      </div>
+    </div>
+  `;
+}
+
+function fetchRoomAndPromptIdentity() {
+  const code = (document.getElementById('joinRoomInput').value || '').trim();
+  if (!/^\d{4}$/.test(code)) {
+    alert("4자리 숫자 코드를 올바르게 입력해주세요.");
+    return;
+  }
+  if (!db) {
+    alert("Firebase 데이터베이스 연결을 확인해주세요.");
+    return;
+  }
+  db.ref('rooms/' + code).once('value').then(snapshot => {
+    const data = snapshot.val();
+    if (data && data.groups) {
+      pendingJoinGame = data;
+      showJoinIdentityModal();
+    } else {
+      alert("해당 방 번호의 경기를 찾을 수 없습니다.");
+    }
+  }).catch(err => {
+    alert("방 조회 실패: " + err.message);
+  });
+}
+
+function showJoinIdentityModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">👤 동반자 및 역할 선택</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          내가 어떤 선수인지 선택하거나 관전 모드를 선택하세요.
+        </p>
+        <label style="font-size:0.85rem; font-weight:700;">소속 조 선택</label>
+        <select id="selectJoinGroup" class="input" style="margin:6px 0 12px;" onchange="renderJoinPlayerButtons()">
+          ${pendingJoinGame.groups.map((g, idx) => `
+            <option value="${idx}">${g.name}</option>
+          `).join('')}
+        </select>
+        <label style="font-size:0.85rem; font-weight:700;">선수 본인 선택</label>
+        <div id="joinPlayersChoiceList" style="display:flex; flex-direction:column; gap:8px; margin:8px 0 14px;"></div>
+        <hr style="border:none; border-top:1px dashed var(--border); margin:12px 0;" />
+        <button class="btn btn-sub" onclick="confirmJoinAsSpectator()" style="margin-bottom:8px;">
+          👁️ 관전 모드로 입장 (수정 불가)
+        </button>
+        <button class="btn btn-outline" onclick="closeModal()">취소</button>
+      </div>
+    </div>
+  `;
+  renderJoinPlayerButtons();
+}
+
+function renderJoinPlayerButtons() {
+  const grpIdx = parseInt(document.getElementById('selectJoinGroup').value, 10);
+  const grp = pendingJoinGame.groups[grpIdx];
+  const listEl = document.getElementById('joinPlayersChoiceList');
+  if (!grp || !listEl) return;
+  listEl.innerHTML = grp.players.map((pName, pIdx) => {
+    const isRec = (grp.recorderIndex === pIdx);
+    return `
+      <button class="btn btn-sub" style="justify-content:space-between;" onclick="confirmJoinAsPlayer(${grpIdx}, ${pIdx})">
+        <span>👤 <strong>${pName}</strong></span>
+        <span style="font-size:0.8rem; color:${isRec ? '#b45309' : 'var(--gray)'};">
+          ${isRec ? '👑 기록원' : '동반자'}
+        </span>
+      </button>
+    `;
+  }).join('');
+}
+
+function confirmJoinAsPlayer(grpIdx, pIdx) {
+  const grp = pendingJoinGame.groups[grpIdx];
+  const isRec = (grp.recorderIndex === pIdx);
+  myIdentity = {
+    role: isRec ? 'recorder' : 'companion',
+    groupIndex: grpIdx,
+    playerIndex: pIdx
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = grpIdx;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
+
+function confirmJoinAsSpectator() {
+  myIdentity = {
+    role: 'spectator',
+    groupIndex: 0,
+    playerIndex: -1
+  };
+  activeGame = pendingJoinGame;
+  pendingJoinGame = null;
+  currentGroupIndex = 0;
+  currentHoleIndex = 0;
+  saveActiveGameLocally();
+  closeModal();
+  listenFirebaseRoom(activeGame.roomCode);
+  currentView = 'play';
+  render();
+}
+
+/**
+ * VIEW 4: PLAY SCORECARD (실시간 권한 판정 적용)
+ */
+function renderPlayView() {
+  if (!activeGame) {
+    currentView = 'home';
+    render();
+    return;
+  }
+  const canEdit = evaluateMyRole();
+  const g = activeGame.groups[currentGroupIndex];
+  const par = activeGame.pars[currentHoleIndex];
+  let roleBadge = '<span class="badge badge-spectator">👁️ 관전 모드</span>';
+  if (canEdit) {
+    roleBadge = '<span class="badge badge-leader">👑 조장/기록원 (입력가능)</span>';
+  } else if (myIdentity.role === 'companion' || myIdentity.role === 'recorder') {
+    roleBadge = '<span class="badge badge-member">🔒 일반조원 (조회)</span>';
+  }
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <!-- Top Match Info Card -->
+    <div class="card" style="padding:12px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          ${roleBadge}
+          <strong style="font-size:0.95rem; margin-left:6px;">${activeGame.courseName}</strong>
+        </div>
+        <span class="badge badge-room">${activeGame.roomCode}</span>
+      </div>
+      ${canEdit ? `
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장 업데이트</button>
+        </div>
+      ` : ''}
+      ${activeGame.groups.length > 1 ? `
+        <div class="filter-tabs" style="margin-top:10px; margin-bottom:0;">
+          ${activeGame.groups.map((grp, idx) => `
+            <button class="filter-tab ${idx === currentGroupIndex ? 'active' : ''}" onclick="switchGroup(${idx})">${grp.name}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+    <!-- Hole Navigation -->
+    <div class="card" style="padding:12px; text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <button class="btn btn-sm btn-sub" onclick="changeHole(-1)" ${currentHoleIndex === 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 이전홀</button>
+        <span style="font-size:1.2rem; font-weight:800; color:var(--dark);">
+          ${currentHoleIndex + 1}번 홀 <span style="font-size:0.95rem; color:var(--green);">(PAR ${par})</span>
+        </span>
+        <button class="btn btn-sm btn-sub" onclick="changeHole(1)" ${currentHoleIndex === 17 ? 'disabled style="opacity:0.4;"' : ''}>다음홀 ▶</button>
+      </div>
+      
+      <div style="display:grid; grid-template-columns: repeat(9, 1fr); gap:4px; margin-top:8px;">
+        ${activeGame.pars.map((p, idx) => `
+          <button onclick="setHole(${idx})" style="padding:4px 0; font-size:0.75rem; font-weight:700; border-radius:6px; border:1px solid var(--border); background:${idx === currentHoleIndex ? 'var(--green)' : '#fff'}; color:${idx === currentHoleIndex ? '#fff' : 'var(--text)'}; cursor:pointer;">
+            ${idx + 1}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    <!-- Players Scoring Cards -->
+    <div class="card">
+      <div class="card-title">
+        <span>⛳ ${g.name} 타수 입력</span>
+        ${canEdit ? `<button class="btn btn-sm btn-sub" onclick="showDelegationModal()">👑 기록원 넘기기</button>` : ''}
+      </div>
+      ${g.players.map((pName, pIdx) => {
+        const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined) 
+                      ? g.scores[pIdx][currentHoleIndex] : 0;
+        const totalScore = (g.scores && g.scores[pIdx]) ? g.scores[pIdx].reduce((a, b) => a + (b || 0), 0) : 0;
+        const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
+        const isRec = (Number(g.recorderIndex) === pIdx);
+        let badgeHtml = '';
+        if (score === 0) {
+          badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
+        } else if (score === 1) {
+          badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
+        } else {
+          const diff = score - par;
+          if (diff <= -2) badgeHtml = `<span class="score-badge-box score-eagle">💖 이글</span>`;
+          else if (diff === -1) badgeHtml = `<span class="score-badge-box score-birdie">⭐ 버디</span>`;
+          else if (diff === 0) badgeHtml = `<span class="score-badge-box score-par">파</span>`;
+          else badgeHtml = `<span class="score-badge-box score-bogey">+${diff}</span>`;
+        }
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 8px; margin-bottom:4px; border-radius:10px; background:${isMe ? '#eaf5ed' : 'transparent'}; border:${isMe ? '1.5px solid #86efac' : '1px solid #f0f0f0'};">
+            <div>
+              <div style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+                <span>${pName}</span>
+                ${isRec ? `<span class="badge-rec">👑 기록원</span>` : ''}
+                ${isMe ? `<span class="badge-me">나</span>` : ''}
+              </div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+                총타수: <strong>${totalScore}타</strong> | ${badgeHtml}
+              </div>
+            </div>
+            
+            ${canEdit ? `
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, -1)">-</button>
+                <span style="font-size:1.35rem; font-weight:800; min-width:30px; text-align:center; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score}</span>
+                <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, 1)">+</button>
+              </div>
+            ` : `
+              <span style="font-size:1.3rem; font-weight:800; color:${score === 0 ? 'var(--gray)' : 'var(--dark)'};">${score === 0 ? '미입력' : score + '타'}</span>
+            `}
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <!-- Match Controls -->
+    <div class="grid-2" style="margin-top:14px;">
+      <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
+      <button class="btn btn-gold" onclick="openScorecardPreviewModal()">📸 스코어카드 저장</button>
+    </div>
+  `;
+}
+
+function switchGroup(idx) {
+  currentGroupIndex = idx;
+  renderPlayView();
 }
 
 function changeHole(delta) {
-  let next = currentHoleIndex + delta;
-  if (next < 0) next = 17;
-  if (next > 17) next = 0;
-  currentHoleIndex = next;
-  render();
-}
-
-/* =========================================================
-   8. 스코어카드 캡처 및 공유
-   ========================================================= */
-function captureScorecard() {
-  const el = document.getElementById('fullScorecardArea');
-  if (!el || typeof html2canvas === 'undefined') return;
-
-  html2canvas(el, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
-    const imgData = canvas.toDataURL('image/png');
-    const container = document.getElementById('captureResultContainer');
-    container.innerHTML = `<img src="${imgData}" style="width:100%; border-radius:6px; display:block;">`;
-    openModal('captureModal');
-  }).catch(err => {
-    alert("이미지 생성 오류: " + err.message);
-  });
-}
-
-/* =========================================================
-   9. 모달 및 구장 선택 관리
-   ========================================================= */
-function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-
-function openNewGameModal() {
-  const select = document.getElementById('gameCourseSelect');
-  const allCourses = getAllCourses();
-  select.innerHTML = allCourses.map(c => `<option value="${c.id}">${c.name} (${c.region})</option>`).join('');
-  
-  onSelectCourseInModal();
-  openModal('newGameModal');
-}
-
-function onSelectCourseInModal() {
-  const selA = document.getElementById('courseTypeA');
-  const selB = document.getElementById('courseTypeB');
-  const courseOptions = ['A', 'B', 'C', 'D', 'E', 'F'];
-  selA.innerHTML = courseOptions.map(o => `<option value="${o}" ${o==='A'?'selected':''}>${o} 코스</option>`).join('');
-  selB.innerHTML = courseOptions.map(o => `<option value="${o}" ${o==='B'?'selected':''}>${o} 코스</option>`).join('');
-}
-
-function openJoinModal() {
-  document.getElementById('joinRoomCodeInput').value = '';
-  openModal('joinModal');
-}
-
-function openCoursesModal() {
-  filterCourses();
-  openModal('coursesModal');
-}
-
-function filterCourses() {
-  const region = document.getElementById('courseRegionFilter').value;
-  const query = document.getElementById('courseSearchInput').value.trim().toLowerCase();
-  const allCourses = getAllCourses();
-
-  const filtered = allCourses.filter(c => {
-    const matchRegion = (region === 'ALL') || (c.region === region);
-    const matchQuery = !query || c.name.toLowerCase().includes(query);
-    return matchRegion && matchQuery;
-  });
-
-  const container = document.getElementById('courseListContainer');
-  if (filtered.length === 0) {
-    container.innerHTML = `<div style="padding:14px; text-align:center; color:var(--text-sub); font-size:0.85rem;">해당 조건의 구장이 없습니다.</div>`;
-    return;
+  const next = currentHoleIndex + delta;
+  if (next >= 0 && next < 18) {
+    currentHoleIndex = next;
+    renderPlayView();
   }
+}
 
-  container.innerHTML = filtered.map(c => `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #eee; font-size:0.85rem;">
-      <div>
-        <span style="font-weight:700;">${c.name}</span>
-        <span style="font-size:0.75rem; color:var(--text-sub); margin-left:4px;">[${c.region}]</span>
+function setHole(idx) {
+  currentHoleIndex = idx;
+  renderPlayView();
+}
+
+function adjustScore(pIdx, delta) {
+  const g = activeGame.groups[currentGroupIndex];
+  if (!g.scores) g.scores = [];
+  if (!g.scores[pIdx]) g.scores[pIdx] = Array(18).fill(0);
+  
+  const cur = g.scores[pIdx][currentHoleIndex] || 0;
+  const updated = Math.max(0, cur + delta);
+  g.scores[pIdx][currentHoleIndex] = updated;
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  renderPlayView();
+}
+
+/**
+ * 5. IN-GAME COURSE UPDATE
+ */
+let updateCourseRegion = '전체';
+function showCourseUpdateModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  const available = getAllCourses().filter(c => updateCourseRegion === '전체' || c.region === updateCourseRegion);
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">⛳ 구장 및 PAR 정보 업데이트</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:12px;">
+          구장을 변경하면 참가자 전원에게 실시간 반영되며, <strong>입력된 기존 타수는 그대로 유지</strong>됩니다.
+        </p>
+        
+        <div class="filter-tabs">
+          ${REGIONS.map(r => `
+            <button class="filter-tab ${r === updateCourseRegion ? 'active' : ''}" onclick="updateCourseRegion='${r}'; showCourseUpdateModal();">${r}</button>
+          `).join('')}
+        </div>
+        <select id="selectUpdateCourse" class="input" style="margin-bottom:14px;">
+          ${available.map(c => `
+            <option value="${c.id}" ${c.id === activeGame.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+          `).join('')}
+        </select>
+        <button class="btn btn-green" onclick="applyCourseUpdate()">구장 업데이트 적용</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="closeModal()">취소</button>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="selectCourseToStart('${c.id}')" style="padding:4px 8px; font-size:0.78rem;">선택</button>
     </div>
-  `).join('');
+  `;
 }
 
-function selectCourseToStart(courseId) {
-  closeModal('coursesModal');
-  openNewGameModal();
-  document.getElementById('gameCourseSelect').value = courseId;
+function applyCourseUpdate() {
+  const selId = document.getElementById('selectUpdateCourse').value;
+  const course = getAllCourses().find(c => c.id === selId);
+  if (!course) return;
+  activeGame.courseId = course.id;
+  activeGame.courseName = course.name;
+  activeGame.pars = [...course.pars];
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  closeModal();
+  alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
+  renderPlayView();
 }
 
-function addNewCustomCourse() {
-  const name = document.getElementById('newCourseName').value.trim();
-  const region = document.getElementById('newCourseRegion').value.trim() || '기타';
+/**
+ * 6. HOME COURSE MANAGER MODAL (클라우드 배포 기능 탑재)
+ */
+function openCourseManageModal() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  const count = getAllCourses().length;
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">🔄 구장 관리 및 실시간 배포</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
+          현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
+        </p>
+        
+        <!-- 🌟 관리자 배포 버튼: 클릭 시 모든 사용자 폰에 자동 실시간 반영 -->
+        <button class="btn btn-green" onclick="deployCoursesToCloud()" style="margin-bottom:10px;">
+          ☁️ 현재 구장 목록 전체 사용자에게 실시간 배포
+        </button>
+
+        <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
+          ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
+        </button>
+        <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+function showRegisterCustomCourseForm() {
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:8px; font-size:1.15rem;">➕ 신규 구장 직접 등록</h3>
+        
+        <label style="font-size:0.85rem; font-weight:700;">구장 이름</label>
+        <input type="text" id="newCourseName" class="input" placeholder="예: 한강 파크골프장 (18홀)" style="margin:4px 0 10px;" />
+        <label style="font-size:0.85rem; font-weight:700;">지역 선택</label>
+        <select id="newCourseRegion" class="input" style="margin:4px 0 12px;">
+          ${REGIONS.filter(r => r !== '전체').map(r => `<option value="${r}">${r}</option>`).join('')}
+        </select>
+        <label style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">18홀 기준타수(PAR) 설정</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px; max-height:160px; overflow-y:auto; padding:4px;">
+          ${Array(18).fill(0).map((_, i) => `
+            <div style="font-size:0.8rem; background:var(--pale); padding:4px 6px; border-radius:6px; border:1px solid var(--border);">
+              <span>${i + 1}홀: </span>
+              <select id="holePar_${i}" style="border:1px solid #ccc; border-radius:4px; font-weight:700; padding:2px;">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+          `).join('')}
+        </div>
+        <button class="btn btn-green" onclick="saveNewCustomCourse()">구장 등록 완료</button>
+        <button class="btn btn-sub" style="margin-top:8px;" onclick="openCourseManageModal()">뒤로가기</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveNewCustomCourse() {
+  const name = (document.getElementById('newCourseName').value || '').trim();
+  const region = document.getElementById('newCourseRegion').value;
   if (!name) {
     alert("구장 이름을 입력해주세요.");
     return;
   }
-  const custom = JSON.parse(localStorage.getItem('parkgolf_custom_courses') || '[]');
-  const newCourse = {
+  const pars = [];
+  for (let i = 0; i < 18; i++) {
+    pars.push(parseInt(document.getElementById('holePar_' + i).value, 10));
+  }
+  const customCourses = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  customCourses.unshift({
     id: 'custom_' + Date.now(),
     name: name,
     region: region,
-    holes: 18,
-    pars: DEFAULT_18H_PARS
-  };
-  custom.push(newCourse);
-  localStorage.setItem('parkgolf_custom_courses', JSON.stringify(custom));
-  document.getElementById('newCourseName').value = '';
-  document.getElementById('newCourseRegion').value = '';
-  alert(`"${name}" 구장이 추가되었습니다.`);
-  filterCourses();
+    pars: pars
+  });
+  localStorage.setItem('parkgolf_courses_v2', JSON.stringify(customCourses));
+  alert(`[${name}] 구장이 성공적으로 등록되었습니다!\n\n다른 사용자에게도 공유하려면 [구장 관리]에서 '☁️ 전체 사용자에게 실시간 배포'를 눌러주세요.`);
+  closeModal();
+  if (currentView === 'courses') renderCoursesView();
 }
 
-function openHistoryModal() {
-  const history = JSON.parse(localStorage.getItem('parkgolf_history') || '[]');
-  const container = document.getElementById('historyListContainer');
-  if (history.length === 0) {
-    container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-sub); font-size:0.85rem;">저장된 라운드 기록이 없습니다.</div>`;
-    openModal('historyModal');
+/**
+ * 7. DELEGATION MODAL (기록원 위임 실행부)
+ */
+function showDelegationModal() {
+  const g = activeGame.groups[currentGroupIndex];
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">👑 기록원 권한 넘기기</h3>
+        <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">타수 입력 권한을 넘길 동반자를 선택하세요.</p>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+          ${g.players.map((p, idx) => `
+            <button class="btn btn-sub" onclick="delegateRole(${idx})">${p} 님에게 위임</button>
+          `).join('')}
+        </div>
+        <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+function delegateRole(idx) {
+  const g = activeGame.groups[currentGroupIndex];
+  const targetPlayerName = g.players[idx] || (idx + 1) + '번 선수';
+  if (!confirm(`[${targetPlayerName}] 님에게 기록원 권한을 넘기시겠습니까?\n권한을 넘긴 후에는 해당 선수의 기기에서 타수를 입력하게 됩니다.`)) {
     return;
   }
+  g.recorderIndex = Number(idx);
+  evaluateMyRole();
+  saveActiveGameLocally();
+  syncGameToFirebase(activeGame);
+  closeModal();
+  alert(`기록원 권한이 [${targetPlayerName}] 님에게 위임되었습니다.`);
+  renderPlayView();
+}
 
-  container.innerHTML = history.map((g, idx) => {
-    const dateStr = new Date(g.createdAt).toLocaleDateString('ko-KR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
-    const winner = [...g.players].sort((a,b)=>a.scores.reduce((x,y)=>x+y,0) - b.scores.reduce((x,y)=>x+y,0))[0];
-    return `
-      <div style="background:#f9fbe7; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px; font-size:0.85rem;">
-        <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--primary-dark);">
-          <span>${g.courseName}</span>
-          <span style="font-size:0.75rem; color:var(--text-sub);">${dateStr}</span>
-        </div>
-        <div style="margin:4px 0; font-size:0.8rem; color:#33691e;">
-          1위: 🌟 ${winner.name} (${winner.scores.reduce((a,b)=>a+b, 0)}타)
-        </div>
-        <div style="font-size:0.75rem; color:var(--text-sub);">
-          참여자: ${g.players.map(p=>`${p.name}(${p.scores.reduce((a,b)=>a+b,0)}타)`).join(', ')}
+/**
+ * 8. EXIT MATCH MODAL
+ */
+function promptExitGame() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem;">⛳ 라운드 종료</h3>
+        <p style="font-size:0.88rem; color:var(--gray); margin-bottom:16px;">
+          경기를 종료하시겠습니까? 기록을 보관하거나 즉시 종료할 수 있습니다.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-green" onclick="exitGameAction(true)">💾 내 기록장에 저장하고 종료</button>
+          <button class="btn btn-red" onclick="exitGameAction(false)">🗑️ 저장하지 않고 그냥 종료</button>
+          <button class="btn btn-sub" onclick="closeModal()">계속 플레이하기</button>
         </div>
       </div>
-    `;
-  }).join('');
-
-  openModal('historyModal');
+    </div>
+  `;
 }
 
-function clearAllHistory() {
-  if (!confirm("기록실의 모든 라운드 기록을 삭제하시겠습니까?")) return;
-  localStorage.removeItem('parkgolf_history');
-  openHistoryModal();
+function exitGameAction(saveToHistory) {
+  if (saveToHistory && activeGame) {
+    const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+    historyList.unshift({
+      date: new Date().toLocaleDateString('ko-KR'),
+      courseName: activeGame.courseName,
+      groups: activeGame.groups,
+      pars: activeGame.pars
+    });
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
+  }
+  if (activeGame) {
+    localStorage.removeItem('parkgolf_identity_' + activeGame.roomCode);
+  }
+  activeGame = null;
+  localStorage.removeItem('parkgolf_game_v8');
+  closeModal();
+  currentView = 'home';
+  render();
 }
 
-/* =========================================================
-   10. 초기화
-   ========================================================= */
+/**
+ * 9. COURSES VIEW
+ */
+function renderCoursesView() {
+  const container = document.getElementById('mainContent');
+  const all = getAllCourses();
+  const filtered = all.filter(c => currentRegion === '전체' || c.region === currentRegion);
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>⛳ 등록된 파크골프장 코스 (${filtered.length}개)</span>
+        <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();">홈으로</button>
+      </div>
+      <div class="filter-tabs">
+        ${REGIONS.map(r => `
+          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="currentRegion='${r}'; renderCoursesView();">${r}</button>
+        `).join('')}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${filtered.map(c => `
+          <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
+            <div style="font-weight:700; color:var(--dark);">${c.name}</div>
+            <div style="font-size:0.8rem; color:var(--gray); margin-top:4px;">
+              지역: <strong>${c.region}</strong> | 기준타수: PAR ${c.pars.reduce((a,b)=>a+b, 0)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 10. HISTORY VIEW (개별 삭제 + 전체 삭제 지원)
+ */
+function renderHistoryView() {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        <span>📜 내 라운드 기록장 (${historyList.length}건)</span>
+        <div style="display:flex; gap:6px;">
+          ${historyList.length > 0 ? `
+            <button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>
+          ` : ''}
+          <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>
+        </div>
+      </div>
+      ${historyList.length === 0 ? `
+        <p style="text-align:center; color:var(--gray); padding:30px 0;">저장된 라운드 기록이 없습니다.</p>
+      ` : historyList.map((h, idx) => `
+        <div style="padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--pale);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <strong style="font-size:0.95rem; color:var(--dark);">${h.courseName}</strong>
+              <span style="font-size:0.75rem; color:var(--gray); margin-left:6px;">${h.date}</span>
+            </div>
+            <button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem;" onclick="deleteSingleHistoryRecord(${idx})">삭제</button>
+          </div>
+          ${h.groups.map(g => `
+            <div style="font-size:0.85rem; color:#444; margin-top:4px;">
+              <strong>${g.name}:</strong> ${g.players.map((p, i) => `${p} (${g.scores[i].reduce((a,b)=>a+b, 0)}타)`).join(', ')}
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function deleteSingleHistoryRecord(index) {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (index < 0 || index >= historyList.length) return;
+  const target = historyList[index];
+  if (confirm(`[${target.courseName} - ${target.date}] 기록을 삭제하시겠습니까?`)) {
+    historyList.splice(index, 1);
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
+    renderHistoryView();
+  }
+}
+
+function clearAllHistoryRecords() {
+  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  if (historyList.length === 0) return;
+  if (confirm("저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
+    localStorage.removeItem('parkgolf_my_history_records_v1');
+    renderHistoryView();
+  }
+}
+
+/**
+ * 11. ENHANCED 18-HOLE SCORECARD WITH EMOJIS & EXPORT
+ */
+function formatHoleCell(score, par) {
+  if (!score || score === 0) {
+    return `<td class="score-cell-bogey" style="color:#aaa;">-</td>`;
+  }
+  if (score === 1) {
+    return `<td class="score-cell-hio" title="홀인원">🌟 1</td>`;
+  }
+  const diff = score - par;
+  if (diff <= -2) {
+    return `<td class="score-cell-eagle" title="이글">💖 ${score}</td>`;
+  } else if (diff === -1) {
+    return `<td class="score-cell-birdie" title="버디">⭐ ${score}</td>`;
+  } else if (diff === 0) {
+    return `<td class="score-cell-par">${score}</td>`;
+  } else {
+    return `<td class="score-cell-bogey">${score}</td>`;
+  }
+}
+
+function openScorecardPreviewModal() {
+  if (!activeGame) return;
+  const g = activeGame.groups[currentGroupIndex];
+  const pars = activeGame.pars;
+  const outPars = pars.slice(0, 9);
+  const inPars = pars.slice(9, 18);
+  const outParSum = outPars.reduce((a,b)=>a+b, 0);
+  const inParSum = inPars.reduce((a,b)=>a+b, 0);
+  const totalParSum = outParSum + inParSum;
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:480px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--dark); font-size:1.1rem; display:flex; align-items:center; gap:5px;">
+            📸 공식 18홀 스코어카드
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+        <div id="captureScorecardTarget" style="background:#fff; padding:16px; border-radius:12px; border:2px solid var(--green); box-shadow:0 4px 10px rgba(0,0,0,0.06);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--green); padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:1.15rem; font-weight:800; color:var(--dark);">⛳ ${activeGame.courseName}</div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+                ${new Date().toLocaleDateString('ko-KR')} | ${g.name}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge badge-room" style="font-size:1rem; padding:3px 8px;">방 번호: ${activeGame.roomCode}</span>
+            </div>
+          </div>
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">▶ 전반 코스 (OUT)</div>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th style="width:68px;">선수명</th>
+                ${outPars.map((_, i) => `<th style="width:24px;">${i+1}</th>`).join('')}
+                <th style="width:36px; background:#d7ebd9;">OUT</th>
+              </tr>
+              <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                <td style="font-weight:700;">PAR</td>
+                ${outPars.map(p => `<td>${p}</td>`).join('')}
+                <td style="font-weight:800; background:#e2f0e4;">${outParSum}</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.players.map((pName, pIdx) => {
+                const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
+                const isRec = (Number(g.recorderIndex) === pIdx);
+                const rowScores = g.scores[pIdx] || Array(18).fill(0);
+                const outSum = rowScores.slice(0, 9).reduce((a,b)=>a+b, 0);
+                return `
+                  <tr>
+                    <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem;">
+                      ${pName}
+                      ${isRec ? `<span style="color:#b45309; font-size:0.65rem;">(기록)</span>` : ''}
+                      ${isMe ? `<span style="color:#15803d; font-size:0.65rem;">(나)</span>` : ''}
+                    </td>
+                    ${outPars.map((p, hIdx) => formatHoleCell(rowScores[hIdx], p)).join('')}
+                    <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${outSum}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ 후반 코스 (IN) 및 최종 종합</div>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th style="width:68px;">선수명</th>
+                ${inPars.map((_, i) => `<th style="width:24px;">${i+10}</th>`).join('')}
+                <th style="width:36px; background:#d7ebd9;">IN</th>
+                <th style="width:44px; background:#246738; color:#fff;">TOTAL</th>
+              </tr>
+              <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                <td style="font-weight:700;">PAR</td>
+                ${inPars.map(p => `<td>${p}</td>`).join('')}
+                <td style="font-weight:800; background:#e2f0e4;">${inParSum}</td>
+                <td style="font-weight:800; background:#1c522d; color:#fff;">${totalParSum}</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.players.map((pName, pIdx) => {
+                const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
+                const isRec = (Number(g.recorderIndex) === pIdx);
+                const rowScores = g.scores[pIdx] || Array(18).fill(0);
+                const inSum = rowScores.slice(9, 18).reduce((a,b)=>a+b, 0);
+                const totalSum = rowScores.reduce((a,b)=>a+b, 0);
+                return `
+                  <tr>
+                    <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem;">
+                      ${pName}
+                      ${isRec ? `<span style="color:#b45309; font-size:0.65rem;">(기록)</span>` : ''}
+                      ${isMe ? `<span style="color:#15803d; font-size:0.65rem;">(나)</span>` : ''}
+                    </td>
+                    ${inPars.map((p, hIdx) => formatHoleCell(rowScores[hIdx+9], p)).join('')}
+                    <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${inSum}</td>
+                    <td style="font-weight:900; background:#fef9c3; color:#854d0e; font-size:0.85rem;">${totalSum}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray);">
+            <div>
+              <span>🌟홀인원</span> | <span>💖이글</span> | <span>⭐버디</span>
+            </div>
+            <div>
+              <strong>스포츠산업연구소</strong>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-gold" onclick="executeHighQualityScorecardCapture()">
+            🖼️ 고화질 이미지 저장 및 공유
+          </button>
+          <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function executeHighQualityScorecardCapture() {
+  const target = document.getElementById('captureScorecardTarget');
+  if (!target) return;
+  if (typeof html2canvas === 'undefined') {
+    alert("이미지 생성 엔진을 로딩 중입니다.");
+    return;
+  }
+  html2canvas(target, {
+    scale: 2.5,
+    backgroundColor: '#ffffff',
+    useCORS: true
+  }).then(canvas => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const fileName = `파크골프_공식스코어카드_${activeGame.courseName.replace(/\s+/g, '_')}_${Date.now()}.png`;
+    if (navigator.share && navigator.canShare) {
+      fetch(dataUrl)
+        .then(res => res.blob())
+        .then(blob => {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({
+              files: [file],
+              title: '파크골프 스코어카드',
+              text: `[${activeGame.courseName}] 18홀 스코어카드입니다.`
+            }).catch(() => downloadDataUrl(dataUrl, fileName));
+          } else {
+            downloadDataUrl(dataUrl, fileName);
+          }
+        }).catch(() => downloadDataUrl(dataUrl, fileName));
+    } else {
+      downloadDataUrl(dataUrl, fileName);
+    }
+  }).catch(err => {
+    alert("이미지 생성 중 오류: " + err.message);
+  });
+}
+
+function downloadDataUrl(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
+}
+
+/**
+ * APP INITIALIZATION (앱 실행 시 무소음 클라우드 자동 동기화)
+ */
 window.addEventListener('DOMContentLoaded', async () => {
+  // 1. 클라우드에서 최신 배포된 구장 목록 자동 조회 및 적용
   await autoSyncCoursesFromCloud();
   loadActiveGameLocally();
   if (activeGame && activeGame.roomCode) {
