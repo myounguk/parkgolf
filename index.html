@@ -1320,12 +1320,6 @@ function openCourseManageModal() {
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
         </p>
 
-        <!-- 🌟 파일 직접 선택하여 불러오기 버튼 추가 -->
-        <input type="file" id="jsonFileInput" accept=".json" style="display:none;" onchange="handleCourseJsonUpload(this)" />
-        <button class="btn btn-green" onclick="document.getElementById('jsonFileInput').click()" style="margin-bottom:10px;">
-          📁 내 기기에서 courses.json 파일 선택하여 불러오기
-        </button>
-
         <button class="btn btn-sub" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
           🔄 웹 서버에서 최신 데이터 동기화
         </button>
