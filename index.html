@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>파크골프 스코어카드 | 스포츠산업연구소</title>
 
-  <!-- 카카오톡 / SNS 링크 공유 미리보기 (Open Graph 태그 & 안정적인 초록 필드 이미지) -->
+  <!-- PWA 및 브라우저 강제 최신 자동 갱신 (캐시 방지 메타태그) -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+
+  <!-- 카카오톡 / SNS 링크 공유 미리보기 (Open Graph 태그) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="파크골프 스코어카드">
   <meta property="og:description" content="동반자 실시간 스코어 동기화, 스마트 만보기, 18홀 라운드 기록">
@@ -349,7 +354,7 @@ let myIdentity = {
 let pendingJoinGame = null;
 let currentRegion = '전체';
 
-// Pedometer NaN 방어 로직 (안전한 정수 파싱)
+// Pedometer NaN 방어 로직
 let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
 if (!Number.isFinite(rawSteps) || rawSteps < 0) {
@@ -367,8 +372,7 @@ function getSafeKm() {
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
 /**
- * 🌟 대한파크골프협회(KPGA) 공식 공인구장 (제1호 ~ 제88호) 기본 직통 내장
- * (외부 courses.json 파일이 없어도 앱 설치 즉시 88개 구장이 100% 정상 작동합니다)
+ * 대한파크골프협회(KPGA) 공식 공인구장 (제1호 ~ 제88호) 기본 내장
  */
 const FALLBACK_PRESET_COURSES = [
   { id: "kpga_01", region: "서울", name: "제1호 서울 여의도 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
@@ -384,7 +388,7 @@ const FALLBACK_PRESET_COURSES = [
   { id: "kpga_11", region: "경기/인천", name: "제11호 하남 미사 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_12", region: "경기/인천", name: "제12호 평택 오성 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_13", region: "경기/인천", name: "제13호 시흥 갯골 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { "id": "kpga_14", region: "경기/인천", name: "제14호 파주 운정 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
+  { id: "kpga_14", region: "경기/인천", name: "제14호 파주 운정 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_15", region: "경기/인천", name: "제15호 김포 한강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
   { id: "kpga_16", region: "경기/인천", name: "제16호 안산 호수 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_17", region: "경기/인천", name: "제17호 이천 복하천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
@@ -458,8 +462,7 @@ const FALLBACK_PRESET_COURSES = [
   { id: "kpga_85", region: "영남", name: "제85호 함안 아라 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_86", region: "영남", name: "제86호 창녕 남지 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
   { id: "kpga_87", region: "제주", name: "제87호 제주 회천 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_88", region: "제주", name: "제88호 서귀포 강창학 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { "id": "mininae", "region": "제주", "name": "제주시 미니내 파크골프장 (18홀)", "pars": [4, 4, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 4, 3, 4] }
+  { id: "kpga_88", region: "제주", name: "제88호 서귀포 강창학 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] }
 ];
 
 let loadedJsonCourses = [];
@@ -484,39 +487,45 @@ function normalizeCourseItem(item, idx) {
   };
 }
 
-async function loadCoursesJson(isManual = false) {
+/**
+ * 🌟 [핵심] 클라우드(Firebase) 실시간 자동 동기화
+ * 사용자가 앱을 켜면 Firebase 클라우드에서 최신 구장 목록을 조용히 가져와 자동 적용합니다. (재설치 불필요)
+ */
+async function autoSyncCoursesFromCloud() {
+  if (!db) return;
   try {
-    const res = await fetch('./courses.json?t=' + Date.now());
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rawData = await res.json();
-    
-    let list = [];
-    if (Array.isArray(rawData)) {
-      list = rawData;
-    } else if (rawData && Array.isArray(rawData.courses)) {
-      list = rawData.courses;
-    } else if (rawData && typeof rawData === 'object') {
-      list = Object.values(rawData);
-    }
-    const parsed = list.map((item, idx) => normalizeCourseItem(item, idx)).filter(Boolean);
-    if (parsed.length > 0) {
-      loadedJsonCourses = parsed;
-      localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(parsed));
-      if (isManual) {
-        alert(`성공! courses.json에서 총 ${parsed.length}개의 구장 정보를 불러왔습니다.`);
-      }
+    const snap = await db.ref('cloud_official_courses').once('value');
+    const cloudCourses = snap.val();
+    if (cloudCourses && Array.isArray(cloudCourses) && cloudCourses.length > 0) {
+      loadedJsonCourses = cloudCourses;
+      localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(cloudCourses));
+      // 현재 화면이 구장 목록 또는 홈이면 조용히 화면 갱신
+      if (currentView === 'home' || currentView === 'courses') render();
+      console.log(`[클라우드 동기화 완료] 총 ${cloudCourses.length}개 최신 구장 자동 적용됨.`);
     }
   } catch (err) {
-    // courses.json이 없거나 로컬 파일 보안 제한이더라도 기본 탑재된 88개 구장이 즉시 작동합니다.
-    const cached = localStorage.getItem('parkgolf_json_courses_cache_v1');
-    if (cached) {
-      try {
-        loadedJsonCourses = JSON.parse(cached);
-      } catch(e) {}
-    }
-    if (isManual) {
-      alert(`대한파크골프협회 공인 제1호~제88호 구장 데이터가 시스템에 안전하게 기본 탑재되어 정상 작동 중입니다.`);
-    }
+    console.warn("클라우드 자동 동기화 안내:", err.message);
+  }
+}
+
+/**
+ * 🌟 [핵심] 관리자 전용: 현재 구장 목록 전체 사용자에게 실시간 배포
+ */
+async function deployCoursesToCloud() {
+  if (!db) {
+    alert("Firebase 클라우드 데이터베이스에 연결할 수 없습니다.");
+    return;
+  }
+  const allCourses = getAllCourses();
+  if (!confirm(`현재 등록된 총 ${allCourses.length}개 구장 정보를 모든 사용자에게 실시간 배포하시겠습니까?\n\n배포 후에는 다른 사용자들이 앱을 다시 설치할 필요 없이 앱을 켜기만 하면 자동으로 최신 구장이 적용됩니다.`)) {
+    return;
+  }
+  try {
+    await db.ref('cloud_official_courses').set(allCourses);
+    alert(`🎉 배포 완료!\n\n총 ${allCourses.length}개 구장 목록이 클라우드에 성공적으로 배포되었습니다.\n이제 모든 사용자의 기기에서 앱 실행 시 자동으로 최신 구장이 적용됩니다.`);
+    closeModal();
+  } catch (err) {
+    alert("배포 실패: " + err.message);
   }
 }
 
@@ -560,7 +569,7 @@ function closeModal() {
 }
 
 /**
- * 🌟 실시간 기록원 권한 동적 판정 함수
+ * 실시간 기록원 권한 동적 판정 함수
  */
 function evaluateMyRole() {
   if (!activeGame || !activeGame.groups) return false;
@@ -741,7 +750,7 @@ function renderHomeView() {
           <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
           <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
         </div>
-        <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 업데이트 및 신규 등록</button>
+        <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 구장 클라우드 배포 및 신규 등록</button>
       </div>
     </div>
     <!-- 🎓 대구보건대학교 파크골프전문지도학과 홍보 배너 카드 (클릭 시 상담 팝업 연결) -->
@@ -1306,7 +1315,7 @@ function applyCourseUpdate() {
 }
 
 /**
- * 6. HOME COURSE MANAGER MODAL
+ * 6. HOME COURSE MANAGER MODAL (클라우드 배포 기능 탑재)
  */
 function openCourseManageModal() {
   const modal = document.getElementById('modalContainer');
@@ -1315,14 +1324,16 @@ function openCourseManageModal() {
   modal.innerHTML = `
     <div class="modal-backdrop">
       <div class="modal-content">
-        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">🔄 구장 관리 및 업데이트</h3>
+        <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem;">🔄 구장 관리 및 실시간 배포</h3>
         <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px;">
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.
         </p>
-
-        <button class="btn btn-sub" onclick="syncCoursesJsonFile()" style="margin-bottom:10px;">
-          🔄 웹 서버에서 최신 데이터 동기화
+        
+        <!-- 🌟 관리자 배포 버튼: 클릭 시 모든 사용자 폰에 자동 실시간 반영 -->
+        <button class="btn btn-green" onclick="deployCoursesToCloud()" style="margin-bottom:10px;">
+          ☁️ 현재 구장 목록 전체 사용자에게 실시간 배포
         </button>
+
         <button class="btn btn-sub" onclick="showRegisterCustomCourseForm()" style="margin-bottom:10px;">
           ➕ 신규 구장 직접 등록 (18홀 PAR 설정)
         </button>
@@ -1330,38 +1341,6 @@ function openCourseManageModal() {
       </div>
     </div>
   `;
-}
-
-// 🌟 파일 선택 시 즉시 읽어서 저장하는 함수
-function handleCourseJsonUpload(input) {
-  const file = input.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      const rawData = JSON.parse(e.target.result);
-      let list = Array.isArray(rawData) ? rawData : (rawData.courses || Object.values(rawData));
-      const parsed = list.map((item, idx) => normalizeCourseItem(item, idx)).filter(Boolean);
-      
-      if (parsed.length > 0) {
-        loadedJsonCourses = parsed;
-        localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(parsed));
-        alert(`🎉 성공! [${file.name}] 파일에서 총 ${parsed.length}개의 구장 정보를 불러왔습니다.`);
-        closeModal();
-        if (currentView === 'courses') renderCoursesView();
-      } else {
-        alert("구장 데이터 규격이 올바르지 않습니다.");
-      }
-    } catch(err) {
-      alert("JSON 파일 파싱 실패: " + err.message);
-    }
-  };
-  reader.readAsText(file, "UTF-8");
-}
-async function syncCoursesJsonFile() {
-  await loadCoursesJson(true);
-  openCourseManageModal();
 }
 
 function showRegisterCustomCourseForm() {
@@ -1416,7 +1395,7 @@ function saveNewCustomCourse() {
     pars: pars
   });
   localStorage.setItem('parkgolf_courses_v2', JSON.stringify(customCourses));
-  alert("[" + name + "] 구장이 성공적으로 등록되었습니다!");
+  alert(`[${name}] 구장이 성공적으로 등록되었습니다!\n\n다른 사용자에게도 공유하려면 [구장 관리]에서 '☁️ 전체 사용자에게 실시간 배포'를 눌러주세요.`);
   closeModal();
   if (currentView === 'courses') renderCoursesView();
 }
@@ -1788,10 +1767,11 @@ function downloadDataUrl(url, filename) {
 }
 
 /**
- * APP INITIALIZATION
+ * APP INITIALIZATION (앱 실행 시 무소음 클라우드 자동 동기화)
  */
 window.addEventListener('DOMContentLoaded', async () => {
-  await loadCoursesJson(false);
+  // 1. 클라우드에서 최신 배포된 구장 목록 자동 조회 및 적용
+  await autoSyncCoursesFromCloud();
   loadActiveGameLocally();
   if (activeGame && activeGame.roomCode) {
     listenFirebaseRoom(activeGame.roomCode);
