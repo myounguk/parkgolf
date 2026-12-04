@@ -57,7 +57,6 @@
       padding: 0;
       -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
-      /* 단어 단위 자동 줄바꿈 & 한 글자 떨어짐 방지 */
       word-break: keep-all;
       overflow-wrap: break-word;
     }
@@ -67,7 +66,7 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      letter-spacing: -0.025em; /* 한글 자간 최적화 */
+      letter-spacing: -0.025em;
       text-size-adjust: 100%;
       -webkit-text-size-adjust: 100%;
     }
@@ -253,8 +252,6 @@
       border-radius: 6px;
       font-weight: 700;
     }
-    
-    /* Presence State Badge & Pulse */
     .badge-online {
       background: #dcfce7;
       color: #15803d;
@@ -302,7 +299,6 @@
       70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
     }
-    /* Real-Time Toast Notification */
     .toast-popup {
       position: fixed;
       bottom: 24px;
@@ -392,14 +388,14 @@
     .score-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       text-align: center;
       margin-bottom: 8px;
       white-space: nowrap;
     }
     .score-table th, .score-table td {
       border: 1px solid #c8dcd0;
-      padding: 6px 2px;
+      padding: 5px 2px;
     }
     .score-table th {
       background: #eaf3ed;
@@ -411,7 +407,6 @@
     .score-cell-birdie { background: #fef3c7; font-weight: 800; color: #92400e; }
     .score-cell-par { background: #f8fafc; font-weight: 600; color: #334155; }
     .score-cell-bogey { background: #f0fdf4; color: #166534; }
-    /* Install Banner Style */
     .install-banner-card {
       background: linear-gradient(135deg, #1c522b 0%, #246738 100%);
       border: 1.5px solid #f4c430;
@@ -457,9 +452,6 @@
 <div id="modalContainer" style="display:none;"></div>
 <div id="toastNotification" class="toast-popup"></div>
 <script>
-/**
- * 0. PWA AUTO-INSTALL SYSTEM & DYNAMIC BUTTON VISIBILITY
- */
 let deferredPrompt = null;
 let isAppAlreadyInstalled = false;
 function checkAndSyncInstallState() {
@@ -522,9 +514,7 @@ async function triggerAppInstall() {
         updateInstallUIVisibility();
       }
       deferredPrompt = null;
-    } catch (err) {
-      console.warn("Install prompt notice:", err);
-    }
+    } catch (err) {}
   } else if (isIOS) {
     showIOSInstallGuideModal();
   } else {
@@ -597,9 +587,6 @@ function showGeneralInstallGuideModal() {
   `;
 }
 
-/**
- * 1. FIREBASE & CORE STATE
- */
 const firebaseConfig = {
   apiKey: "AIzaSyAtaywhAWjRTEPcpK2WK2oYu_ir2caWfE4",
   authDomain: "parkgolf-scorecard.firebaseapp.com",
@@ -640,20 +627,15 @@ async function toggleAdminLogin() {
     }
     alert("관리자로 로그인했습니다.");
   } catch (err) {
-    console.error("관리자 로그인 오류:", err);
-    alert(
-      "로그인 실패: " + (err.message || "알 수 없는 오류") +
-      "\n오류 코드: " + (err.code || "없음")
-    );
+    alert("로그인 실패: " + (err.message || "알 수 없는 오류"));
   }
 }
 let db = null;
 try {
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   db = firebase.database();
-} catch (e) {
-  console.warn("Firebase Init Notice:", e);
-}
+} catch (e) {}
+
 let currentView = 'home';
 let activeGame = null;
 let currentGroupIndex = 0;
@@ -665,10 +647,9 @@ let myIdentity = {
 };
 let pendingJoinGame = null;
 let currentRegion = '전체';
-// Presence Tracker Refs & Cache
 let myPresenceRef = null;
 let lastKnownPresence = {};
-// Pedometer NaN 방어 로직
+
 let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
 if (!Number.isFinite(rawSteps) || rawSteps < 0) {
@@ -685,7 +666,7 @@ function getSafeKm() {
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
 /**
- * [courses.json 파일 기반 구장 데이터 엔진]
+ * [courses.json 파일 기반 구장 데이터 엔진 - 18홀 및 36홀 완벽 수용]
  */
 let coursesFromFile = [];
 let coursesFromCloud = [];
@@ -703,8 +684,9 @@ async function loadCoursesFromJson() {
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        coursesFromFile = data.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars) && c.pars.length === 18);
-        console.log(`[성공] courses.json에서 총 ${coursesFromFile.length}개 구장을 완벽히 로드했습니다.`);
+        // 18홀 뿐만 아니라 36홀 이상의 구장도 안전하게 로드
+        coursesFromFile = data.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars) && c.pars.length >= 18);
+        console.log(`[성공] courses.json에서 총 ${coursesFromFile.length}개 구장 로드 완료.`);
       }
     }
   } catch (err) {
@@ -721,7 +703,7 @@ function cleanLegacyStorageAndGarbage() {
         const validCustomOnly = parsed.filter(c => {
           if (!c || !c.name || typeof c.name !== 'string') return false;
           if (c.name === 'undefined' || c.name.includes('undefined')) return false;
-          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length === 18;
+          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length >= 18;
         });
         localStorage.setItem('parkgolf_courses_v2', JSON.stringify(validCustomOnly));
       }
@@ -788,9 +770,7 @@ async function autoSyncCoursesFromCloud() {
       coursesFromCloud = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
       if (currentView === 'home' || currentView === 'courses') render();
     }
-  } catch (err) {
-    console.warn("클라우드 자동 동기화 안내:", err.message);
-  }
+  } catch (err) {}
 }
 async function deployCoursesToCloud() {
   if (!db || !firebase.auth) {
@@ -799,7 +779,7 @@ async function deployCoursesToCloud() {
   }
   await loadCoursesFromJson();
   const allCourses = getAllCourses();
-  if (!confirm(`총 ${allCourses.length}개 구장(신규 등록 구장 포함)을 전체 사용자에게 실시간 배포하시겠습니까?`)) {
+  if (!confirm(`총 ${allCourses.length}개 구장(36홀/18홀 데이터 포함)을 전체 사용자에게 실시간 배포하시겠습니까?`)) {
     return;
   }
   try {
@@ -814,15 +794,11 @@ async function deployCoursesToCloud() {
       );
     }
     await db.ref("cloud_official_courses").set(allCourses);
-    alert(`🎉 배포 완료!\n\n총 ${allCourses.length}개 구장이 클라우드에 성공적으로 배포되었습니다.\n모든 사용자의 폰에 중복 없이 자동으로 최신 반영됩니다.`);
+    alert(`🎉 배포 완료!\n\n총 ${allCourses.length}개 구장이 클라우드에 성공적으로 배포되었습니다.`);
     closeModal();
     render();
   } catch (err) {
-    console.error("배포 실패:", err);
-    alert(
-      "배포 실패: " + (err.message || "알 수 없는 오류") +
-      "\n오류 코드: " + (err.code || "없음")
-    );
+    alert("배포 실패: " + (err.message || "알 수 없는 오류"));
   }
 }
 
@@ -839,6 +815,9 @@ function getParsByCourseAndRound(course, roundType) {
       return [...course.courses.CD.pars];
     }
     if (roundType === 'ALL36') {
+      if (Array.isArray(course.pars) && course.pars.length === 36) {
+        return [...course.pars];
+      }
       const ab = (course.courses.AB && course.courses.AB.pars) || course.pars.slice(0, 18);
       const cd = (course.courses.CD && course.courses.CD.pars) || course.pars.slice(0, 18);
       return [...ab, ...cd];
@@ -849,6 +828,9 @@ function getParsByCourseAndRound(course, roundType) {
     : [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4];
   
   if (roundType === 'ALL36') {
+    if (Array.isArray(course.pars) && course.pars.length === 36) {
+      return [...course.pars];
+    }
     return [...basePars, ...basePars];
   }
   return [...basePars];
@@ -926,9 +908,6 @@ function evaluateMyRole() {
   }
 }
 
-/* ==========================================================================
-   PRESENCE (동반자 접속중 추적 & 토스트 알림)
-   ========================================================================== */
 function initPresenceTracking(code, gIdx, pIdx, name) {
   if (!db || !code || pIdx === undefined || pIdx === null || pIdx < 0) return;
   clearPresenceTracking();
@@ -998,9 +977,6 @@ function showToast(msg) {
   }, 3200);
 }
 
-/**
- * 2. HARDWARE STEP SENSOR
- */
 function initStepSensor() {
   if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) {
     if (typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -1045,9 +1021,6 @@ function resetSteps() {
   }
 }
 
-/**
- * 3. FIREBASE SYNC
- */
 function syncGameToFirebase(gameObj) {
   if (!db || !gameObj || !gameObj.roomCode) return;
   db.ref('rooms/' + gameObj.roomCode).set(gameObj).catch(err => {
@@ -1093,9 +1066,6 @@ function listenFirebaseRoom(code) {
   });
 }
 
-/**
- * 4. ROUTER
- */
 function render() {
   if (currentView === 'home') renderHomeView();
   else if (currentView === 'create') renderCreateView();
@@ -1106,16 +1076,12 @@ function render() {
   updateInstallUIVisibility();
 }
 
-/**
- * VIEW 1: HOME
- */
 function renderHomeView() {
   const container = document.getElementById('mainContent');
   const totalCoursesCount = getAllCourses().length;
   const displaySteps = getSafeSteps();
   const displayKm = getSafeKm();
   container.innerHTML = `
-    <!-- PWA Install Banner Card -->
     ${!isAppAlreadyInstalled ? `
       <div class="install-banner-card" id="homeInstallCard" onclick="triggerAppInstall()">
         <div style="display:flex; align-items:center; gap:10px;">
@@ -1128,7 +1094,6 @@ function renderHomeView() {
         <button class="btn btn-sm btn-gold" style="padding:5px 10px; font-size:0.8rem; font-weight:800; flex-shrink:0; white-space:nowrap;">설치 ➔</button>
       </div>
     ` : ''}
-    <!-- Sensor Pedometer Card -->
     <div class="card" style="background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color:#fff;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px; white-space:nowrap;">
@@ -1144,7 +1109,6 @@ function renderHomeView() {
         <button class="btn btn-sm" onclick="resetSteps()" style="background:rgba(255,255,255,0.2); color:#fff; border:none; white-space:nowrap;">초기화</button>
       </div>
     </div>
-    <!-- Active Match Alert Card -->
     ${activeGame ? `
       <div class="card" style="border:2px solid var(--green); background:var(--light);">
         <div class="card-title" style="margin-bottom:6px;">
@@ -1160,7 +1124,6 @@ function renderHomeView() {
         </div>
       </div>
     ` : ''}
-    <!-- Game Starter Grid -->
     <div class="card">
       <div class="card-title">⛳ 새 라운드 시작</div>
       <div class="grid-2" style="margin-bottom:10px;">
@@ -1175,7 +1138,6 @@ function renderHomeView() {
         🔢 4자리 방 번호로 입장
       </button>
     </div>
-    <!-- Course & Record Management -->
     <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
         <span>📂 기록 및 코스 관리</span>
@@ -1189,7 +1151,6 @@ function renderHomeView() {
         <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 신규 구장 등록</button>
       </div>
     </div>
-    <!-- 🎓 대구보건대학교 파크골프전문지도학과 홍보 배너 카드 -->
     <div class="card" style="background: linear-gradient(135deg, #f9fbf9 0%, #edf7ef 100%); border: 1.5px solid var(--mid); cursor: pointer; position: relative; overflow: hidden;" onclick="openAdmissionsModal()">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <span class="badge" style="background: var(--gold); color: #4a3800; font-weight: 800;">🎓 대구보건대학교 신·편입생 모집</span>
@@ -1265,9 +1226,6 @@ function openAdmissionsModal() {
   `;
 }
 
-/**
- * VIEW 2: CREATE MATCH (코스/라운드 선택 완벽 지원)
- */
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
@@ -1342,7 +1300,6 @@ function renderCreateView() {
         `).join('')}
       </select>
 
-      <!-- 라운드 코스 선택 영역 -->
       <div style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">⛳ 라운드 코스 선택</label>
@@ -1475,9 +1432,6 @@ function finalizeCreateGame() {
   render();
 }
 
-/**
- * VIEW 3: JOIN MATCH & IDENTITY SELECTION
- */
 function renderJoinView() {
   const container = document.getElementById('mainContent');
   container.innerHTML = `
@@ -1599,9 +1553,6 @@ function confirmJoinAsSpectator() {
   render();
 }
 
-/**
- * VIEW 4: PLAY SCORECARD (코스별 홀 번호 자동 완벽 표기)
- */
 function renderPlayView() {
   if (!activeGame) {
     currentView = 'home';
@@ -1621,7 +1572,6 @@ function renderPlayView() {
   const onlineInGroup = countOnlinePlayers(currentGroupIndex);
   const container = document.getElementById('mainContent');
   container.innerHTML = `
-    <!-- Top Match Info Card -->
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
@@ -1647,7 +1597,6 @@ function renderPlayView() {
         </div>
       ` : ''}
     </div>
-    <!-- Hole Navigation -->
     <div class="card" style="padding:12px; text-align:center;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <button class="btn btn-sm btn-sub" onclick="changeHole(-1)" ${currentHoleIndex === 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 이전홀</button>
@@ -1665,7 +1614,6 @@ function renderPlayView() {
         `).join('')}
       </div>
     </div>
-    <!-- Players Scoring Cards -->
     <div class="card">
       <div class="card-title">
         <span>⛳ ${g.name} 타수 입력</span>
@@ -1678,20 +1626,13 @@ function renderPlayView() {
         const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
         const isRec = (Number(g.recorderIndex) === pIdx);
         const online = isPlayerOnline(currentGroupIndex, pIdx);
-        let presenceBadge = '';
-        if (isMe) {
-          presenceBadge = `<span class="badge-online"><span class="presence-dot"></span>접속중</span>`;
-        } else if (online) {
-          presenceBadge = `<span class="badge-online"><span class="presence-dot"></span>접속중</span>`;
-        } else {
-          presenceBadge = `<span class="badge-offline"><span class="presence-dot-off"></span>오프라인</span>`;
-        }
+        let presenceBadge = isMe || online 
+          ? `<span class="badge-online"><span class="presence-dot"></span>접속중</span>`
+          : `<span class="badge-offline"><span class="presence-dot-off"></span>오프라인</span>`;
         let badgeHtml = '';
-        if (score === 0) {
-          badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
-        } else if (score === 1) {
-          badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
-        } else {
+        if (score === 0) badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
+        else if (score === 1) badgeHtml = `<span class="score-badge-box score-hio">🌟 홀인원</span>`;
+        else {
           const diff = score - par;
           if (diff <= -2) badgeHtml = `<span class="score-badge-box score-eagle">💖 이글</span>`;
           else if (diff === -1) badgeHtml = `<span class="score-badge-box score-birdie">⭐ 버디</span>`;
@@ -1725,7 +1666,6 @@ function renderPlayView() {
         `;
       }).join('')}
     </div>
-    <!-- Match Controls -->
     <div class="grid-2" style="margin-top:14px;">
       <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
       <button class="btn btn-gold" onclick="openScorecardPreviewModal()">📸 스코어카드 저장</button>
@@ -1760,9 +1700,6 @@ function adjustScore(pIdx, delta) {
   renderPlayView();
 }
 
-/**
- * 5. IN-GAME COURSE & ROUND UPDATE
- */
 let updateCourseRegion = '전체';
 let updateRoundType = 'AB';
 function showCourseUpdateModal() {
@@ -1835,9 +1772,6 @@ function applyCourseUpdate() {
   renderPlayView();
 }
 
-/**
- * 6. HOME COURSE MANAGER MODAL
- */
 function openCourseManageModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -1930,9 +1864,6 @@ function saveNewCustomCourse() {
   else if (currentView === 'home') renderHomeView();
 }
 
-/**
- * 7. DELEGATION MODAL
- */
 function showDelegationModal() {
   const g = activeGame.groups[currentGroupIndex];
   const modal = document.getElementById('modalContainer');
@@ -1967,9 +1898,6 @@ function delegateRole(idx) {
   renderPlayView();
 }
 
-/**
- * 8. EXIT MATCH MODAL
- */
 function promptExitGame() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -2013,9 +1941,6 @@ function exitGameAction(saveToHistory) {
   render();
 }
 
-/**
- * 9. COURSES VIEW
- */
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
   const all = getAllCourses();
@@ -2037,11 +1962,12 @@ function renderCoursesView() {
         ` : filtered.map(c => {
           const parsArr = Array.isArray(c.pars) ? c.pars : [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4];
           const totalPar = parsArr.reduce((a, b) => (Number(a)||0) + (Number(b)||0), 0);
+          const holesText = c.totalHoles ? `${c.totalHoles}홀` : (parsArr.length === 36 ? '36홀' : '18홀');
           return `
             <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
               <div style="font-weight:700; color:var(--dark); text-wrap:balance;">${c.name}</div>
               <div style="font-size:0.8rem; color:var(--gray); margin-top:4px; text-wrap:balance;">
-                지역: <strong>${c.region || '기타'}</strong> | 기준타수: PAR ${totalPar}
+                지역: <strong>${c.region || '기타'}</strong> | 규모: <strong>${holesText}</strong> | 기준타수: PAR ${totalPar}
               </div>
             </div>
           `;
@@ -2051,9 +1977,6 @@ function renderCoursesView() {
   `;
 }
 
-/**
- * 10. HISTORY VIEW
- */
 function renderHistoryView() {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
   const container = document.getElementById('mainContent');
@@ -2109,9 +2032,6 @@ function clearAllHistoryRecords() {
   }
 }
 
-/**
- * 11. ENHANCED SCORECARD WITH EMOJIS & 18/36 HOLES SUPPORT
- */
 function formatHoleCell(score, par) {
   if (!score || score === 0) {
     return `<td class="score-cell-bogey" style="color:#aaa;">-</td>`;
@@ -2138,13 +2058,21 @@ function openScorecardPreviewModal() {
   const is36Holes = (pars.length === 36);
   const roundType = activeGame.roundType || 'AB';
   
-  const sec1Label = (roundType === 'CD') ? '▶ 전반 C코스 (OUT)' : (is36Holes ? '▶ A·B 코스 (1~18홀)' : '▶ 전반 A코스 (OUT)');
-  const sec2Label = (roundType === 'CD') ? '▶ 후반 D코스 (IN) 및 최종 종합' : (is36Holes ? '▶ C·D 코스 (19~36홀) 및 최종 36홀 종합' : '▶ 후반 B코스 (IN) 및 최종 종합');
-  
   const sec1Pars = pars.slice(0, 9);
   const sec2Pars = pars.slice(9, 18);
   const sec1ParSum = sec1Pars.reduce((a,b)=>a+b, 0);
   const sec2ParSum = sec2Pars.reduce((a,b)=>a+b, 0);
+  
+  let sec3Pars = [];
+  let sec4Pars = [];
+  let sec3ParSum = 0;
+  let sec4ParSum = 0;
+  if (is36Holes) {
+    sec3Pars = pars.slice(18, 27);
+    sec4Pars = pars.slice(27, 36);
+    sec3ParSum = sec3Pars.reduce((a,b)=>a+b, 0);
+    sec4ParSum = sec4Pars.reduce((a,b)=>a+b, 0);
+  }
   const totalParSum = pars.reduce((a,b)=>a+b, 0);
   
   const modal = document.getElementById('modalContainer');
@@ -2171,7 +2099,9 @@ function openScorecardPreviewModal() {
             </div>
           </div>
           
-          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">${sec1Label}</div>
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">
+            ${roundType === 'CD' ? '▶ 전반 C코스 (OUT)' : (is36Holes ? '▶ A코스 (OUT 1~9홀)' : '▶ 전반 A코스 (OUT)')}
+          </div>
           <table class="score-table">
             <thead>
               <tr>
@@ -2208,20 +2138,22 @@ function openScorecardPreviewModal() {
             </tbody>
           </table>
 
-          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">${sec2Label}</div>
+          <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
+            ${roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합')}
+          </div>
           <table class="score-table">
             <thead>
               <tr>
                 <th style="width:68px;">선수명</th>
                 ${sec2Pars.map((_, i) => `<th style="width:24px;">${getHoleShortName(i + 9, pars.length, roundType)}</th>`).join('')}
                 <th style="width:36px; background:#d7ebd9;">IN</th>
-                <th style="width:44px; background:#246738; color:#fff;">TOTAL</th>
+                <th style="width:44px; background:#246738; color:#fff;">${is36Holes ? '전반18' : 'TOTAL'}</th>
               </tr>
               <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
                 <td style="font-weight:700;">PAR</td>
                 ${sec2Pars.map(p => `<td>${p}</td>`).join('')}
                 <td style="font-weight:800; background:#e2f0e4;">${sec2ParSum}</td>
-                <td style="font-weight:800; background:#1c522d; color:#fff;">${totalParSum}</td>
+                <td style="font-weight:800; background:#1c522d; color:#fff;">${sec1ParSum + sec2ParSum}</td>
               </tr>
             </thead>
             <tbody>
@@ -2231,7 +2163,7 @@ function openScorecardPreviewModal() {
                 const online = isPlayerOnline(currentGroupIndex, pIdx);
                 const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
                 const inSum = rowScores.slice(9, 18).reduce((a,b)=>a+b, 0);
-                const totalSum = rowScores.reduce((a,b)=>a+b, 0);
+                const sum18 = rowScores.slice(0, 18).reduce((a,b)=>a+b, 0);
                 return `
                   <tr>
                     <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem; white-space:nowrap;">
@@ -2242,12 +2174,76 @@ function openScorecardPreviewModal() {
                     </td>
                     ${sec2Pars.map((p, hIdx) => formatHoleCell(rowScores[hIdx+9], p)).join('')}
                     <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${inSum}</td>
-                    <td style="font-weight:900; background:#fef9c3; color:#854d0e; font-size:0.85rem;">${totalSum}</td>
+                    <td style="font-weight:900; background:${is36Holes ? '#f1f5f9' : '#fef9c3'}; color:${is36Holes ? '#1e293b' : '#854d0e'}; font-size:0.85rem;">${sum18}</td>
                   </tr>
                 `;
               }).join('')}
             </tbody>
           </table>
+
+          ${is36Holes ? `
+            <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ C코스 (OUT 19~27홀)</div>
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th style="width:68px;">선수명</th>
+                  ${sec3Pars.map((_, i) => `<th style="width:24px;">${getHoleShortName(i + 18, pars.length, roundType)}</th>`).join('')}
+                  <th style="width:36px; background:#d7ebd9;">OUT</th>
+                </tr>
+                <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                  <td style="font-weight:700;">PAR</td>
+                  ${sec3Pars.map(p => `<td>${p}</td>`).join('')}
+                  <td style="font-weight:800; background:#e2f0e4;">${sec3ParSum}</td>
+                </tr>
+              </thead>
+              <tbody>
+                ${g.players.map((pName, pIdx) => {
+                  const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                  const cSum = rowScores.slice(18, 27).reduce((a,b)=>a+b, 0);
+                  return `
+                    <tr>
+                      <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem; white-space:nowrap;">${pName}</td>
+                      ${sec3Pars.map((p, hIdx) => formatHoleCell(rowScores[hIdx+18], p)).join('')}
+                      <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${cSum}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+
+            <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ D코스 (IN 28~36홀) 및 최종 36홀 종합</div>
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th style="width:68px;">선수명</th>
+                  ${sec4Pars.map((_, i) => `<th style="width:24px;">${getHoleShortName(i + 27, pars.length, roundType)}</th>`).join('')}
+                  <th style="width:36px; background:#d7ebd9;">IN</th>
+                  <th style="width:44px; background:#246738; color:#fff;">TOTAL</th>
+                </tr>
+                <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+                  <td style="font-weight:700;">PAR</td>
+                  ${sec4Pars.map(p => `<td>${p}</td>`).join('')}
+                  <td style="font-weight:800; background:#e2f0e4;">${sec4ParSum}</td>
+                  <td style="font-weight:800; background:#1c522d; color:#fff;">${totalParSum}</td>
+                </tr>
+              </thead>
+              <tbody>
+                ${g.players.map((pName, pIdx) => {
+                  const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                  const dSum = rowScores.slice(27, 36).reduce((a,b)=>a+b, 0);
+                  const totalSum36 = rowScores.reduce((a,b)=>a+b, 0);
+                  return `
+                    <tr>
+                      <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem; white-space:nowrap;">${pName}</td>
+                      ${sec4Pars.map((p, hIdx) => formatHoleCell(rowScores[hIdx+27], p)).join('')}
+                      <td style="font-weight:800; background:#edf6ee; color:var(--dark);">${dSum}</td>
+                      <td style="font-weight:900; background:#fef9c3; color:#854d0e; font-size:0.85rem;">${totalSum36}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : ''}
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray); white-space:nowrap;">
             <div>
@@ -2315,9 +2311,6 @@ function downloadDataUrl(url, filename) {
   alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
 }
 
-/**
- * APP INITIALIZATION
- */
 window.addEventListener('DOMContentLoaded', async () => {
   cleanLegacyStorageAndGarbage();
   if (typeof firebase !== "undefined" && firebase.auth) {
