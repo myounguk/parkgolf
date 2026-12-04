@@ -684,18 +684,16 @@ function getSafeKm() {
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
 /**
- * [courses.json 비동기 분리 엔진]
- * index.html 파일 용량을 획기적으로 줄이고, courses.json에서 89개 이상 최신 구장을 실시간으로 가져옵니다.
+ * [courses.json 파일 기반 구장 데이터 엔진]
+ * - coursesFromFile: courses.json에서 읽어온 최신 구장 목록 (89개)
+ * - coursesFromCloud: Firebase 클라우드에서 읽어온 구장 목록
  */
-let loadedJsonCourses = [];
-const EMERGENCY_FALLBACK_COURSES = [
-  { id: "kpga_01", region: "서울", name: "제1호 서울 여의도 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_02", region: "서울", name: "제2호 서울 잠실 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] }
-];
+let coursesFromFile = [];
+let coursesFromCloud = [];
 
 async function loadCoursesFromJson() {
   try {
-    const cacheBuster = '?v=' + Date.now();
+    const cacheBuster = '?_t=' + Date.now();
     const res = await fetch('courses.json' + cacheBuster, {
       method: 'GET',
       headers: {
@@ -707,16 +705,12 @@ async function loadCoursesFromJson() {
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        loadedJsonCourses = data.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars) && c.pars.length === 18).map((c, idx) => ({
-          ...c,
-          id: c.id ? String(c.id) : ('course_' + (idx + 1)),
-          region: c.region || '기타'
-        }));
-        console.log(`[성공] courses.json에서 총 ${loadedJsonCourses.length}개 구장을 완벽히 로드했습니다.`);
+        coursesFromFile = data.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars) && c.pars.length === 18);
+        console.log(`[성공] courses.json에서 총 ${coursesFromFile.length}개 구장을 완벽히 로드했습니다.`);
       }
     }
   } catch (err) {
-    console.warn('[알림] courses.json 불러오기 안내:', err.message);
+    console.warn('[courses.json 로드 안내]:', err.message);
   }
 }
 
@@ -741,9 +735,11 @@ function cleanLegacyStorageAndGarbage() {
     localStorage.removeItem('parkgolf_courses_v2');
   }
 }
+
 function normalizeCourseName(name) {
   return (name || '').replace(/제\d+호/g, '').replace(/\(18홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
 }
+
 function mergeCoursesList(targetList, sourceList) {
   const merged = [...targetList];
   const nameMap = new Map();
@@ -773,11 +769,17 @@ function mergeCoursesList(targetList, sourceList) {
   });
   return merged;
 }
-function getAllCourses() {
-  let base = (loadedJsonCourses && loadedJsonCourses.length > 0) 
-    ? [...loadedJsonCourses] 
-    : [...EMERGENCY_FALLBACK_COURSES];
 
+// 전체 구장 반환 (courses.json 파일 최우선 기준!)
+function getAllCourses() {
+  let base = (coursesFromFile && coursesFromFile.length > 0) ? [...coursesFromFile] : [];
+
+  // 클라우드 구장이 있다면 중복 없이 병합 (새로 추가된 구장 보존)
+  if (coursesFromCloud && coursesFromCloud.length > 0) {
+    base = mergeCoursesList(base, coursesFromCloud);
+  }
+
+  // 사용자가 직접 등록한 로컬 구장 병합
   let custom = [];
   try {
     const raw = localStorage.getItem('parkgolf_courses_v2');
@@ -788,30 +790,33 @@ function getAllCourses() {
       }
     }
   } catch (e) {}
+
   return mergeCoursesList(base, custom).filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
 }
+
 async function autoSyncCoursesFromCloud() {
   if (!db) return;
   try {
     const snap = await db.ref('cloud_official_courses').once('value');
     const cloudCourses = snap.val();
     if (cloudCourses && Array.isArray(cloudCourses) && cloudCourses.length > 0) {
-      const validCloud = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
-      if (validCloud.length > 0) {
-        loadedJsonCourses = mergeCoursesList(loadedJsonCourses, validCloud);
-        if (currentView === 'home' || currentView === 'courses') render();
-      }
+      coursesFromCloud = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+      if (currentView === 'home' || currentView === 'courses') render();
     }
   } catch (err) {
     console.warn("클라우드 자동 동기화 안내:", err.message);
   }
 }
+
 async function deployCoursesToCloud() {
   if (!db || !firebase.auth) {
     alert("Firebase 데이터베이스 또는 인증 모듈을 확인해주세요.");
     return;
   }
+  // 배포 전 최신 courses.json 파일 강제 재확인
+  await loadCoursesFromJson();
   const allCourses = getAllCourses();
+
   if (!confirm(`총 ${allCourses.length}개 구장(신규 등록 구장 포함)을 전체 사용자에게 실시간 배포하시겠습니까?`)) {
     return;
   }
@@ -838,6 +843,7 @@ async function deployCoursesToCloud() {
     );
   }
 }
+
 function gen4DigitCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
@@ -879,6 +885,7 @@ function evaluateMyRole() {
     return false;
   }
 }
+
 /* ==========================================================================
    PRESENCE (동반자 접속중 추적 & 토스트 알림)
    ========================================================================== */
@@ -950,6 +957,7 @@ function showToast(msg) {
     toast.style.display = 'none';
   }, 3200);
 }
+
 /**
  * 2. HARDWARE STEP SENSOR
  */
@@ -996,6 +1004,7 @@ function resetSteps() {
     renderHomeView();
   }
 }
+
 /**
  * 3. FIREBASE SYNC
  */
@@ -1043,6 +1052,7 @@ function listenFirebaseRoom(code) {
     }
   });
 }
+
 /**
  * 4. ROUTER
  */
@@ -1055,6 +1065,7 @@ function render() {
   else if (currentView === 'history') renderHistoryView();
   updateInstallUIVisibility();
 }
+
 /**
  * VIEW 1: HOME
  */
@@ -1162,6 +1173,7 @@ function renderHomeView() {
     </div>
   `;
 }
+
 /**
  * 🎓 대구보건대학교 파크골프전문지도학과 입시 홍보 상세 모달 팝업 함수
  */
@@ -1215,13 +1227,14 @@ function openAdmissionsModal() {
     </div>
   `;
 }
+
 /**
  * VIEW 2: CREATE MATCH
  */
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
-  const defaultCourse = all[0] || EMERGENCY_FALLBACK_COURSES[0];
+  const defaultCourse = all[0] || { id: "mininae", region: "제주", name: "제주시 미니내 파크골프장 (18홀)", pars: [4, 4, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 4, 3, 4] };
   currentRegion = '전체';
   draftConfig = {
     matchType: type,
@@ -1368,6 +1381,7 @@ function finalizeCreateGame() {
   currentView = 'play';
   render();
 }
+
 /**
  * VIEW 3: JOIN MATCH & IDENTITY SELECTION
  */
@@ -1491,6 +1505,7 @@ function confirmJoinAsSpectator() {
   currentView = 'play';
   render();
 }
+
 /**
  * VIEW 4: PLAY SCORECARD
  */
@@ -1649,6 +1664,7 @@ function adjustScore(pIdx, delta) {
   syncGameToFirebase(activeGame);
   renderPlayView();
 }
+
 /**
  * 5. IN-GAME COURSE UPDATE
  */
@@ -1694,6 +1710,7 @@ function applyCourseUpdate() {
   alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
   renderPlayView();
 }
+
 /**
  * 6. HOME COURSE MANAGER MODAL
  */
@@ -1788,6 +1805,7 @@ function saveNewCustomCourse() {
   if (currentView === 'courses') renderCoursesView();
   else if (currentView === 'home') renderHomeView();
 }
+
 /**
  * 7. DELEGATION MODAL
  */
@@ -1824,6 +1842,7 @@ function delegateRole(idx) {
   alert(`기록원 권한이 [${targetPlayerName}] 님에게 위임되었습니다.`);
   renderPlayView();
 }
+
 /**
  * 8. EXIT MATCH MODAL
  */
@@ -1867,8 +1886,9 @@ function exitGameAction(saveToHistory) {
   currentView = 'home';
   render();
 }
+
 /**
- * 9. COURSES VIEW (버그 완벽 수정 및 안전 가드)
+ * 9. COURSES VIEW
  */
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
@@ -1904,6 +1924,7 @@ function renderCoursesView() {
     </div>
   `;
 }
+
 /**
  * 10. HISTORY VIEW
  */
@@ -1960,6 +1981,7 @@ function clearAllHistoryRecords() {
     renderHistoryView();
   }
 }
+
 /**
  * 11. ENHANCED 18-HOLE SCORECARD WITH EMOJIS & EXPORT
  */
@@ -2153,6 +2175,7 @@ function downloadDataUrl(url, filename) {
   document.body.removeChild(a);
   alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
 }
+
 /**
  * APP INITIALIZATION
  */
@@ -2170,8 +2193,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   checkAndSyncInstallState();
 
-  // [핵심] courses.json 파일에서 최신 89개 구장 즉시 읽어오기
+  // 1. courses.json 파일에서 최신 89개 구장 즉시 읽어오기 (최우선)
   await loadCoursesFromJson();
+  // 2. 클라우드 구장 동기화 (기존 데이터가 89개를 덮어쓰지 못하도록 안전 병합)
   await autoSyncCoursesFromCloud();
 
   loadActiveGameLocally();
