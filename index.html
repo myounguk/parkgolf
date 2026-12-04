@@ -302,7 +302,6 @@
       70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
     }
-
     /* Real-Time Toast Notification */
     .toast-popup {
       position: fixed;
@@ -326,7 +325,6 @@
       from { opacity: 0; transform: translate(-50%, 10px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
-
     .filter-tabs {
       display: flex;
       gap: 6px;
@@ -458,14 +456,12 @@
 </div>
 <div id="modalContainer" style="display:none;"></div>
 <div id="toastNotification" class="toast-popup"></div>
-
 <script>
 /**
  * 0. PWA AUTO-INSTALL SYSTEM & DYNAMIC BUTTON VISIBILITY
  */
 let deferredPrompt = null;
 let isAppAlreadyInstalled = false;
-
 function checkAndSyncInstallState() {
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const isStoredInstalled = localStorage.getItem('parkgolf_app_installed_v1') === 'true';
@@ -508,7 +504,6 @@ window.addEventListener('appinstalled', () => {
   updateInstallUIVisibility();
   alert('🎉 파크골프 스코어카드 앱이 홈 화면에 성공적으로 설치되었습니다!');
 });
-
 async function triggerAppInstall() {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   const isKakao = /KAKAOTALK/i.test(navigator.userAgent);
@@ -601,7 +596,6 @@ function showGeneralInstallGuideModal() {
     </div>
   `;
 }
-
 /**
  * 1. FIREBASE & CORE STATE
  */
@@ -612,13 +606,11 @@ const firebaseConfig = {
   projectId: "parkgolf-scorecard"
 };
 const ADMIN_UID = "9tC5WZpIvXSPgqxa5AMmXrwDkku1";
-
 function isAdmin() {
   if (typeof firebase === "undefined" || !firebase.auth) return false;
   const user = firebase.auth().currentUser;
   return !!user && user.uid === ADMIN_UID;
 }
-
 async function toggleAdminLogin() {
   if (typeof firebase === "undefined" || !firebase.auth) {
     alert("Firebase 인증 모듈을 불러오지 못했습니다.");
@@ -654,7 +646,6 @@ async function toggleAdminLogin() {
     );
   }
 }
-
 let db = null;
 try {
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -662,7 +653,6 @@ try {
 } catch (e) {
   console.warn("Firebase Init Notice:", e);
 }
-
 let currentView = 'home';
 let activeGame = null;
 let currentGroupIndex = 0;
@@ -674,11 +664,9 @@ let myIdentity = {
 };
 let pendingJoinGame = null;
 let currentRegion = '전체';
-
 // Presence Tracker Refs & Cache
 let myPresenceRef = null;
 let lastKnownPresence = {};
-
 // Pedometer NaN 방어 로직
 let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
@@ -693,104 +681,44 @@ function getSafeKm() {
   const km = steps * 0.0007;
   return (Number.isFinite(km) ? km : 0).toFixed(2);
 }
-
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
 /**
- * 대한파크골프협회(KPGA) 공식 공인구장 (제1호 ~ 제88호) 기본 내장
+ * [courses.json 비동기 분리 엔진]
+ * index.html 파일 용량을 획기적으로 줄이고, courses.json에서 89개 이상 최신 구장을 실시간으로 가져옵니다.
  */
-const FALLBACK_PRESET_COURSES = [
+let loadedJsonCourses = [];
+const EMERGENCY_FALLBACK_COURSES = [
   { id: "kpga_01", region: "서울", name: "제1호 서울 여의도 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_02", region: "서울", name: "제2호 서울 잠실 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_03", region: "경기/인천", name: "제3호 양평 강상 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_04", region: "경기/인천", name: "제4호 가평 자라섬 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_05", region: "경기/인천", name: "제5호 연천 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_06", region: "경기/인천", name: "제6호 화성 동탄 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_07", region: "경기/인천", name: "제7호 포천 한탄강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_08", region: "경기/인천", name: "제8호 양평 양평 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_09", region: "경기/인천", name: "제9호 인천 청라 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_10", region: "경기/인천", name: "제10호 남양주 별내 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_11", region: "경기/인천", name: "제11호 하남 미사 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_12", region: "경기/인천", name: "제12호 평택 오성 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_13", region: "경기/인천", name: "제13호 시흥 갯골 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_14", region: "경기/인천", name: "제14호 파주 운정 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_15", region: "경기/인천", name: "제15호 김포 한강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_16", region: "경기/인천", name: "제16호 안산 호수 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_17", region: "경기/인천", name: "제17호 이천 복하천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_18", region: "경기/인천", name: "제18호 여주 남한강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_19", region: "강원", name: "제19호 화천 산천어 제1파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_20", region: "강원", name: "제20호 화천 산천어 제2파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_21", region: "강원", name: "제21호 춘천 소양강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 4, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_22", region: "강원", name: "제22호 원주 태장 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_23", region: "강원", name: "제23호 철원 한탄강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_24", region: "강원", name: "제24호 양구 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_25", region: "강원", name: "제25호 인제 소양강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_26", region: "강원", name: "제26호 홍천 무궁화 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_27", region: "강원", name: "제27호 횡성 섬강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_28", region: "강원", name: "제28호 영월 동강 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_29", region: "강원", name: "제29호 동해 망상 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_30", region: "충청", name: "제30호 세종 금강 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 4, 3, 4, 3, 5, 3, 4, 3, 4] },
-  { id: "kpga_31", region: "충청", name: "제31호 충주 목행 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_32", region: "충청", name: "제32호 충주 탄금대 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_33", region: "충청", name: "제33호 제천 청풍호 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_34", region: "충청", name: "제34호 영동 용두 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_35", region: "충청", name: "제35호 천안 풍서천 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_36", region: "충청", name: "제36호 아산 곡교천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_37", region: "충청", name: "제37호 부여 백마강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_38", region: "충청", name: "제38호 청양 구기자 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_39", region: "충청", name: "제39호 예산 무한천 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_40", region: "충청", name: "제40호 홍성 남당항 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_41", region: "충청", name: "제41호 대전 갑천 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_42", region: "충청", name: "제42호 옥천 향수 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_43", region: "호남", name: "제43호 광주 첨단 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_44", region: "호남", name: "제44호 광주 덕흥 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_45", region: "호남", name: "제45호 순천만 국가정원 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_46", region: "호남", name: "제46호 목포 부주산 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_47", region: "호남", name: "제47호 나주 영산강 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_48", region: "호남", name: "제48호 광양 동천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_49", region: "호남", name: "제49호 익산 만경강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_50", region: "호남", name: "제50호 전주 아중 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_51", region: "호남", name: "제51호 군산 금강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_52", region: "호남", name: "제52호 완주 봉동 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_53", region: "호남", name: "제53호 고창 고인돌 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_54", region: "영남", name: "제54호 대구 수성 파크골프장 (18홀)", pars: [3, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] },
-  { id: "kpga_55", region: "영남", name: "제55호 대구 강창 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_56", region: "영남", name: "제56호 대구 불로 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 4, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_57", region: "영남", name: "제57호 대구 달성 다사 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_58", region: "영남", name: "제58호 대구 팔현 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_59", region: "영남", name: "제59호 구미 동락 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_60", region: "영남", name: "제60호 구미 선산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_61", region: "영남", name: "제61호 칠곡 약목 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_62", region: "영남", name: "제62호 영천 조교 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_63", region: "영남", name: "제63호 경주 알천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_64", region: "영남", name: "제64호 포항 형산강 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_65", region: "영남", name: "제65호 안동 낙동강 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_66", region: "영남", name: "제66호 문경 영강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_67", region: "영남", name: "제67호 상주 북천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_68", region: "영남", name: "제68호 청도 청도천 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_69", region: "영남", name: "제69호 고령 대가야 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_70", region: "영남", name: "제70호 성주 성주천 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_71", region: "영남", name: "제71호 부산 삼락 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_72", region: "영남", name: "제72호 부산 대저 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_73", region: "영남", name: "제73호 부산 화명 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_74", region: "영남", name: "제74호 울산 태화강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_75", region: "영남", name: "제75호 울산 동천 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_76", region: "영남", name: "제76호 창원 대산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_77", region: "영남", name: "제77호 김해 한림 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_78", region: "영남", name: "제78호 김해 조만강 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_79", region: "영남", name: "제79호 밀양 가곡 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_80", region: "영남", name: "제80호 양산 황산 파크골프장 (18홀)", pars: [4, 3, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_81", region: "영남", name: "제81호 양산 가산 파크골프장 (18홀)", pars: [3, 4, 3, 5, 4, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_82", region: "영남", name: "제82호 진주 남강 파크골프장 (18홀)", pars: [3, 4, 4, 3, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_83", region: "영남", name: "제83호 사천 사천강 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_84", region: "영남", name: "제84호 거제 독봉산 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_85", region: "영남", name: "제85호 함안 아라 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_86", region: "영남", name: "제86호 창녕 남지 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_87", region: "제주", name: "제87호 제주 회천 파크골프장 (18홀)", pars: [4, 3, 4, 4, 5, 3, 4, 3, 3, 3, 4, 3, 4, 5, 3, 4, 3, 4] },
-  { id: "kpga_88", region: "제주", name: "제88호 서귀포 강창학 파크골프장 (18홀)", pars: [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4] }
+  { id: "kpga_02", region: "서울", name: "제2호 서울 잠실 파크골프장 (18홀)", pars: [3, 3, 4, 4, 5, 3, 4, 3, 4, 3, 4, 3, 5, 4, 3, 4, 3, 4] }
 ];
 
-let loadedJsonCourses = [];
+async function loadCoursesFromJson() {
+  try {
+    const cacheBuster = '?v=' + Date.now();
+    const res = await fetch('courses.json' + cacheBuster, {
+      method: 'GET',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache'
+      },
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        loadedJsonCourses = data.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars) && c.pars.length === 18).map((c, idx) => ({
+          ...c,
+          id: c.id ? String(c.id) : ('course_' + (idx + 1)),
+          region: c.region || '기타'
+        }));
+        console.log(`[성공] courses.json에서 총 ${loadedJsonCourses.length}개 구장을 완벽히 로드했습니다.`);
+      }
+    }
+  } catch (err) {
+    console.warn('[알림] courses.json 불러오기 안내:', err.message);
+  }
+}
 
 /**
  * 88개 공인구장 스마트 검증 및 구형 쓰레기/undefined 데이터 자동 청소
@@ -801,7 +729,6 @@ function cleanLegacyStorageAndGarbage() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        // 실제 사용자가 직접 등록한 정상 구장(custom_ 접두사와 18홀 pars 보유)만 필터링
         const validCustomOnly = parsed.filter(c => {
           if (!c || !c.name || typeof c.name !== 'string') return false;
           if (c.name === 'undefined' || c.name.includes('undefined')) return false;
@@ -814,29 +741,23 @@ function cleanLegacyStorageAndGarbage() {
     localStorage.removeItem('parkgolf_courses_v2');
   }
 }
-
 function normalizeCourseName(name) {
   return (name || '').replace(/제\d+호/g, '').replace(/\(18홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
 }
-
 function mergeCoursesList(targetList, sourceList) {
   const merged = [...targetList];
   const nameMap = new Map();
   const idMap = new Map();
-
   merged.forEach((c, idx) => {
     if (c.id) idMap.set(c.id, idx);
     if (c.name) nameMap.set(normalizeCourseName(c.name), idx);
   });
-
   sourceList.forEach(item => {
     if (!item || !item.name || item.name === 'undefined' || typeof item.name !== 'string') return;
-    if (!Array.isArray(item.pars)) return; // pars가 없는 구형 데이터 원천 차단
-
+    if (!Array.isArray(item.pars)) return;
     const normName = normalizeCourseName(item.name);
     const existingById = item.id && idMap.has(item.id);
     const existingByName = nameMap.has(normName);
-
     if (existingById) {
       const idx = idMap.get(item.id);
       merged[idx] = { ...merged[idx], ...item };
@@ -852,14 +773,10 @@ function mergeCoursesList(targetList, sourceList) {
   });
   return merged;
 }
-
 function getAllCourses() {
-  let base = [...FALLBACK_PRESET_COURSES];
-
-  if (loadedJsonCourses && loadedJsonCourses.length > 0) {
-    const validCloud = loadedJsonCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
-    base = mergeCoursesList(base, validCloud);
-  }
+  let base = (loadedJsonCourses && loadedJsonCourses.length > 0) 
+    ? [...loadedJsonCourses] 
+    : [...EMERGENCY_FALLBACK_COURSES];
 
   let custom = [];
   try {
@@ -871,24 +788,24 @@ function getAllCourses() {
       }
     }
   } catch (e) {}
-
   return mergeCoursesList(base, custom).filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
 }
-
 async function autoSyncCoursesFromCloud() {
   if (!db) return;
   try {
     const snap = await db.ref('cloud_official_courses').once('value');
     const cloudCourses = snap.val();
     if (cloudCourses && Array.isArray(cloudCourses) && cloudCourses.length > 0) {
-      loadedJsonCourses = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
-      if (currentView === 'home' || currentView === 'courses') render();
+      const validCloud = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+      if (validCloud.length > 0) {
+        loadedJsonCourses = mergeCoursesList(loadedJsonCourses, validCloud);
+        if (currentView === 'home' || currentView === 'courses') render();
+      }
     }
   } catch (err) {
     console.warn("클라우드 자동 동기화 안내:", err.message);
   }
 }
-
 async function deployCoursesToCloud() {
   if (!db || !firebase.auth) {
     alert("Firebase 데이터베이스 또는 인증 모듈을 확인해주세요.");
@@ -921,11 +838,9 @@ async function deployCoursesToCloud() {
     );
   }
 }
-
 function gen4DigitCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
-
 function saveActiveGameLocally() {
   if (activeGame) {
     localStorage.setItem('parkgolf_game_v8', JSON.stringify(activeGame));
@@ -934,7 +849,6 @@ function saveActiveGameLocally() {
     localStorage.removeItem('parkgolf_game_v8');
   }
 }
-
 function loadActiveGameLocally() {
   const data = localStorage.getItem('parkgolf_game_v8');
   if (data) {
@@ -945,13 +859,11 @@ function loadActiveGameLocally() {
     } catch(e) {}
   }
 }
-
 function closeModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'none';
   modal.innerHTML = '';
 }
-
 function evaluateMyRole() {
   if (!activeGame || !activeGame.groups) return false;
   if (myIdentity.role === 'spectator') return false;
@@ -967,17 +879,14 @@ function evaluateMyRole() {
     return false;
   }
 }
-
 /* ==========================================================================
    PRESENCE (동반자 접속중 추적 & 토스트 알림)
    ========================================================================== */
 function initPresenceTracking(code, gIdx, pIdx, name) {
   if (!db || !code || pIdx === undefined || pIdx === null || pIdx < 0) return;
   clearPresenceTracking();
-
   const pKey = `${gIdx}_${pIdx}`;
   myPresenceRef = db.ref(`rooms/${code}/presence/${pKey}`);
-
   const connectedRef = db.ref('.info/connected');
   connectedRef.on('value', (snap) => {
     if (snap.val() === true && myPresenceRef) {
@@ -993,14 +902,12 @@ function initPresenceTracking(code, gIdx, pIdx, name) {
       });
     }
   });
-
   window.addEventListener('beforeunload', () => {
     if (myPresenceRef) {
       myPresenceRef.set({ online: false, name: name, lastSeen: Date.now() });
     }
   });
 }
-
 function clearPresenceTracking() {
   if (myPresenceRef) {
     try {
@@ -1009,13 +916,11 @@ function clearPresenceTracking() {
     myPresenceRef = null;
   }
 }
-
 function isPlayerOnline(gIdx, pIdx) {
   if (!activeGame || !activeGame.presence) return false;
   const key = `${gIdx}_${pIdx}`;
   return !!(activeGame.presence[key] && activeGame.presence[key].online);
 }
-
 function countOnlinePlayers(gIdx) {
   if (!activeGame || !activeGame.presence) return 0;
   let count = 0;
@@ -1030,7 +935,6 @@ function countOnlinePlayers(gIdx) {
   });
   return count;
 }
-
 function showToast(msg) {
   let toast = document.getElementById('toastNotification');
   if (!toast) {
@@ -1046,7 +950,6 @@ function showToast(msg) {
     toast.style.display = 'none';
   }, 3200);
 }
-
 /**
  * 2. HARDWARE STEP SENSOR
  */
@@ -1093,7 +996,6 @@ function resetSteps() {
     renderHomeView();
   }
 }
-
 /**
  * 3. FIREBASE SYNC
  */
@@ -1106,14 +1008,12 @@ function syncGameToFirebase(gameObj) {
     }
   });
 }
-
 function listenFirebaseRoom(code) {
   if (!db || !code) return;
   const statusEl = document.getElementById('headerSyncStatus');
   db.ref('rooms/' + code).on('value', (snapshot) => {
     const data = snapshot.val();
     if (data) {
-      // 실시간 접속 상태 알림 감지 (Toast)
       if (data.presence) {
         Object.keys(data.presence).forEach(key => {
           const item = data.presence[key];
@@ -1121,14 +1021,12 @@ function listenFirebaseRoom(code) {
           const isOnline = item && item.online;
           const [gIdx, pIdx] = key.split('_').map(Number);
           const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === gIdx && Number(myIdentity.playerIndex) === pIdx);
-
           if (!isMe && !wasOnline && isOnline && item.name) {
             showToast(`📢 ${item.name}님이 접속했습니다! ⛳`);
           }
         });
         lastKnownPresence = JSON.parse(JSON.stringify(data.presence));
       }
-
       const prevRec = (activeGame && activeGame.groups && activeGame.groups[currentGroupIndex])
         ? Number(activeGame.groups[currentGroupIndex].recorderIndex) : null;
       activeGame = data;
@@ -1145,7 +1043,6 @@ function listenFirebaseRoom(code) {
     }
   });
 }
-
 /**
  * 4. ROUTER
  */
@@ -1158,7 +1055,6 @@ function render() {
   else if (currentView === 'history') renderHistoryView();
   updateInstallUIVisibility();
 }
-
 /**
  * VIEW 1: HOME
  */
@@ -1266,7 +1162,6 @@ function renderHomeView() {
     </div>
   `;
 }
-
 /**
  * 🎓 대구보건대학교 파크골프전문지도학과 입시 홍보 상세 모달 팝업 함수
  */
@@ -1320,14 +1215,13 @@ function openAdmissionsModal() {
     </div>
   `;
 }
-
 /**
  * VIEW 2: CREATE MATCH
  */
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
-  const defaultCourse = all[0] || FALLBACK_PRESET_COURSES[0];
+  const defaultCourse = all[0] || EMERGENCY_FALLBACK_COURSES[0];
   currentRegion = '전체';
   draftConfig = {
     matchType: type,
@@ -1348,7 +1242,6 @@ function startNewDraft(type) {
   currentView = 'create';
   render();
 }
-
 function renderCreateView() {
   const container = document.getElementById('mainContent');
   const availableCourses = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
@@ -1457,7 +1350,6 @@ function removeGroup(idx) {
 function updatePlayerName(gIdx, pIdx, val) {
   draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
 }
-
 function finalizeCreateGame() {
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
@@ -1471,14 +1363,11 @@ function finalizeCreateGame() {
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
   listenFirebaseRoom(activeGame.roomCode);
-
   const myName = activeGame.groups[0].players[0] || '기록원';
   initPresenceTracking(activeGame.roomCode, 0, 0, myName);
-
   currentView = 'play';
   render();
 }
-
 /**
  * VIEW 3: JOIN MATCH & IDENTITY SELECTION
  */
@@ -1581,10 +1470,8 @@ function confirmJoinAsPlayer(grpIdx, pIdx) {
   saveActiveGameLocally();
   closeModal();
   listenFirebaseRoom(activeGame.roomCode);
-
   const pName = grp.players[pIdx] || '동반자';
   initPresenceTracking(activeGame.roomCode, grpIdx, pIdx, pName);
-
   currentView = 'play';
   render();
 }
@@ -1604,7 +1491,6 @@ function confirmJoinAsSpectator() {
   currentView = 'play';
   render();
 }
-
 /**
  * VIEW 4: PLAY SCORECARD
  */
@@ -1623,7 +1509,6 @@ function renderPlayView() {
   } else if (myIdentity.role === 'companion' || myIdentity.role === 'recorder') {
     roleBadge = '<span class="badge badge-member">🔒 일반조원 (조회)</span>';
   }
-
   const onlineInGroup = countOnlinePlayers(currentGroupIndex);
   const container = document.getElementById('mainContent');
   container.innerHTML = `
@@ -1683,7 +1568,6 @@ function renderPlayView() {
         const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
         const isRec = (Number(g.recorderIndex) === pIdx);
         const online = isPlayerOnline(currentGroupIndex, pIdx);
-
         let presenceBadge = '';
         if (isMe) {
           presenceBadge = `<span class="badge-online"><span class="presence-dot"></span>접속중</span>`;
@@ -1692,7 +1576,6 @@ function renderPlayView() {
         } else {
           presenceBadge = `<span class="badge-offline"><span class="presence-dot-off"></span>오프라인</span>`;
         }
-
         let badgeHtml = '';
         if (score === 0) {
           badgeHtml = `<span class="score-badge-box score-none">미입력</span>`;
@@ -1766,7 +1649,6 @@ function adjustScore(pIdx, delta) {
   syncGameToFirebase(activeGame);
   renderPlayView();
 }
-
 /**
  * 5. IN-GAME COURSE UPDATE
  */
@@ -1812,7 +1694,6 @@ function applyCourseUpdate() {
   alert("구장 정보가 [" + course.name + "]으로 업데이트되었습니다.");
   renderPlayView();
 }
-
 /**
  * 6. HOME COURSE MANAGER MODAL
  */
@@ -1907,7 +1788,6 @@ function saveNewCustomCourse() {
   if (currentView === 'courses') renderCoursesView();
   else if (currentView === 'home') renderHomeView();
 }
-
 /**
  * 7. DELEGATION MODAL
  */
@@ -1944,7 +1824,6 @@ function delegateRole(idx) {
   alert(`기록원 권한이 [${targetPlayerName}] 님에게 위임되었습니다.`);
   renderPlayView();
 }
-
 /**
  * 8. EXIT MATCH MODAL
  */
@@ -1988,7 +1867,6 @@ function exitGameAction(saveToHistory) {
   currentView = 'home';
   render();
 }
-
 /**
  * 9. COURSES VIEW (버그 완벽 수정 및 안전 가드)
  */
@@ -1996,7 +1874,6 @@ function renderCoursesView() {
   const container = document.getElementById('mainContent');
   const all = getAllCourses();
   const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && (currentRegion === '전체' || c.region === currentRegion));
-
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -2027,7 +1904,6 @@ function renderCoursesView() {
     </div>
   `;
 }
-
 /**
  * 10. HISTORY VIEW
  */
@@ -2084,7 +1960,6 @@ function clearAllHistoryRecords() {
     renderHistoryView();
   }
 }
-
 /**
  * 11. ENHANCED 18-HOLE SCORECARD WITH EMOJIS & EXPORT
  */
@@ -2106,7 +1981,6 @@ function formatHoleCell(score, par) {
     return `<td class="score-cell-bogey">${score}</td>`;
   }
 }
-
 function openScorecardPreviewModal() {
   if (!activeGame) return;
   const g = activeGame.groups[currentGroupIndex];
@@ -2234,7 +2108,6 @@ function openScorecardPreviewModal() {
     </div>
   `;
 }
-
 function executeHighQualityScorecardCapture() {
   const target = document.getElementById('captureScorecardTarget');
   if (!target) return;
@@ -2271,7 +2144,6 @@ function executeHighQualityScorecardCapture() {
     alert("이미지 생성 중 오류: " + err.message);
   });
 }
-
 function downloadDataUrl(url, filename) {
   const a = document.createElement('a');
   a.href = url;
@@ -2281,13 +2153,11 @@ function downloadDataUrl(url, filename) {
   document.body.removeChild(a);
   alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
 }
-
 /**
  * APP INITIALIZATION
  */
 window.addEventListener('DOMContentLoaded', async () => {
-  cleanLegacyStorageAndGarbage(); // 구형 undefined 캐시 청소 및 88개 공인구장 원상복구
-
+  cleanLegacyStorageAndGarbage();
   if (typeof firebase !== "undefined" && firebase.auth) {
     firebase.auth().onAuthStateChanged(() => {
       const button = document.getElementById("adminLoginButton");
@@ -2299,7 +2169,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
   checkAndSyncInstallState();
+
+  // [핵심] courses.json 파일에서 최신 89개 구장 즉시 읽어오기
+  await loadCoursesFromJson();
   await autoSyncCoursesFromCloud();
+
   loadActiveGameLocally();
   if (activeGame && activeGame.roomCode) {
     listenFirebaseRoom(activeGame.roomCode);
