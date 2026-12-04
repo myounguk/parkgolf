@@ -699,7 +699,33 @@ async function loadCoursesFromJson() {
     console.warn("courses.json 로드 실패, 로컬 캐시 사용:", err);
   }
 }
+  function renderCourseList() {
+  const container = document.getElementById('courseListContainer') || document.getElementById('courseList');
+  if (!container) return;
+  
+  const courses = getAllCourses();
+  // ... (필터링 및 정렬 로직은 기존 그대로 유지) ...
 
+  // 카드 렌더링 시 course 객체에 sanitizeCourse 적용:
+  // course = sanitizeCourse(course);
+}
+// 36홀 구장의 제목 정합성을 자동으로 보정하는 안전 함수
+function sanitizeCourse(c) {
+  if (!c || typeof c !== 'object') return c;
+  const is36 = c.totalHoles === 36 || (Array.isArray(c.pars) && c.pars.length === 36) || (c.courses && c.courses.CD);
+  if (is36) {
+    c.totalHoles = 36;
+    if (c.name) {
+      c.name = c.name.replace(/\s*\(18홀\)/g, '').replace(/\s*\(36홀\)/g, '').trim() + ' (36홀)';
+    }
+  } else {
+    c.totalHoles = 18;
+    if (c.name) {
+      c.name = c.name.replace(/\s*\(36홀\)/g, '').replace(/\s*\(18홀\)/g, '').trim() + ' (18홀)';
+    }
+  }
+  return c;
+}
 function cleanLegacyStorageAndGarbage() {
   try {
     const raw = localStorage.getItem('parkgolf_courses_v2');
@@ -751,21 +777,48 @@ function mergeCoursesList(targetList, sourceList) {
   return merged;
 }
 function getAllCourses() {
-  let base = (coursesFromFile && coursesFromFile.length > 0) ? [...coursesFromFile] : [];
-  if (coursesFromCloud && coursesFromCloud.length > 0) {
-    base = mergeCoursesList(base, coursesFromCloud);
-  }
-  let custom = [];
+  let list = [];
   try {
-    const raw = localStorage.getItem('parkgolf_courses_v2');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        custom = parsed.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+    const custom = JSON.parse(localStorage.getItem('custom_courses') || '[]');
+    if (Array.isArray(custom) && custom.length > 0) {
+      list = custom;
+    }
+  } catch(e) {}
+  
+  if (list.length === 0 && Array.isArray(window.KPGA_COURSES) && window.KPGA_COURSES.length > 0) {
+    list = [...window.KPGA_COURSES];
+  }
+  
+  return list.map(c => sanitizeCourse(c));
+}
+
+async function loadCoursesFromJson() {
+  try {
+    const res = await fetch('courses.json?v=' + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        const sanitizedData = data.map(c => sanitizeCourse(c));
+        window.KPGA_COURSES = sanitizedData;
+        localStorage.setItem('kpga_courses_cache', JSON.stringify(sanitizedData));
+        
+        let customList = [];
+        try {
+          customList = JSON.parse(localStorage.getItem('custom_courses') || '[]');
+        } catch(e) {}
+        
+        const userCreated = customList.filter(c => c && !c.id.startsWith('kpga_') && c.id !== 'mininae');
+        const merged = [...sanitizedData, ...userCreated.map(c => sanitizeCourse(c))];
+        localStorage.setItem('custom_courses', JSON.stringify(merged));
+        
+        if (typeof renderCourseList === 'function') renderCourseList();
+        if (typeof renderAdminCourseList === 'function') renderAdminCourseList();
+        if (typeof populateCourseSelect === 'function') populateCourseSelect();
       }
     }
-  } catch (e) {}
-  return mergeCoursesList(base, custom).filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+  } catch (err) {
+    console.warn("courses.json 로드 실패:", err);
+  }
 }
 async function autoSyncCoursesFromCloud() {
   if (!db) return;
