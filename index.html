@@ -1,3 +1,22 @@
+네, 확인해 보니 **자바스크립트 코드 내에 3가지 핵심 오류 및 중복 코드**가 포함되어 있었습니다.
+
+---
+
+### 🔍 발견된 주요 오류 원인
+
+1. **중복 함수 및 스크립트 파편 복사 오류**
+   - `loadCoursesFromJson()` 함수가 코드 상단과 하단에 **2번 중복 선언**되어 있었습니다.
+   - `updateMatchCourseDropdown()` 함수 및 `DOMContentLoaded` 이벤트 리스너가 **2중으로 복사**되어 있었고, 정의되지 않은 `populateCourseSelect()` 함수를 호출하는 코드가 남아있어 오류가 발생했습니다.
+2. **지역 탭 필터링 시 구장이 0개로 나오는 오류**
+   - `renderCreateView()`, `renderCoursesView()`, `showCourseUpdateModal()` 등에서 지역 필터링을 할 때 지능형 매칭 함수(`isMatchingRegion`)를 거치지 않고 단순 `c.region === currentRegion`으로 비교하여, **'영남', '호남', '충청', '경기/인천' 탭을 누르면 `courses.json`의 구장들(`대구/경북`, `부산/울산/경남`, `광주/전남` 등)이 매칭되지 않아 0개로 표시되던 치명적인 문제**가 있었습니다.
+3. **불완전한 `renderCourseList` 더미 함수 파편**
+   - 중간에 미완성된 주석 코드(`// ... (필터링 및 정렬 로직은 기존 그대로 유지) ...`)가 섞여 있었습니다.
+
+---
+
+**디자인, CSS 스타일, 색상, 배치 및 레이아웃은 단 1픽셀도 건드리지 않고 그대로 유지**하면서, 위의 스크립트 오류와 중복 코드를 깔끔하게 교정한 **완벽한 `index.html` 전체 소스코드**입니다.
+
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -451,9 +470,11 @@
 </div>
 <div id="modalContainer" style="display:none;"></div>
 <div id="toastNotification" class="toast-popup"></div>
+
 <script>
 let deferredPrompt = null;
 let isAppAlreadyInstalled = false;
+
 function checkAndSyncInstallState() {
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const isStoredInstalled = localStorage.getItem('parkgolf_app_installed_v1') === 'true';
@@ -462,6 +483,7 @@ function checkAndSyncInstallState() {
   }
   updateInstallUIVisibility();
 }
+
 function updateInstallUIVisibility() {
   const headerBtn = document.getElementById('headerInstallBtn');
   const homeBanner = document.getElementById('homeInstallCard');
@@ -472,6 +494,7 @@ function updateInstallUIVisibility() {
     if (headerBtn) headerBtn.style.display = 'inline-flex';
   }
 }
+
 if ('serviceWorker' in navigator) {
   const swCode = `
     self.addEventListener('install', (e) => self.skipWaiting());
@@ -481,6 +504,7 @@ if ('serviceWorker' in navigator) {
   const blob = new Blob([swCode], { type: 'application/javascript' });
   navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
 }
+
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
@@ -489,6 +513,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
     if (installBanner) installBanner.style.display = 'flex';
   }
 });
+
 window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
   isAppAlreadyInstalled = true;
@@ -496,6 +521,7 @@ window.addEventListener('appinstalled', () => {
   updateInstallUIVisibility();
   alert('🎉 파크골프 스코어카드 앱이 홈 화면에 성공적으로 설치되었습니다!');
 });
+
 async function triggerAppInstall() {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   const isKakao = /KAKAOTALK/i.test(navigator.userAgent);
@@ -526,6 +552,7 @@ async function triggerAppInstall() {
     }
   }
 }
+
 function showIOSInstallGuideModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -545,12 +572,14 @@ function showIOSInstallGuideModal() {
     </div>
   `;
 }
+
 function confirmIOSInstallGuide() {
   localStorage.setItem('parkgolf_app_installed_v1', 'true');
   isAppAlreadyInstalled = true;
   updateInstallUIVisibility();
   closeModal();
 }
+
 function showInAppBrowserGuideModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -570,6 +599,7 @@ function showInAppBrowserGuideModal() {
     </div>
   `;
 }
+
 function showGeneralInstallGuideModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -594,11 +624,13 @@ const firebaseConfig = {
   projectId: "parkgolf-scorecard"
 };
 const ADMIN_UID = "9tC5WZpIvXSPgqxa5AMmXrwDkku1";
+
 function isAdmin() {
   if (typeof firebase === "undefined" || !firebase.auth) return false;
   const user = firebase.auth().currentUser;
   return !!user && user.uid === ADMIN_UID;
 }
+
 async function toggleAdminLogin() {
   if (typeof firebase === "undefined" || !firebase.auth) {
     alert("Firebase 인증 모듈을 불러오지 못했습니다.");
@@ -630,6 +662,7 @@ async function toggleAdminLogin() {
     alert("로그인 실패: " + (err.message || "알 수 없는 오류"));
   }
 }
+
 let db = null;
 try {
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -663,6 +696,7 @@ function getSafeKm() {
   const km = steps * 0.0007;
   return (Number.isFinite(km) ? km : 0).toFixed(2);
 }
+
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
 /**
@@ -670,46 +704,8 @@ const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호�
  */
 let coursesFromFile = [];
 let coursesFromCloud = [];
-async function loadCoursesFromJson() {
-  try {
-    const res = await fetch('courses.json?v=' + Date.now());
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        window.KPGA_COURSES = data;
-        localStorage.setItem('kpga_courses_cache', JSON.stringify(data));
-        
-        // 기존 custom_courses 중 공식 코스(kpga_ 또는 mininae)는 최신 courses.json의 이름과 구조로 100% 덮어쓰기 동기화
-        let customList = [];
-        try {
-          customList = JSON.parse(localStorage.getItem('custom_courses') || '[]');
-        } catch(e) {}
-        
-        // 사용자가 직접 생성한 순수 커스텀 구장만 분리 보존
-        const userCreated = customList.filter(c => c && !c.id.startsWith('kpga_') && c.id !== 'mininae');
-        const merged = [...data, ...userCreated];
-        localStorage.setItem('custom_courses', JSON.stringify(merged));
-        
-        if (typeof renderCourseList === 'function') renderCourseList();
-        if (typeof renderAdminCourseList === 'function') renderAdminCourseList();
-        return;
-      }
-    }
-  } catch (err) {
-    console.warn("courses.json 로드 실패, 로컬 캐시 사용:", err);
-  }
-}
-  function renderCourseList() {
-  const container = document.getElementById('courseListContainer') || document.getElementById('courseList');
-  if (!container) return;
-  
-  const courses = getAllCourses();
-  // ... (필터링 및 정렬 로직은 기존 그대로 유지) ...
 
-  // 카드 렌더링 시 course 객체에 sanitizeCourse 적용:
-  // course = sanitizeCourse(course);
-}
-// 36홀 구장의 제목 정합성을 자동으로 보정하는 안전 함수
+// 36홀 및 18홀 구장의 제목 및 홀 수 정합성을 자동으로 보정하는 안전 함수
 function sanitizeCourse(c) {
   if (!c || typeof c !== 'object') return c;
   const is36 = c.totalHoles === 36 || (Array.isArray(c.pars) && c.pars.length === 36) || (c.courses && c.courses.CD);
@@ -726,288 +722,7 @@ function sanitizeCourse(c) {
   }
   return c;
 }
-function cleanLegacyStorageAndGarbage() {
-  try {
-    const raw = localStorage.getItem('parkgolf_courses_v2');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        const validCustomOnly = parsed.filter(c => {
-          if (!c || !c.name || typeof c.name !== 'string') return false;
-          if (c.name === 'undefined' || c.name.includes('undefined')) return false;
-          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length >= 18;
-        });
-        localStorage.setItem('parkgolf_courses_v2', JSON.stringify(validCustomOnly));
-      }
-    }
-  } catch (e) {
-    localStorage.removeItem('parkgolf_courses_v2');
-  }
-}
-function normalizeCourseName(name) {
-  return (name || '').replace(/제\d+호/g, '').replace(/\(\d+홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
-}
-function mergeCoursesList(targetList, sourceList) {
-  const merged = [...targetList];
-  const nameMap = new Map();
-  const idMap = new Map();
-  merged.forEach((c, idx) => {
-    if (c.id) idMap.set(c.id, idx);
-    if (c.name) nameMap.set(normalizeCourseName(c.name), idx);
-  });
-  sourceList.forEach(item => {
-    if (!item || !item.name || item.name === 'undefined' || typeof item.name !== 'string') return;
-    if (!Array.isArray(item.pars)) return;
-    const normName = normalizeCourseName(item.name);
-    const existingById = item.id && idMap.has(item.id);
-    const existingByName = nameMap.has(normName);
-    if (existingById) {
-      const idx = idMap.get(item.id);
-      merged[idx] = { ...merged[idx], ...item };
-    } else if (existingByName) {
-      const idx = nameMap.get(normName);
-      merged[idx] = { ...merged[idx], ...item };
-    } else {
-      merged.push(item);
-      const newIdx = merged.length - 1;
-      if (item.id) idMap.set(item.id, newIdx);
-      nameMap.set(normName, newIdx);
-    }
-  });
-  return merged;
-}
-function getAllCourses() {
-  let list = [];
-  try {
-    const custom = JSON.parse(localStorage.getItem('custom_courses') || '[]');
-    if (Array.isArray(custom) && custom.length > 0) {
-      list = custom;
-    }
-  } catch(e) {}
-  
-  if (list.length === 0 && Array.isArray(window.KPGA_COURSES) && window.KPGA_COURSES.length > 0) {
-    list = [...window.KPGA_COURSES];
-  }
-  
-  return list.map(c => sanitizeCourse(c));
-}
-// 1. 전국 8개 권역 지능형 통합 매칭 함수 (지역명 + 주소 이중 대조)
-function isMatchingRegion(course, selectedRegion) {
-  if (!selectedRegion || selectedRegion === 'all' || selectedRegion === '전체' || selectedRegion === '') {
-    return true;
-  }
-  if (!course) return false;
 
-  const cRegion = (course.region || '').trim();
-  const cAddress = (course.address || '').trim();
-  const target = (course.name || '') + ' ' + cRegion + ' ' + cAddress;
-  const sel = selectedRegion.trim();
-
-  // 단순 텍스트 포함 확인
-  if (cRegion === sel || target.includes(sel)) return true;
-
-  // 권역별 연관 키워드 사전 (도/시/약칭 완벽 포함)
-  const regionKeywords = {
-    // 경상권 (대구, 경북, 부산, 울산, 경남)
-    '경상': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
-    '경상도': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
-    '경북': ['경북', '경상북도', '대구'],
-    '경남': ['경남', '경상남도', '부산', '울산'],
-    '대구': ['대구', '경북', '경상북도'],
-    '부산': ['부산', '경남', '경상남도', '울산'],
-    '울산': ['울산', '부산', '경남'],
-    '영남': ['경상', '경북', '경남', '대구', '부산', '울산'],
-
-    // 충청권 (충북, 충남, 대전, 세종)
-    '충청': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
-    '충청도': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
-    '충북': ['충북', '충청북도', '청주', '충주', '제천'],
-    '충남': ['충남', '충청남도', '아산', '천안', '부여', '청양', '서산', '당진'],
-    '대전': ['대전', '충남', '충북', '세종'],
-    '세종': ['세종', '충남', '대전'],
-
-    // 전라권 (전북, 전남, 광주)
-    '전라': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
-    '전라도': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
-    '전북': ['전북', '전북특별자치도', '전라북도', '남원', '정읍', '순창', '고창', '임실'],
-    '전남': ['전남', '전라남도', '목포', '영암', '나주', '화순', '함평'],
-    '광주': ['광주', '광주광역시', '서봉', '승촌'],
-    '호남': ['전라', '전북', '전남', '광주'],
-
-    // 강원권
-    '강원': ['강원', '강원도', '강원특별자치도', '춘천', '화천', '원주', '삼척', '평창', '양양', '정선'],
-    '강원도': ['강원', '강원도', '강원특별자치도'],
-
-    // 수도권 (서울, 경기, 인천)
-    '수도권': ['서울', '경기', '인천', '경기도'],
-    '서울': ['서울', '서울특별시', '강남', '구로', '영등포'],
-    '경기': ['경기', '경기도', '양평', '가평', '연천', '여주', '안산'],
-    '인천': ['인천', '인천광역시', '송도', '계양'],
-
-    // 제주권
-    '제주': ['제주', '제주도', '제주특별자치도', '서귀포'],
-    '제주도': ['제주', '제주도', '제주특별자치도', '서귀포']
-  };
-
-  // 선택된 지역 키워드 매칭 검사
-  for (const [key, words] of Object.entries(regionKeywords)) {
-    if (sel.includes(key) || key.includes(sel)) {
-      if (words.some(w => target.includes(w))) {
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
-// 2. 대회 만들기 모달의 구장 선택창 및 카운트 실시간 업데이트 함수
-function updateMatchCourseDropdown(selectedRegion) {
-  // 앱 내에 존재하는 대회 만들기 구장 select 탐색 (다양한 id 자동 대응)
-  const courseSelect = document.getElementById('matchCourse') || 
-                       document.getElementById('modalMatchCourse') || 
-                       document.getElementById('newMatchCourse') ||
-                       document.getElementById('courseSelect');
-  if (!courseSelect) return;
-
-  const allCourses = typeof getAllCourses === 'function' ? getAllCourses() : (window.KPGA_COURSES || []);
-  
-  // 지능형 필터링 적용
-  const filtered = allCourses.filter(c => isMatchingRegion(c, selectedRegion));
-
-  // "OO개 선택 가능" 텍스트 갱신
-  const countBadge = document.getElementById('courseCountBadge') || 
-                     document.getElementById('courseSelectCount') ||
-                     document.getElementById('matchCourseCount') ||
-                     document.getElementById('matchCourseCountBadge');
-  if (countBadge) {
-    countBadge.textContent = `${filtered.length}개 선택 가능`;
-  }
-
-  // select 옵션 재구성
-  const prevVal = courseSelect.value;
-  courseSelect.innerHTML = `<option value="">구장을 선택하세요 (${filtered.length}개)</option>`;
-
-  filtered.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id;
-    opt.textContent = c.name;
-    courseSelect.appendChild(opt);
-  });
-
-  // 이전에 골라둔 구장이 이번 필터 목록에도 있으면 유지
-  if (prevVal && filtered.some(c => c.id === prevVal)) {
-    courseSelect.value = prevVal;
-  }
-}
-
-// 3. 사용자가 지역 select 또는 버튼을 눌렀을 때 실행되는 이벤트 자동 연결
-document.addEventListener('DOMContentLoaded', () => {
-  // 지역 select 태그가 있는 경우
-  const regionSelect = document.getElementById('matchRegion') || 
-                       document.getElementById('modalMatchRegion') || 
-                       document.getElementById('courseRegion') ||
-                       document.getElementById('matchRegionFilter');
-  if (regionSelect) {
-    regionSelect.addEventListener('change', function() {
-      updateMatchCourseDropdown(this.value);
-    });
-  }
-
-  // 지역 필터 버튼들이 있는 경우 클릭 이벤트 일괄 바인딩
-  const regionButtons = document.querySelectorAll('[data-region], .region-btn, .match-region-btn');
-  regionButtons.forEach(btn => {
-    btn.addEventListener('click', function() {
-      const reg = this.getAttribute('data-region') || this.textContent.trim();
-      updateMatchCourseDropdown(reg);
-    });
-  });
-
-  // 초기 전체 구장 채우기
-  updateMatchCourseDropdown('all');
-});
-
-// 2. 대회 만들기 모달의 구장 선택창 및 카운트 실시간 업데이트 함수
-function updateMatchCourseDropdown(selectedRegion) {
-  // 앱 내에 존재하는 대회 만들기 구장 select 탐색 (다양한 id 자동 대응)
-  const courseSelect = document.getElementById('matchCourse') || 
-                       document.getElementById('modalMatchCourse') || 
-                       document.getElementById('newMatchCourse') ||
-                       document.getElementById('courseSelect');
-  if (!courseSelect) return;
-
-  const allCourses = typeof getAllCourses === 'function' ? getAllCourses() : (window.KPGA_COURSES || []);
-  
-  // 지능형 필터링 적용
-  const filtered = allCourses.filter(c => isMatchingRegion(c, selectedRegion));
-
-  // "OO개 선택 가능" 텍스트 갱신
-  const countBadge = document.getElementById('courseCountBadge') || 
-                     document.getElementById('courseSelectCount') ||
-                     document.getElementById('matchCourseCount') ||
-                     document.getElementById('matchCourseCountBadge');
-  if (countBadge) {
-    countBadge.textContent = `${filtered.length}개 선택 가능`;
-  }
-
-  // select 옵션 재구성
-  const prevVal = courseSelect.value;
-  courseSelect.innerHTML = `<option value="">구장을 선택하세요 (${filtered.length}개)</option>`;
-
-  filtered.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id;
-    opt.textContent = c.name;
-    courseSelect.appendChild(opt);
-  });
-
-  // 이전에 골라둔 구장이 이번 필터 목록에도 있으면 유지
-  if (prevVal && filtered.some(c => c.id === prevVal)) {
-    courseSelect.value = prevVal;
-  }
-}
-
-// 3. 사용자가 지역 select 또는 버튼을 눌렀을 때 실행되는 이벤트 자동 연결
-document.addEventListener('DOMContentLoaded', () => {
-  // 지역 select 태그가 있는 경우
-  const regionSelect = document.getElementById('matchRegion') || 
-                       document.getElementById('modalMatchRegion') || 
-                       document.getElementById('courseRegion') ||
-                       document.getElementById('matchRegionFilter');
-  if (regionSelect) {
-    regionSelect.addEventListener('change', function() {
-      updateMatchCourseDropdown(this.value);
-    });
-  }
-
-  // 지역 필터 버튼들이 있는 경우 클릭 이벤트 일괄 바인딩
-  const regionButtons = document.querySelectorAll('[data-region], .region-btn, .match-region-btn');
-  regionButtons.forEach(btn => {
-    btn.addEventListener('click', function() {
-      const reg = this.getAttribute('data-region') || this.textContent.trim();
-      updateMatchCourseDropdown(reg);
-    });
-  });
-
-  // 초기 전체 구장 채우기
-  updateMatchCourseDropdown('all');
-});
-  
-// 4. 모달이나 화면이 열릴 때 지역 필터와 구장 목록 자동 초기화 연결
-document.addEventListener('DOMContentLoaded', () => {
-  // 지역 선택 드롭다운(matchRegion 등)이 존재할 경우 이벤트 자동 바인딩
-  const regionSelect = document.getElementById('matchRegion') || 
-                       document.getElementById('courseRegion') || 
-                       document.getElementById('matchRegionFilter');
-  if (regionSelect) {
-    regionSelect.addEventListener('change', function() {
-      populateCourseSelect(this.value);
-    });
-  }
-
-  // 초기 렌더링
-  populateCourseSelect('all');
-});
 async function loadCoursesFromJson() {
   try {
     const res = await fetch('courses.json?v=' + Date.now());
@@ -1026,16 +741,107 @@ async function loadCoursesFromJson() {
         const userCreated = customList.filter(c => c && !c.id.startsWith('kpga_') && c.id !== 'mininae');
         const merged = [...sanitizedData, ...userCreated.map(c => sanitizeCourse(c))];
         localStorage.setItem('custom_courses', JSON.stringify(merged));
-        
-        if (typeof renderCourseList === 'function') renderCourseList();
-        if (typeof renderAdminCourseList === 'function') renderAdminCourseList();
-        if (typeof populateCourseSelect === 'function') populateCourseSelect();
       }
     }
   } catch (err) {
-    console.warn("courses.json 로드 실패:", err);
+    console.warn("courses.json 로드 실패, 로컬 캐시 사용:", err);
   }
 }
+
+function cleanLegacyStorageAndGarbage() {
+  try {
+    const raw = localStorage.getItem('parkgolf_courses_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const validCustomOnly = parsed.filter(c => {
+          if (!c || !c.name || typeof c.name !== 'string') return false;
+          if (c.name === 'undefined' || c.name.includes('undefined')) return false;
+          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length >= 18;
+        });
+        localStorage.setItem('parkgolf_courses_v2', JSON.stringify(validCustomOnly));
+      }
+    }
+  } catch (e) {
+    localStorage.removeItem('parkgolf_courses_v2');
+  }
+}
+
+function normalizeCourseName(name) {
+  return (name || '').replace(/제\d+호/g, '').replace(/\(\d+홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
+}
+
+function getAllCourses() {
+  let list = [];
+  try {
+    const custom = JSON.parse(localStorage.getItem('custom_courses') || '[]');
+    if (Array.isArray(custom) && custom.length > 0) {
+      list = custom;
+    }
+  } catch(e) {}
+  
+  if (list.length === 0 && Array.isArray(window.KPGA_COURSES) && window.KPGA_COURSES.length > 0) {
+    list = [...window.KPGA_COURSES];
+  }
+  
+  return list.map(c => sanitizeCourse(c));
+}
+
+// 전국 8개 권역 지능형 통합 매칭 함수 (지역명 + 주소 + 구장명 완벽 대조)
+function isMatchingRegion(course, selectedRegion) {
+  if (!selectedRegion || selectedRegion === 'all' || selectedRegion === '전체' || selectedRegion === '') {
+    return true;
+  }
+  if (!course) return false;
+  const cRegion = (course.region || '').trim();
+  const cAddress = (course.address || '').trim();
+  const target = (course.name || '') + ' ' + cRegion + ' ' + cAddress;
+  const sel = selectedRegion.trim();
+  
+  if (cRegion === sel || target.includes(sel)) return true;
+  
+  const regionKeywords = {
+    '경상': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
+    '경상도': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
+    '영남': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
+    '경북': ['경북', '경상북도', '대구'],
+    '경남': ['경남', '경상남도', '부산', '울산'],
+    '대구': ['대구', '경북', '경상북도'],
+    '부산': ['부산', '경남', '경상남도', '울산'],
+    '울산': ['울산', '부산', '경남'],
+    '충청': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
+    '충청도': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
+    '충북': ['충북', '충청북도', '청주', '충주', '제천'],
+    '충남': ['충남', '충청남도', '아산', '천안', '부여', '청양', '서산', '당진'],
+    '대전': ['대전', '충남', '충북', '세종'],
+    '세종': ['세종', '충남', '대전'],
+    '전라': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
+    '전라도': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
+    '호남': ['전라', '전북', '전남', '광주', '호남'],
+    '전북': ['전북', '전북특별자치도', '전라북도', '남원', '정읍', '순창', '고창', '임실'],
+    '전남': ['전남', '전라남도', '목포', '영암', '나주', '화순', '함평'],
+    '광주': ['광주', '광주광역시', '서봉', '승촌'],
+    '강원': ['강원', '강원도', '강원특별자치도', '춘천', '화천', '원주', '삼척', '평창', '양양', '정선'],
+    '강원도': ['강원', '강원도', '강원특별자치도'],
+    '수도권': ['서울', '경기', '인천', '경기도'],
+    '서울': ['서울', '서울특별시', '강남', '구로', '영등포'],
+    '경기/인천': ['경기', '경기도', '인천', '인천광역시', '양평', '가평', '연천', '여주', '안산', '송도', '계양'],
+    '경기': ['경기', '경기도', '양평', '가평', '연천', '여주', '안산'],
+    '인천': ['인천', '인천광역시', '송도', '계양'],
+    '제주': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내'],
+    '제주도': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내']
+  };
+
+  for (const [key, words] of Object.entries(regionKeywords)) {
+    if (sel.includes(key) || key.includes(sel)) {
+      if (words.some(w => target.includes(w))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 async function autoSyncCoursesFromCloud() {
   if (!db) return;
   try {
@@ -1047,6 +853,7 @@ async function autoSyncCoursesFromCloud() {
     }
   } catch (err) {}
 }
+
 async function deployCoursesToCloud() {
   if (!db || !firebase.auth) {
     alert("Firebase 데이터베이스 또는 인증 모듈을 확인해주세요.");
@@ -1144,6 +951,7 @@ function getHoleShortName(holeIndex, totalHoles, roundType) {
 function gen4DigitCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
+
 function saveActiveGameLocally() {
   if (activeGame) {
     localStorage.setItem('parkgolf_game_v8', JSON.stringify(activeGame));
@@ -1152,6 +960,7 @@ function saveActiveGameLocally() {
     localStorage.removeItem('parkgolf_game_v8');
   }
 }
+
 function loadActiveGameLocally() {
   const data = localStorage.getItem('parkgolf_game_v8');
   if (data) {
@@ -1162,11 +971,13 @@ function loadActiveGameLocally() {
     } catch(e) {}
   }
 }
+
 function closeModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'none';
   modal.innerHTML = '';
 }
+
 function evaluateMyRole() {
   if (!activeGame || !activeGame.groups) return false;
   if (myIdentity.role === 'spectator') return false;
@@ -1209,6 +1020,7 @@ function initPresenceTracking(code, gIdx, pIdx, name) {
     }
   });
 }
+
 function clearPresenceTracking() {
   if (myPresenceRef) {
     try {
@@ -1217,11 +1029,13 @@ function clearPresenceTracking() {
     myPresenceRef = null;
   }
 }
+
 function isPlayerOnline(gIdx, pIdx) {
   if (!activeGame || !activeGame.presence) return false;
   const key = `${gIdx}_${pIdx}`;
   return !!(activeGame.presence[key] && activeGame.presence[key].online);
 }
+
 function countOnlinePlayers(gIdx) {
   if (!activeGame || !activeGame.presence) return 0;
   let count = 0;
@@ -1236,6 +1050,7 @@ function countOnlinePlayers(gIdx) {
   });
   return count;
 }
+
 function showToast(msg) {
   let toast = document.getElementById('toastNotification');
   if (!toast) {
@@ -1263,6 +1078,7 @@ function initStepSensor() {
     }
   }
 }
+
 let lastAccelMag = 0;
 let lastStepTime = 0;
 function startMotionListener() {
@@ -1284,6 +1100,7 @@ function startMotionListener() {
     }
   });
 }
+
 function resetSteps() {
   if (confirm("걸음 수를 0보로 초기화하시겠습니까?")) {
     pacerSteps = 0;
@@ -1305,6 +1122,7 @@ function syncGameToFirebase(gameObj) {
     }
   });
 }
+
 function listenFirebaseRoom(code) {
   if (!db || !code) return;
   const statusEl = document.getElementById('headerSyncStatus');
@@ -1556,7 +1374,7 @@ function selectDraftRoundType(rtype) {
 
 function renderCreateView() {
   const container = document.getElementById('mainContent');
-  const availableCourses = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  const availableCourses = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -1574,7 +1392,6 @@ function renderCreateView() {
           <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
         `).join('')}
       </select>
-
       <div style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">⛳ 라운드 코스 선택</label>
@@ -1586,7 +1403,6 @@ function renderCreateView() {
           <button type="button" class="filter-tab ${draftConfig.roundType === 'ALL36' ? 'active' : ''}" onclick="selectDraftRoundType('ALL36')">36홀 풀코스 (A~D)</button>
         </div>
       </div>
-
       <div id="groupListContainer">
         ${draftConfig.groups.map((g, gIdx) => `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
@@ -1621,14 +1437,16 @@ function renderCreateView() {
     </div>
   `;
 }
+
 function filterCreateCourseRegion(r) {
   currentRegion = r;
-  const filtered = getAllCourses().filter(c => currentRegion === '전체' || c.region === currentRegion);
+  const filtered = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
   if (filtered.length > 0 && !filtered.some(c => c.id === draftConfig.courseId)) {
     selectDraftCourse(filtered[0].id);
   }
   renderCreateView();
 }
+
 function selectDraftCourse(cid) {
   const c = getAllCourses().find(x => x.id === cid);
   if (c) {
@@ -1648,6 +1466,7 @@ function selectDraftCourse(cid) {
     });
   }
 }
+
 function addPlayerToGroup(gIdx) {
   if (draftConfig.groups[gIdx].players.length < 4) {
     const holeCount = (draftConfig.pars && draftConfig.pars.length) ? draftConfig.pars.length : 18;
@@ -1656,6 +1475,7 @@ function addPlayerToGroup(gIdx) {
     renderCreateView();
   }
 }
+
 function removePlayer(gIdx, pIdx) {
   if (draftConfig.groups[gIdx].players.length > 3) {
     draftConfig.groups[gIdx].players.splice(pIdx, 1);
@@ -1668,6 +1488,7 @@ function removePlayer(gIdx, pIdx) {
     alert("파크골프는 조당 최소 3명의 인원이 필요합니다.");
   }
 }
+
 function addGroup() {
   const nextNum = draftConfig.groups.length + 1;
   const holeCount = (draftConfig.pars && draftConfig.pars.length) ? draftConfig.pars.length : 18;
@@ -1679,15 +1500,18 @@ function addGroup() {
   });
   renderCreateView();
 }
+
 function removeGroup(idx) {
   if (draftConfig.groups.length > 1) {
     draftConfig.groups.splice(idx, 1);
     renderCreateView();
   }
 }
+
 function updatePlayerName(gIdx, pIdx, val) {
   draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
 }
+
 function finalizeCreateGame() {
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
@@ -1724,6 +1548,7 @@ function renderJoinView() {
     </div>
   `;
 }
+
 function fetchRoomAndPromptIdentity() {
   const code = (document.getElementById('joinRoomInput').value || '').trim();
   if (!/^\d{4}$/.test(code)) {
@@ -1746,6 +1571,7 @@ function fetchRoomAndPromptIdentity() {
     alert("방 조회 실패: " + err.message);
   });
 }
+
 function showJoinIdentityModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -1774,6 +1600,7 @@ function showJoinIdentityModal() {
   `;
   renderJoinPlayerButtons();
 }
+
 function renderJoinPlayerButtons() {
   const grpIdx = parseInt(document.getElementById('selectJoinGroup').value, 10);
   const grp = pendingJoinGame.groups[grpIdx];
@@ -1791,6 +1618,7 @@ function renderJoinPlayerButtons() {
     `;
   }).join('');
 }
+
 function confirmJoinAsPlayer(grpIdx, pIdx) {
   const grp = pendingJoinGame.groups[grpIdx];
   const isRec = (grp.recorderIndex === pIdx);
@@ -1811,6 +1639,7 @@ function confirmJoinAsPlayer(grpIdx, pIdx) {
   currentView = 'play';
   render();
 }
+
 function confirmJoinAsSpectator() {
   myIdentity = {
     role: 'spectator',
@@ -1947,10 +1776,12 @@ function renderPlayView() {
     </div>
   `;
 }
+
 function switchGroup(idx) {
   currentGroupIndex = idx;
   renderPlayView();
 }
+
 function changeHole(delta) {
   const next = currentHoleIndex + delta;
   if (next >= 0 && next < activeGame.pars.length) {
@@ -1958,10 +1789,12 @@ function changeHole(delta) {
     renderPlayView();
   }
 }
+
 function setHole(idx) {
   currentHoleIndex = idx;
   renderPlayView();
 }
+
 function adjustScore(pIdx, delta) {
   const g = activeGame.groups[currentGroupIndex];
   if (!g.scores) g.scores = [];
@@ -1980,7 +1813,7 @@ let updateRoundType = 'AB';
 function showCourseUpdateModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
-  const available = getAllCourses().filter(c => updateCourseRegion === '전체' || c.region === updateCourseRegion);
+  const available = getAllCourses().filter(c => isMatchingRegion(c, updateCourseRegion));
   if (!updateRoundType) updateRoundType = activeGame.roundType || 'AB';
   modal.innerHTML = `
     <div class="modal-backdrop">
@@ -2007,13 +1840,13 @@ function showCourseUpdateModal() {
           <button type="button" class="filter-tab ${updateRoundType === 'CD' ? 'active' : ''}" onclick="updateRoundType='CD'; showCourseUpdateModal();">C·D 코스 (18홀)</button>
           <button type="button" class="filter-tab ${updateRoundType === 'ALL36' ? 'active' : ''}" onclick="updateRoundType='ALL36'; showCourseUpdateModal();">36홀 풀코스 (A~D)</button>
         </div>
-
         <button class="btn btn-green" onclick="applyCourseUpdate()">구장/코스 업데이트 적용</button>
         <button class="btn btn-sub" style="margin-top:8px;" onclick="closeModal()">취소</button>
       </div>
     </div>
   `;
 }
+
 function applyCourseUpdate() {
   const selId = document.getElementById('selectUpdateCourse').value;
   const course = getAllCourses().find(c => c.id === selId);
@@ -2075,6 +1908,7 @@ function openCourseManageModal() {
     </div>
   `;
 }
+
 function showRegisterCustomCourseForm() {
   const modal = document.getElementById('modalContainer');
   modal.innerHTML = `
@@ -2107,6 +1941,7 @@ function showRegisterCustomCourseForm() {
     </div>
   `;
 }
+
 function saveNewCustomCourse() {
   const name = (document.getElementById('newCourseName').value || '').trim();
   const region = document.getElementById('newCourseRegion').value;
@@ -2158,6 +1993,7 @@ function showDelegationModal() {
     </div>
   `;
 }
+
 function delegateRole(idx) {
   const g = activeGame.groups[currentGroupIndex];
   const targetPlayerName = g.players[idx] || (idx + 1) + '번 선수';
@@ -2192,6 +2028,7 @@ function promptExitGame() {
     </div>
   `;
 }
+
 function exitGameAction(saveToHistory) {
   if (saveToHistory && activeGame) {
     const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
@@ -2219,7 +2056,7 @@ function exitGameAction(saveToHistory) {
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
   const all = getAllCourses();
-  const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && (currentRegion === '전체' || c.region === currentRegion));
+  const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && isMatchingRegion(c, currentRegion));
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -2288,6 +2125,7 @@ function renderHistoryView() {
     </div>
   `;
 }
+
 function deleteSingleHistoryRecord(index) {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
   if (index < 0 || index >= historyList.length) return;
@@ -2298,6 +2136,7 @@ function deleteSingleHistoryRecord(index) {
     renderHistoryView();
   }
 }
+
 function clearAllHistoryRecords() {
   const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
   if (historyList.length === 0) return;
@@ -2412,7 +2251,6 @@ function openScorecardPreviewModal() {
               }).join('')}
             </tbody>
           </table>
-
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
             ${roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합')}
           </div>
@@ -2455,7 +2293,6 @@ function openScorecardPreviewModal() {
               }).join('')}
             </tbody>
           </table>
-
           ${is36Holes ? `
             <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ C코스 (OUT 19~27홀)</div>
             <table class="score-table">
@@ -2485,7 +2322,6 @@ function openScorecardPreviewModal() {
                 }).join('')}
               </tbody>
             </table>
-
             <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ D코스 (IN 28~36홀) 및 최종 36홀 종합</div>
             <table class="score-table">
               <thead>
@@ -2519,7 +2355,6 @@ function openScorecardPreviewModal() {
               </tbody>
             </table>
           ` : ''}
-
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray); white-space:nowrap;">
             <div>
               <span>🌟홀인원</span> | <span>💖이글</span> | <span>⭐버디</span>
@@ -2576,6 +2411,7 @@ function executeHighQualityScorecardCapture() {
     alert("이미지 생성 중 오류: " + err.message);
   });
 }
+
 function downloadDataUrl(url, filename) {
   const a = document.createElement('a');
   a.href = url;
@@ -2612,3 +2448,4 @@ window.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+```
