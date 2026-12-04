@@ -791,107 +791,208 @@ function getAllCourses() {
   
   return list.map(c => sanitizeCourse(c));
 }
-// 1. 지역명 지능형 매칭 함수 (어떤 명칭으로 눌러도 100% 매칭)
-function isMatchingRegion(courseRegion, selectedRegion) {
+// 1. 전국 8개 권역 지능형 통합 매칭 함수 (지역명 + 주소 이중 대조)
+function isMatchingRegion(course, selectedRegion) {
   if (!selectedRegion || selectedRegion === 'all' || selectedRegion === '전체' || selectedRegion === '') {
     return true;
   }
-  if (!courseRegion) return false;
-  if (courseRegion === selectedRegion) return true;
+  if (!course) return false;
 
-  // 지역별 키워드 매핑 테이블
-  const regionMap = {
-    '경기': ['경기', '인천', '수도권', '서울'],
-    '인천': ['경기', '인천', '수도권', '서울'],
-    '수도권': ['경기', '인천', '수도권', '서울'],
-    '서울/경기': ['경기', '인천', '수도권', '서울'],
-    '대구': ['대구', '경북'],
-    '경북': ['대구', '경북'],
-    '대구/경북': ['대구', '경북'],
-    '대구·경북': ['대구', '경북'],
-    '부산': ['부산', '울산', '경남'],
-    '경남': ['부산', '울산', '경남'],
-    '울산': ['부산', '울산', '경남'],
-    '부산/울산/경남': ['부산', '울산', '경남'],
-    '부울경': ['부산', '울산', '경남'],
-    '충청': ['대전', '세종', '충청', '충남', '충북'],
-    '대전': ['대전', '세종', '충청', '충남', '충북'],
-    '충남': ['대전', '세종', '충청', '충남', '충북'],
-    '충북': ['대전', '세종', '충청', '충남', '충북'],
-    '대전/세종/충청': ['대전', '세종', '충청', '충남', '충북'],
-    '광주': ['광주', '전라', '전남', '전북'],
-    '전라': ['광주', '전라', '전남', '전북'],
-    '전남': ['광주', '전라', '전남', '전북'],
-    '전북': ['광주', '전라', '전남', '전북'],
-    '광주/전라': ['광주', '전라', '전남', '전북'],
-    '강원': ['강원'],
-    '제주': ['제주']
+  const cRegion = (course.region || '').trim();
+  const cAddress = (course.address || '').trim();
+  const target = (course.name || '') + ' ' + cRegion + ' ' + cAddress;
+  const sel = selectedRegion.trim();
+
+  // 단순 텍스트 포함 확인
+  if (cRegion === sel || target.includes(sel)) return true;
+
+  // 권역별 연관 키워드 사전 (도/시/약칭 완벽 포함)
+  const regionKeywords = {
+    // 경상권 (대구, 경북, 부산, 울산, 경남)
+    '경상': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
+    '경상도': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
+    '경북': ['경북', '경상북도', '대구'],
+    '경남': ['경남', '경상남도', '부산', '울산'],
+    '대구': ['대구', '경북', '경상북도'],
+    '부산': ['부산', '경남', '경상남도', '울산'],
+    '울산': ['울산', '부산', '경남'],
+    '영남': ['경상', '경북', '경남', '대구', '부산', '울산'],
+
+    // 충청권 (충북, 충남, 대전, 세종)
+    '충청': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
+    '충청도': ['충청', '충북', '충남', '충청북도', '충청남도', '대전', '세종', '호서'],
+    '충북': ['충북', '충청북도', '청주', '충주', '제천'],
+    '충남': ['충남', '충청남도', '아산', '천안', '부여', '청양', '서산', '당진'],
+    '대전': ['대전', '충남', '충북', '세종'],
+    '세종': ['세종', '충남', '대전'],
+
+    // 전라권 (전북, 전남, 광주)
+    '전라': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
+    '전라도': ['전라', '전북', '전남', '전북특별자치도', '전라북도', '전라남도', '광주', '호남'],
+    '전북': ['전북', '전북특별자치도', '전라북도', '남원', '정읍', '순창', '고창', '임실'],
+    '전남': ['전남', '전라남도', '목포', '영암', '나주', '화순', '함평'],
+    '광주': ['광주', '광주광역시', '서봉', '승촌'],
+    '호남': ['전라', '전북', '전남', '광주'],
+
+    // 강원권
+    '강원': ['강원', '강원도', '강원특별자치도', '춘천', '화천', '원주', '삼척', '평창', '양양', '정선'],
+    '강원도': ['강원', '강원도', '강원특별자치도'],
+
+    // 수도권 (서울, 경기, 인천)
+    '수도권': ['서울', '경기', '인천', '경기도'],
+    '서울': ['서울', '서울특별시', '강남', '구로', '영등포'],
+    '경기': ['경기', '경기도', '양평', '가평', '연천', '여주', '안산'],
+    '인천': ['인천', '인천광역시', '송도', '계양'],
+
+    // 제주권
+    '제주': ['제주', '제주도', '제주특별자치도', '서귀포'],
+    '제주도': ['제주', '제주도', '제주특별자치도', '서귀포']
   };
 
-  const keywords = regionMap[selectedRegion];
-  if (keywords) {
-    return keywords.some(k => courseRegion.includes(k));
+  // 선택된 지역 키워드 매칭 검사
+  for (const [key, words] of Object.entries(regionKeywords)) {
+    if (sel.includes(key) || key.includes(sel)) {
+      if (words.some(w => target.includes(w))) {
+        return true;
+      }
+    }
   }
 
-  return courseRegion.includes(selectedRegion) || selectedRegion.includes(courseRegion);
+  return false;
 }
 
-// 2. 대회 만들기 구장 선택 드롭다운/목록 필터링 함수
-function populateCourseSelect(filterRegion = 'all') {
-  // 앱 내 구장 선택 select 태그 탐색
+// 2. 대회 만들기 모달의 구장 선택창 및 카운트 실시간 업데이트 함수
+function updateMatchCourseDropdown(selectedRegion) {
+  // 앱 내에 존재하는 대회 만들기 구장 select 탐색 (다양한 id 자동 대응)
   const courseSelect = document.getElementById('matchCourse') || 
-                       document.getElementById('courseSelect') || 
-                       document.getElementById('newMatchCourse');
+                       document.getElementById('modalMatchCourse') || 
+                       document.getElementById('newMatchCourse') ||
+                       document.getElementById('courseSelect');
   if (!courseSelect) return;
 
   const allCourses = typeof getAllCourses === 'function' ? getAllCourses() : (window.KPGA_COURSES || []);
   
-  // 선택된 지역으로 필터링
-  const filteredCourses = allCourses.filter(c => isMatchingRegion(c.region, filterRegion));
+  // 지능형 필터링 적용
+  const filtered = allCourses.filter(c => isMatchingRegion(c, selectedRegion));
 
-  // "OO개 선택 가능" 안내 텍스트나 라벨이 있다면 실시간 갱신
-  const countDisplay = document.getElementById('courseCountBadge') || 
-                       document.getElementById('courseSelectCount') ||
-                       document.getElementById('matchCourseCount');
-  if (countDisplay) {
-    countDisplay.textContent = `${filteredCourses.length}개 선택 가능`;
+  // "OO개 선택 가능" 텍스트 갱신
+  const countBadge = document.getElementById('courseCountBadge') || 
+                     document.getElementById('courseSelectCount') ||
+                     document.getElementById('matchCourseCount') ||
+                     document.getElementById('matchCourseCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `${filtered.length}개 선택 가능`;
   }
 
-  // select 옵션 다시 그리기 (기존 선택값 기억)
-  const previousValue = courseSelect.value;
-  courseSelect.innerHTML = `<option value="">구장을 선택하세요 (${filteredCourses.length}개 가능)</option>`;
+  // select 옵션 재구성
+  const prevVal = courseSelect.value;
+  courseSelect.innerHTML = `<option value="">구장을 선택하세요 (${filtered.length}개)</option>`;
 
-  // 지역별로 <optgroup>으로 묶어서 깔끔하게 표시
-  const grouped = {};
-  filteredCourses.forEach(course => {
-    const reg = course.region || '기타';
-    if (!grouped[reg]) grouped[reg] = [];
-    grouped[reg].push(course);
+  filtered.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.name;
+    courseSelect.appendChild(opt);
   });
 
-  Object.keys(grouped).forEach(regionName => {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = `[${regionName}] (${grouped[regionName].length}개)`;
-    grouped[regionName].forEach(course => {
-      const option = document.createElement('option');
-      option.value = course.id;
-      option.textContent = course.name;
-      optgroup.appendChild(option);
+  // 이전에 골라둔 구장이 이번 필터 목록에도 있으면 유지
+  if (prevVal && filtered.some(c => c.id === prevVal)) {
+    courseSelect.value = prevVal;
+  }
+}
+
+// 3. 사용자가 지역 select 또는 버튼을 눌렀을 때 실행되는 이벤트 자동 연결
+document.addEventListener('DOMContentLoaded', () => {
+  // 지역 select 태그가 있는 경우
+  const regionSelect = document.getElementById('matchRegion') || 
+                       document.getElementById('modalMatchRegion') || 
+                       document.getElementById('courseRegion') ||
+                       document.getElementById('matchRegionFilter');
+  if (regionSelect) {
+    regionSelect.addEventListener('change', function() {
+      updateMatchCourseDropdown(this.value);
     });
-    courseSelect.appendChild(optgroup);
+  }
+
+  // 지역 필터 버튼들이 있는 경우 클릭 이벤트 일괄 바인딩
+  const regionButtons = document.querySelectorAll('[data-region], .region-btn, .match-region-btn');
+  regionButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const reg = this.getAttribute('data-region') || this.textContent.trim();
+      updateMatchCourseDropdown(reg);
+    });
   });
 
-  // 이전에 선택했던 구장이 현재 필터에도 있으면 유지
-  if (previousValue && filteredCourses.some(c => c.id === previousValue)) {
-    courseSelect.value = previousValue;
+  // 초기 전체 구장 채우기
+  updateMatchCourseDropdown('all');
+});
+
+// 2. 대회 만들기 모달의 구장 선택창 및 카운트 실시간 업데이트 함수
+function updateMatchCourseDropdown(selectedRegion) {
+  // 앱 내에 존재하는 대회 만들기 구장 select 탐색 (다양한 id 자동 대응)
+  const courseSelect = document.getElementById('matchCourse') || 
+                       document.getElementById('modalMatchCourse') || 
+                       document.getElementById('newMatchCourse') ||
+                       document.getElementById('courseSelect');
+  if (!courseSelect) return;
+
+  const allCourses = typeof getAllCourses === 'function' ? getAllCourses() : (window.KPGA_COURSES || []);
+  
+  // 지능형 필터링 적용
+  const filtered = allCourses.filter(c => isMatchingRegion(c, selectedRegion));
+
+  // "OO개 선택 가능" 텍스트 갱신
+  const countBadge = document.getElementById('courseCountBadge') || 
+                     document.getElementById('courseSelectCount') ||
+                     document.getElementById('matchCourseCount') ||
+                     document.getElementById('matchCourseCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `${filtered.length}개 선택 가능`;
+  }
+
+  // select 옵션 재구성
+  const prevVal = courseSelect.value;
+  courseSelect.innerHTML = `<option value="">구장을 선택하세요 (${filtered.length}개)</option>`;
+
+  filtered.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.name;
+    courseSelect.appendChild(opt);
+  });
+
+  // 이전에 골라둔 구장이 이번 필터 목록에도 있으면 유지
+  if (prevVal && filtered.some(c => c.id === prevVal)) {
+    courseSelect.value = prevVal;
   }
 }
 
-// 3. 지역 선택 드롭다운이나 탭 클릭 시 호출되는 이벤트 핸들러
-function onMatchRegionChange(selectedRegion) {
-  populateCourseSelect(selectedRegion);
-}
+// 3. 사용자가 지역 select 또는 버튼을 눌렀을 때 실행되는 이벤트 자동 연결
+document.addEventListener('DOMContentLoaded', () => {
+  // 지역 select 태그가 있는 경우
+  const regionSelect = document.getElementById('matchRegion') || 
+                       document.getElementById('modalMatchRegion') || 
+                       document.getElementById('courseRegion') ||
+                       document.getElementById('matchRegionFilter');
+  if (regionSelect) {
+    regionSelect.addEventListener('change', function() {
+      updateMatchCourseDropdown(this.value);
+    });
+  }
 
+  // 지역 필터 버튼들이 있는 경우 클릭 이벤트 일괄 바인딩
+  const regionButtons = document.querySelectorAll('[data-region], .region-btn, .match-region-btn');
+  regionButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const reg = this.getAttribute('data-region') || this.textContent.trim();
+      updateMatchCourseDropdown(reg);
+    });
+  });
+
+  // 초기 전체 구장 채우기
+  updateMatchCourseDropdown('all');
+});
+  
 // 4. 모달이나 화면이 열릴 때 지역 필터와 구장 목록 자동 초기화 연결
 document.addEventListener('DOMContentLoaded', () => {
   // 지역 선택 드롭다운(matchRegion 등)이 존재할 경우 이벤트 자동 바인딩
