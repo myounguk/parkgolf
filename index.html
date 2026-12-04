@@ -12,11 +12,11 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="파크골프 스코어카드">
   <meta property="og:description" content="동반자 실시간 스코어 동기화, 스마트 만보기, 18홀 라운드 기록">
-  <meta property="og:image" content="park.png">
+  <meta property="og:image" content="park.png?v=2">
   <meta property="og:image:width" content="800">
   <meta property="og:image:height" content="800">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="park.png">
+  <meta name="twitter:image" content="park.png?v=2">
   <meta name="description" content="동반자 실시간 스코어 동기화, 스마트 만보기, 18홀 라운드 기록">
   <meta name="theme-color" content="#246738" />
   
@@ -792,23 +792,51 @@ const FALLBACK_PRESET_COURSES = [
 
 let loadedJsonCourses = [];
 
+/**
+ * 88개 공인구장 스마트 검증 및 구형 쓰레기/undefined 데이터 자동 청소
+ */
+function cleanLegacyStorageAndGarbage() {
+  try {
+    const raw = localStorage.getItem('parkgolf_courses_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        // 실제 사용자가 직접 등록한 정상 구장(custom_ 접두사와 18홀 pars 보유)만 필터링
+        const validCustomOnly = parsed.filter(c => {
+          if (!c || !c.name || typeof c.name !== 'string') return false;
+          if (c.name === 'undefined' || c.name.includes('undefined')) return false;
+          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length === 18;
+        });
+        localStorage.setItem('parkgolf_courses_v2', JSON.stringify(validCustomOnly));
+      }
+    }
+  } catch (e) {
+    localStorage.removeItem('parkgolf_courses_v2');
+  }
+}
+
 function normalizeCourseName(name) {
-  return (name || '').replace(/\s+/g, '').trim().toLowerCase();
+  return (name || '').replace(/제\d+호/g, '').replace(/\(18홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
 }
 
 function mergeCoursesList(targetList, sourceList) {
   const merged = [...targetList];
   const nameMap = new Map();
   const idMap = new Map();
+
   merged.forEach((c, idx) => {
     if (c.id) idMap.set(c.id, idx);
     if (c.name) nameMap.set(normalizeCourseName(c.name), idx);
   });
+
   sourceList.forEach(item => {
-    if (!item || !item.name) return;
+    if (!item || !item.name || item.name === 'undefined' || typeof item.name !== 'string') return;
+    if (!Array.isArray(item.pars)) return; // pars가 없는 구형 데이터 원천 차단
+
     const normName = normalizeCourseName(item.name);
     const existingById = item.id && idMap.has(item.id);
     const existingByName = nameMap.has(normName);
+
     if (existingById) {
       const idx = idMap.get(item.id);
       merged[idx] = { ...merged[idx], ...item };
@@ -827,11 +855,24 @@ function mergeCoursesList(targetList, sourceList) {
 
 function getAllCourses() {
   let base = [...FALLBACK_PRESET_COURSES];
+
   if (loadedJsonCourses && loadedJsonCourses.length > 0) {
-    base = mergeCoursesList(base, loadedJsonCourses);
+    const validCloud = loadedJsonCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+    base = mergeCoursesList(base, validCloud);
   }
-  const custom = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
-  return mergeCoursesList(base, custom);
+
+  let custom = [];
+  try {
+    const raw = localStorage.getItem('parkgolf_courses_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        custom = parsed.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
+      }
+    }
+  } catch (e) {}
+
+  return mergeCoursesList(base, custom).filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
 }
 
 async function autoSyncCoursesFromCloud() {
@@ -840,10 +881,8 @@ async function autoSyncCoursesFromCloud() {
     const snap = await db.ref('cloud_official_courses').once('value');
     const cloudCourses = snap.val();
     if (cloudCourses && Array.isArray(cloudCourses) && cloudCourses.length > 0) {
-      loadedJsonCourses = cloudCourses;
-      localStorage.setItem('parkgolf_json_courses_cache_v1', JSON.stringify(cloudCourses));
+      loadedJsonCourses = cloudCourses.filter(c => c && c.name && c.name !== 'undefined' && Array.isArray(c.pars));
       if (currentView === 'home' || currentView === 'courses') render();
-      console.log(`[클라우드 동기화 완료] 총 ${getAllCourses().length}개 구장 적용됨.`);
     }
   } catch (err) {
     console.warn("클라우드 자동 동기화 안내:", err.message);
@@ -1197,7 +1236,7 @@ function renderHomeView() {
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <div class="grid-2">
-          <button class="btn btn-sub" onclick="currentView='courses'; render();">⛳ 구장 코스 목록</button>
+          <button class="btn btn-sub" onclick="currentRegion='전체'; currentView='courses'; render();">⛳ 구장 코스 목록</button>
           <button class="btn btn-sub" onclick="currentView='history'; render();">📜 내 라운드 기록</button>
         </div>
         <button class="btn btn-outline" onclick="openCourseManageModal()">🔄 신규 구장 등록</button>
@@ -1288,7 +1327,7 @@ function openAdmissionsModal() {
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
-  const defaultCourse = all[0];
+  const defaultCourse = all[0] || FALLBACK_PRESET_COURSES[0];
   currentRegion = '전체';
   draftConfig = {
     matchType: type,
@@ -1951,12 +1990,13 @@ function exitGameAction(saveToHistory) {
 }
 
 /**
- * 9. COURSES VIEW
+ * 9. COURSES VIEW (버그 완벽 수정 및 안전 가드)
  */
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
   const all = getAllCourses();
-  const filtered = all.filter(c => currentRegion === '전체' || c.region === currentRegion);
+  const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && (currentRegion === '전체' || c.region === currentRegion));
+
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -1968,15 +2008,21 @@ function renderCoursesView() {
           <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="currentRegion='${r}'; renderCoursesView();">${r}</button>
         `).join('')}
       </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        ${filtered.map(c => `
-          <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
-            <div style="font-weight:700; color:var(--dark); text-wrap:balance;">${c.name}</div>
-            <div style="font-size:0.8rem; color:var(--gray); margin-top:4px; text-wrap:balance;">
-              지역: <strong>${c.region}</strong> | 기준타수: PAR ${c.pars.reduce((a,b)=>a+b, 0)}
+      <div style="display:flex; flex-direction:column; gap:8px; max-height:65vh; overflow-y:auto; padding-right:2px;">
+        ${filtered.length === 0 ? `
+          <p style="text-align:center; color:var(--gray); padding:30px 0;">해당 지역에 등록된 구장이 없습니다.</p>
+        ` : filtered.map(c => {
+          const parsArr = Array.isArray(c.pars) ? c.pars : [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4];
+          const totalPar = parsArr.reduce((a, b) => (Number(a)||0) + (Number(b)||0), 0);
+          return `
+            <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
+              <div style="font-weight:700; color:var(--dark); text-wrap:balance;">${c.name}</div>
+              <div style="font-size:0.8rem; color:var(--gray); margin-top:4px; text-wrap:balance;">
+                지역: <strong>${c.region || '기타'}</strong> | 기준타수: PAR ${totalPar}
+              </div>
             </div>
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     </div>
   `;
@@ -2240,6 +2286,8 @@ function downloadDataUrl(url, filename) {
  * APP INITIALIZATION
  */
 window.addEventListener('DOMContentLoaded', async () => {
+  cleanLegacyStorageAndGarbage(); // 구형 undefined 캐시 청소 및 88개 공인구장 원상복구
+
   if (typeof firebase !== "undefined" && firebase.auth) {
     firebase.auth().onAuthStateChanged(() => {
       const button = document.getElementById("adminLoginButton");
