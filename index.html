@@ -704,6 +704,31 @@ function sanitizeCourse(c) {
   return c;
 }
 
+// 구장 이름 정규화 (공백, 제N호, (N홀) 표기를 통일하여 비교)
+function normalizeCourseName(name) {
+  return (name || '').replace(/제\d+호/g, '').replace(/\(\d+홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
+}
+
+// 2중 중복 방지 필터링 함수 (이름과 ID 기준으로 단 1개만 보존)
+function deduplicateCourses(courses) {
+  if (!Array.isArray(courses)) return [];
+  const seenNames = new Set();
+  const seenIds = new Set();
+  const result = [];
+  for (const c of courses) {
+    if (!c || !c.name || typeof c.name !== 'string' || c.name === 'undefined') continue;
+    const normName = normalizeCourseName(c.name);
+    const cId = c.id || normName;
+    if (seenNames.has(normName) || seenIds.has(cId)) {
+      continue; // 중복 구장 자동 건너뛰기
+    }
+    seenNames.add(normName);
+    seenIds.add(cId);
+    result.push(sanitizeCourse(c));
+  }
+  return result;
+}
+
 async function loadCoursesFromJson() {
   try {
     const res = await fetch('courses.json?v=' + Date.now());
@@ -719,8 +744,18 @@ async function loadCoursesFromJson() {
           customList = JSON.parse(localStorage.getItem('custom_courses') || '[]');
         } catch(e) {}
         
-        const userCreated = customList.filter(c => c && !c.id.startsWith('kpga_') && c.id !== 'mininae');
-        const merged = [...sanitizedData, ...userCreated.map(c => sanitizeCourse(c))];
+        // courses.json에 이미 있는 구장(이름 또는 ID 일치)은 customList에서 제외
+        const officialNames = new Set(sanitizedData.map(c => normalizeCourseName(c.name)));
+        const officialIds = new Set(sanitizedData.map(c => c.id));
+        
+        const pureUserCreated = customList.filter(c => {
+          if (!c || !c.name) return false;
+          if (officialIds.has(c.id)) return false;
+          if (officialNames.has(normalizeCourseName(c.name))) return false;
+          return true;
+        });
+        
+        const merged = deduplicateCourses([...sanitizedData, ...pureUserCreated]);
         localStorage.setItem('custom_courses', JSON.stringify(merged));
       }
     }
@@ -731,25 +766,8 @@ async function loadCoursesFromJson() {
 
 function cleanLegacyStorageAndGarbage() {
   try {
-    const raw = localStorage.getItem('parkgolf_courses_v2');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        const validCustomOnly = parsed.filter(c => {
-          if (!c || !c.name || typeof c.name !== 'string') return false;
-          if (c.name === 'undefined' || c.name.includes('undefined')) return false;
-          return (c.id && String(c.id).startsWith('custom_')) && Array.isArray(c.pars) && c.pars.length >= 18;
-        });
-        localStorage.setItem('parkgolf_courses_v2', JSON.stringify(validCustomOnly));
-      }
-    }
-  } catch (e) {
-    localStorage.removeItem('parkgolf_courses_v2');
-  }
-}
-
-function normalizeCourseName(name) {
-  return (name || '').replace(/제\d+호/g, '').replace(/\(\d+홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
+    localStorage.removeItem('parkgolf_courses_v2'); // 구형 중복 유발 키 제거
+  } catch (e) {}
 }
 
 function getAllCourses() {
@@ -765,7 +783,7 @@ function getAllCourses() {
     list = [...window.KPGA_COURSES];
   }
   
-  return list.map(c => sanitizeCourse(c));
+  return deduplicateCourses(list);
 }
 
 // 전국 8개 권역 지능형 통합 매칭 함수 (지역명 + 주소 + 구장명 완벽 대조)
@@ -1871,7 +1889,7 @@ function openCourseManageModal() {
         <h3 style="color:var(--dark); margin-bottom:6px; font-size:1.15rem; text-wrap:balance;">🔄 구장 관리 및 실시간 배포</h3>
         <p style="font-size:0.85rem; color:var(--gray); margin-bottom:14px; text-wrap:balance;">
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.<br/>
-          <span style="font-size:0.75rem; color:var(--mid);">(중복 구장은 자동 건너뛰며 신규 구장만 추가 보존됩니다)</span>
+          <span style="font-size:0.75rem; color:var(--mid);">(동일 이름의 구장은 자동으로 1개로 통합 보존됩니다)</span>
         </p>
         
         ${isAdmin() ? `
@@ -1941,14 +1959,14 @@ function saveNewCustomCourse() {
   for (let i = 0; i < 18; i++) {
     pars.push(parseInt(document.getElementById('holePar_' + i).value, 10));
   }
-  const customCourses = JSON.parse(localStorage.getItem('parkgolf_courses_v2') || '[]');
+  const customCourses = JSON.parse(localStorage.getItem('custom_courses') || '[]');
   customCourses.unshift({
     id: 'custom_' + Date.now(),
     name: name,
     region: region,
     pars: pars
   });
-  localStorage.setItem('parkgolf_courses_v2', JSON.stringify(customCourses));
+  localStorage.setItem('custom_courses', JSON.stringify(deduplicateCourses(customCourses)));
   alert(`🎉 [${name}] 구장이 성공적으로 추가 등록되었습니다!\n\n다른 사용자에게도 공유하시려면 [구장 관리]에서 '☁️ 현재 구장 등록 실시간 배포'를 눌러주세요.`);
   closeModal();
   if (currentView === 'courses') renderCoursesView();
@@ -2349,9 +2367,9 @@ function openScorecardPreviewModal() {
           <button class="btn btn-gold" onclick="executeHighQualityScorecardCapture()">
             🖼️ 고화질 이미지 저장 및 공유
           </button>
-          <button class="btn btn-green" onclick="exportScoreToCSV()" style="margin-top:6px;">
-            📊 엑셀 분석용 기록 내보내기 (CSV)
-          </button>
+	<button class="btn btn-green" onclick="exportScoreToCSV()" style="margin-top:6px;">
+  	📊 엑셀 분석용 기록 내보내기 (CSV)
+	</button>
           <button class="btn btn-outline" onclick="closeModal()">닫기</button>
         </div>
       </div>
@@ -2429,7 +2447,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   render();
 });
-  /**
+/**
  * [엑셀 분석 프로그램 연동용 CSV 내보내기 함수]
  */
 function exportScoreToCSV() {
