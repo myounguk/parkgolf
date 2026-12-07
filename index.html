@@ -827,6 +827,7 @@ function isMatchingRegion(course, selectedRegion) {
     '경기/인천': ['경기', '경기도', '인천', '인천광역시', '양평', '가평', '연천', '여주', '안산', '송도', '계양'],
     '경기': ['경기', '경기도', '양평', '가평', '연천', '여주', '안산'],
     '인천': ['인천', '인천광역시', '송도', '계양'],
+    '제주': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내'],
     '제주도': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내']
   };
 
@@ -2051,9 +2052,64 @@ function exitGameAction(saveToHistory) {
   render();
 }
 
+async function deleteCourseById(courseId, courseName) {
+  if (!isAdmin()) {
+    alert("관리자 권한이 필요합니다.");
+    return;
+  }
+  if (!confirm(`[${courseName || '선택한 구장'}]을(를) 구장 목록에서 삭제하시겠습니까?`)) {
+    return;
+  }
+
+  const targetNormName = normalizeCourseName(courseName || '');
+  const matchesTarget = (c) => {
+    if (!c) return false;
+    if (courseId && c.id === courseId) return true;
+    if (targetNormName && normalizeCourseName(c.name) === targetNormName) return true;
+    return false;
+  };
+
+  try {
+    const customList = JSON.parse(localStorage.getItem('custom_courses') || '[]');
+    if (Array.isArray(customList)) {
+      const nextCustom = deduplicateCourses(customList.filter(c => !matchesTarget(c)));
+      localStorage.setItem('custom_courses', JSON.stringify(nextCustom));
+    }
+  } catch (e) {}
+
+  try {
+    const cacheList = JSON.parse(localStorage.getItem('kpga_courses_cache') || '[]');
+    if (Array.isArray(cacheList)) {
+      const nextCache = deduplicateCourses(cacheList.filter(c => !matchesTarget(c)));
+      localStorage.setItem('kpga_courses_cache', JSON.stringify(nextCache));
+    }
+  } catch (e) {}
+
+  if (Array.isArray(window.KPGA_COURSES)) {
+    window.KPGA_COURSES = deduplicateCourses(window.KPGA_COURSES.filter(c => !matchesTarget(c)));
+  }
+
+  if (db && confirm("클라우드 배포 목록에서도 함께 삭제하시겠습니까?")) {
+    try {
+      const snap = await db.ref('cloud_official_courses').once('value');
+      const cloudList = snap.val();
+      if (Array.isArray(cloudList)) {
+        const nextCloud = deduplicateCourses(cloudList.filter(c => !matchesTarget(c)));
+        await db.ref('cloud_official_courses').set(nextCloud);
+      }
+    } catch (err) {
+      alert("클라우드 반영 중 오류: " + (err.message || "알 수 없는 오류"));
+    }
+  }
+
+  showToast(`🗑️ [${courseName}] 삭제 완료`);
+  renderCoursesView();
+}
+
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
   const all = getAllCourses();
+  const adminMode = isAdmin();
   const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && isMatchingRegion(c, currentRegion));
   container.innerHTML = `
     <div class="card">
@@ -2073,12 +2129,19 @@ function renderCoursesView() {
           const parsArr = Array.isArray(c.pars) ? c.pars : [3,4,3,4,5,3,4,3,4, 3,4,3,4,5,3,4,3,4];
           const totalPar = parsArr.reduce((a, b) => (Number(a)||0) + (Number(b)||0), 0);
           const holesText = c.totalHoles ? `${c.totalHoles}홀` : (parsArr.length === 36 ? '36홀' : '18홀');
+          const safeId = String(c.id || '').replace(/'/g, "\\'");
+          const safeName = String(c.name || '').replace(/'/g, "\\'");
           return `
-            <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale);">
-              <div style="font-weight:700; color:var(--dark); text-wrap:balance;">${c.name}</div>
-              <div style="font-size:0.8rem; color:var(--gray); margin-top:4px; text-wrap:balance;">
-                지역: <strong>${c.region || '기타'}</strong> | 규모: <strong>${holesText}</strong> | 기준타수: PAR ${totalPar}
+            <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--pale); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:700; color:var(--dark); text-wrap:balance;">${c.name}</div>
+                <div style="font-size:0.8rem; color:var(--gray); margin-top:4px; text-wrap:balance;">
+                  지역: <strong>${c.region || '기타'}</strong> | 규모: <strong>${holesText}</strong> | 기준타수: PAR ${totalPar}
+                </div>
               </div>
+              ${adminMode ? `
+                <button type="button" class="btn btn-sm btn-red" style="padding:5px 9px; font-size:0.75rem; flex-shrink:0;" onclick="deleteCourseById('${safeId}', '${safeName}')">삭제</button>
+              ` : ''}
             </div>
           `;
         }).join('')}
@@ -2366,9 +2429,6 @@ function openScorecardPreviewModal() {
           <button class="btn btn-gold" onclick="executeHighQualityScorecardCapture()">
             🖼️ 고화질 이미지 저장 및 공유
           </button>
-	<button class="btn btn-green" onclick="exportScoreToCSV()" style="margin-top:6px;">
-  	📊 엑셀 분석용 기록 내보내기 (CSV)
-	</button>
           <button class="btn btn-outline" onclick="closeModal()">닫기</button>
         </div>
       </div>
@@ -2433,6 +2493,9 @@ window.addEventListener('DOMContentLoaded', async () => {
           ? "관리자 로그아웃"
           : "관리자 로그인";
       }
+      if (currentView === 'courses') {
+        renderCoursesView();
+      }
     });
   }
   checkAndSyncInstallState();
@@ -2446,104 +2509,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   render();
 });
-/**
- * [엑셀 분석 프로그램 연동용 CSV 내보내기 함수]
- */
-function exportScoreToCSV() {
-  if (!activeGame) return;
-  const g = activeGame.groups[currentGroupIndex];
-  const pars = activeGame.pars;
-  const roundType = activeGame.roundType || 'AB';
-  const courseNameClean = (activeGame.courseName || '파크골프장')
-    .replace(/\s*\(\d+홀\)/g, '')
-    .trim();
-  const today = new Date().toISOString().slice(0, 10);
-
-  // 내보낼 선수 결정 (기본: 본인 또는 1번 선수)
-  let targetPIdx = (myIdentity && myIdentity.playerIndex >= 0) ? myIdentity.playerIndex : 0;
-  let playerName = g.players[targetPIdx] || '플레이어';
-
-  // 동반자가 여러 명일 경우 대상 선수 확인
-  const confirmMsg = `[${playerName}] 선수의 스코어를 엑셀용 CSV로 내보내시겠습니까?\n(다른 동반자 스코어는 해당 선수 기기에서 내보내거나 순차 내보내기 가능)`;
-  if (!confirm(confirmMsg)) return;
-
-  const rowScores = g.scores[targetPIdx] || Array(pars.length).fill(0);
-
-  // CSV 헤더
-  let csvContent = "\uFEFF경기일자,장소,구분,코스,홀,PAR,실제타수,결과\n";
-
-  for (let i = 0; i < pars.length; i++) {
-    const score = rowScores[i] || 0;
-    // 0타(미입력) 홀은 건너뛰기
-    if (score === 0) continue;
-
-    const par = pars[i];
-    let course = 'A';
-    let hole = 1;
-    let gender = '남자';
-
-    // 코스 및 성별 자동 매핑
-    if (roundType === 'CD') {
-      gender = '여자';
-      if (i < 9) { course = 'C'; hole = i + 1; }
-      else { course = 'D'; hole = i - 8; }
-    } else if (roundType === 'ALL36' || pars.length === 36) {
-      if (i < 9) { course = 'A'; hole = i + 1; gender = '남자'; }
-      else if (i < 18) { course = 'B'; hole = i - 8; gender = '남자'; }
-      else if (i < 27) { course = 'C'; hole = i - 17; gender = '여자'; }
-      else { course = 'D'; hole = i - 26; gender = '여자'; }
-    } else {
-      gender = '남자';
-      if (i < 9) { course = 'A'; hole = i + 1; }
-      else { course = 'B'; hole = i - 8; }
-    }
-
-    // 결과 판정
-    let result = '파';
-    if (score === 1) result = '홀인원';
-    else {
-      const diff = score - par;
-      if (diff <= -3) result = '알바트로스';
-      else if (diff === -2) result = '이글';
-      else if (diff === -1) result = '버디';
-      else if (diff === 0) result = '파';
-      else if (diff === 1) result = '보기';
-      else if (diff === 2) result = '더블보기';
-      else result = '트리플+';
-    }
-
-    csvContent += `${today},${courseNameClean},${gender},${course},${hole},${par},${score},${result}\n`;
-  }
-
-  // 다운로드 실행
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const fileName = `파크골프_${courseNameClean}_${playerName}_${today}.csv`;
-
-  if (navigator.share && navigator.canShare) {
-    const file = new File([blob], fileName, { type: 'text/csv' });
-    if (navigator.canShare({ files: [file] })) {
-      navigator.share({
-        files: [file],
-        title: '파크골프 엑셀 기록 파일',
-        text: `[${courseNameClean}] ${playerName}님의 엑셀 연동용 스코어 파일입니다.`
-      }).catch(() => downloadBlobFile(blob, fileName));
-      return;
-    }
-  }
-  downloadBlobFile(blob, fileName);
-}
-
-function downloadBlobFile(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  alert("엑셀 연동용 CSV 파일이 저장되었습니다!\nPC 엑셀에서 [웹앱 기록 가져오기]를 눌러 불러오세요.");
-}
 </script>
 </body>
 </html>
