@@ -1266,6 +1266,18 @@ function renderHomeView() {
     </div>
   `;
 }
+    <div class="card">
+      <div class="card-title">
+        <span>⚖️ 파크골프 경기 규칙</span>
+        <span style="font-size:0.75rem; color:var(--mid); font-weight:700; white-space:nowrap;">협회 규칙 참고</span>
+      </div>
+      <p style="font-size:0.85rem; color:var(--gray); line-height:1.5; margin-bottom:12px; text-wrap:balance;">
+        OB·분실구·언플레이어블 등 경기 중 헷갈리는 규칙을 찾아보세요.
+      </p>
+      <button class="btn btn-outline" onclick="openParkGolfRulesModal()">
+        🔎 경기 규칙 빠른 찾기
+      </button>
+    </div>
 
 function openAdmissionsModal() {
   const modal = document.getElementById('modalContainer');
