@@ -2149,10 +2149,216 @@ function renderCoursesView() {
     </div>
   `;
 }
+function historyScoreSum(values, start = 0, end) {
+  const safeValues = Array.isArray(values) ? values : [];
+  return safeValues
+    .slice(start, end)
+    .reduce((sum, value) => sum + (Number(value) || 0), 0);
+}
 
+function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
+  const start = sectionIndex * 9;
+  const sectionPars = pars.slice(start, start + 9);
+  if (sectionPars.length === 0) return '';
+
+  const is36Holes = pars.length === 36;
+  const hasCumulativeTotal = sectionIndex === 1 || sectionIndex === 3;
+  const cumulativeLabel =
+    is36Holes && sectionIndex === 1 ? '전반18' : 'TOTAL';
+
+  let sectionTitles;
+
+  if (is36Holes) {
+    sectionTitles = [
+      'A코스 (OUT 1~9홀)',
+      'B코스 (IN 10~18홀)',
+      'C코스 (OUT 19~27홀)',
+      'D코스 (IN 28~36홀) 및 최종 36홀 종합'
+    ];
+  } else if (roundType === 'CD') {
+    sectionTitles = [
+      '전반 C코스 (OUT)',
+      '후반 D코스 (IN) 및 18홀 종합'
+    ];
+  } else {
+    sectionTitles = [
+      '전반 A코스 (OUT)',
+      '후반 B코스 (IN) 및 18홀 종합'
+    ];
+  }
+
+  const players = Array.isArray(group.players) ? group.players : [];
+  const sectionParTotal = historyScoreSum(sectionPars);
+  const cumulativeParTotal = historyScoreSum(
+    pars,
+    0,
+    start + sectionPars.length
+  );
+
+  return `
+    <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
+      ▶ ${sectionTitles[sectionIndex] || ''}
+    </div>
+    <table class="score-table">
+      <thead>
+        <tr>
+          <th style="width:68px;">선수명</th>
+          ${sectionPars.map((_, i) => `
+            <th style="width:24px;">
+              ${getHoleShortName(start + i, pars.length, roundType)}
+            </th>
+          `).join('')}
+          <th style="width:36px; background:#d7ebd9;">
+            ${sectionIndex % 2 === 0 ? 'OUT' : 'IN'}
+          </th>
+          ${hasCumulativeTotal ? `
+            <th style="width:44px; background:#246738; color:#fff;">
+              ${cumulativeLabel}
+            </th>
+          ` : ''}
+        </tr>
+        <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
+          <td style="font-weight:700;">PAR</td>
+          ${sectionPars.map(par => `<td>${Number(par) || 0}</td>`).join('')}
+          <td style="font-weight:800; background:#e2f0e4;">${sectionParTotal}</td>
+          ${hasCumulativeTotal ? `
+            <td style="font-weight:800; background:#1c522d; color:#fff;">
+              ${cumulativeParTotal}
+            </td>
+          ` : ''}
+        </tr>
+      </thead>
+      <tbody>
+        ${players.map((playerName, playerIndex) => {
+          const rowScores =
+            group.scores && Array.isArray(group.scores[playerIndex])
+              ? group.scores[playerIndex]
+              : [];
+
+          const sectionTotal = historyScoreSum(
+            rowScores,
+            start,
+            start + sectionPars.length
+          );
+
+          const cumulativeTotal = historyScoreSum(
+            rowScores,
+            0,
+            start + sectionPars.length
+          );
+
+          return `
+            <tr>
+              <td style="font-weight:700; text-align:left; padding-left:4px; font-size:0.75rem; white-space:nowrap;">
+                ${playerName}
+              </td>
+              ${sectionPars.map((par, i) => `
+                ${formatHoleCell(
+                  Number(rowScores[start + i]) || 0,
+                  Number(par) || 0
+                )}
+              `).join('')}
+              <td style="font-weight:800; background:#edf6ee; color:var(--dark);">
+                ${sectionTotal}
+              </td>
+              ${hasCumulativeTotal ? `
+                <td style="font-weight:900; background:#fef9c3; color:#854d0e; font-size:0.85rem;">
+                  ${cumulativeTotal}
+                </td>
+              ` : ''}
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function openHistoryScorecard(historyIndex, groupIndex) {
+  let historyList = [];
+
+  try {
+    historyList = JSON.parse(
+      localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
+    );
+  } catch (e) {}
+
+  const record = Array.isArray(historyList) ? historyList[historyIndex] : null;
+  const group =
+    record && Array.isArray(record.groups)
+      ? record.groups[groupIndex]
+      : null;
+
+  if (!record || !group) {
+    alert('해당 라운드 기록을 찾을 수 없습니다.');
+    return;
+  }
+
+  const pars = Array.isArray(record.pars) ? record.pars : [];
+
+  if (pars.length !== 18 && pars.length !== 36) {
+    alert('저장된 기록에 홀별 PAR 정보가 없어 스코어카드를 표시할 수 없습니다.');
+    return;
+  }
+
+  const roundType =
+    pars.length === 36
+      ? 'ALL36'
+      : record.roundType === 'CD'
+        ? 'CD'
+        : 'AB';
+
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:480px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--dark); font-size:1.1rem; text-wrap:balance;">
+            📋 라운드 스코어카드
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="background:#fff; padding:16px; border-radius:12px; border:2px solid var(--green); box-shadow:0 4px 10px rgba(0,0,0,0.06);">
+          <div style="border-bottom:2px solid var(--green); padding-bottom:8px; margin-bottom:10px;">
+            <div style="font-size:1.05rem; font-weight:800; color:var(--dark); text-wrap:balance;">
+              ⛳ ${record.courseName || '파크골프장'}
+            </div>
+            <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+              ${record.date || ''} |
+              ${record.roundName || (pars.length + '홀')} |
+              ${group.name || ((groupIndex + 1) + '조')}
+            </div>
+          </div>
+
+          ${Array.from({ length: pars.length / 9 }, (_, sectionIndex) =>
+            renderHistoryScorecardSection(
+              group,
+              pars,
+              sectionIndex,
+              roundType
+            )
+          ).join('')}
+
+          <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray);">
+            <strong>스포츠산업연구소</strong>
+          </div>
+        </div>
+
+        <button class="btn btn-outline" style="margin-top:14px;" onclick="closeModal()">
+          닫기
+        </button>
+      </div>
+    </div>
+  `;
+}
 function renderHistoryView() {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  const historyList = JSON.parse(
+    localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
+  );
   const container = document.getElementById('mainContent');
+
   container.innerHTML = `
     <div class="card">
       <div class="card-title">
@@ -2176,11 +2382,26 @@ function renderHistoryView() {
             </div>
             <button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem; white-space:nowrap;" onclick="deleteSingleHistoryRecord(${idx})">삭제</button>
           </div>
-          ${h.groups.map(g => `
-            <div style="font-size:0.85rem; color:#444; margin-top:4px; text-wrap:balance;">
-              <strong>${g.name}:</strong> ${g.players.map((p, i) => `${p} (${g.scores[i].reduce((a,b)=>a+b, 0)}타)`).join(', ')}
-            </div>
-          `).join('')}
+
+          ${(Array.isArray(h.groups) ? h.groups : []).map((g, gIdx) => {
+            const players = Array.isArray(g.players) ? g.players : [];
+            const playerSummary = players.map((playerName, playerIndex) => {
+              const scores =
+                g.scores && Array.isArray(g.scores[playerIndex])
+                  ? g.scores[playerIndex]
+                  : [];
+              return `${playerName} (${historyScoreSum(scores)}타)`;
+            }).join(', ');
+
+            return `
+              <div
+                style="font-size:0.85rem; color:#444; margin-top:4px; text-wrap:balance; cursor:pointer;"
+                onclick="openHistoryScorecard(${idx}, ${gIdx})"
+              >
+                <strong>${g.name || ((gIdx + 1) + '조')}:</strong> ${playerSummary}
+              </div>
+            `;
+          }).join('')}
         </div>
       `).join('')}
     </div>
