@@ -1591,10 +1591,19 @@ function openParkGolfRulesModal() {
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
-  const defaultCourse = all[0] || { id: "mininae", region: "제주", name: "제주시 미니내 파크골프장 (18홀)", pars: [4, 4, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 4, 3, 4] };
+
+  const defaultCourse = all[0] || {
+    id: 'mininae',
+    region: '제주',
+    name: '제주시 미니내 파크골프장 (18홀)',
+    pars: [4, 4, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 4, 3, 4]
+  };
+
   currentRegion = '전체';
+
   const defaultRoundType = 'AB';
-  const pars = getParsByCourseAndRound(defaultCourse, defaultRoundType);
+  const pars = getDraftSuddenDeathPars(defaultCourse, defaultRoundType);
+
   draftConfig = {
     matchType: type,
     roomCode: gen4DigitCode(),
@@ -1602,16 +1611,18 @@ function startNewDraft(type) {
     courseName: defaultCourse.name,
     roundType: defaultRoundType,
     roundName: 'A·B 코스 (18홀)',
-    pars: pars,
+    pars: pars.slice(),
     groups: [
       {
         name: '1조',
         recorderIndex: 0,
         players: ['선수 1', '선수 2', '선수 3', '선수 4'],
-        scores: Array(4).fill(0).map(() => Array(pars.length).fill(0))
+        scores: Array(4)
+          .fill(null)
+          .map(() => Array(pars.length).fill(0))
       }
     ],
-        presence: {},
+    presence: {},
     suddenDeathConfig: {
       enabled: true,
       courseId: defaultCourse.id,
@@ -1621,118 +1632,255 @@ function startNewDraft(type) {
       pars: pars.slice()
     }
   };
+
   currentView = 'create';
   render();
 }
 
+function getDraftSuddenDeathPars(course, roundType) {
+  try {
+    const result = getParsByCourseAndRound(course, roundType);
+    if (Array.isArray(result) && result.length > 0) {
+      return result.slice();
+    }
+  } catch (err) {
+    console.warn('서든데스 PAR 정보를 읽지 못했습니다.', err);
+  }
+
+  const sourcePars =
+    course && Array.isArray(course.pars) && course.pars.length >= 18
+      ? course.pars
+      : Array(18).fill(4);
+
+  const basePars = sourcePars.slice(0, 18);
+
+  if (roundType === 'ALL36') {
+    if (Array.isArray(course && course.pars) && course.pars.length === 36) {
+      return course.pars.slice();
+    }
+    return [...basePars, ...basePars];
+  }
+
+  return basePars;
+}
+
+function ensureDraftSuddenDeathConfig() {
+  if (!draftConfig) return null;
+
+  let config = draftConfig.suddenDeathConfig;
+  if (!config || typeof config !== 'object') {
+    config = {};
+  }
+
+  const courseOptions = getAllCourses();
+
+  let course =
+    courseOptions.find(c => String(c.id) === String(config.courseId)) ||
+    courseOptions.find(c => String(c.id) === String(draftConfig.courseId));
+
+  if (!course) {
+    const fallbackPars =
+      Array.isArray(config.pars) && config.pars.length > 0
+        ? config.pars.slice()
+        : Array.isArray(draftConfig.pars) && draftConfig.pars.length > 0
+          ? draftConfig.pars.slice()
+          : Array(18).fill(4);
+
+    course = {
+      id:
+        config.courseId ||
+        draftConfig.courseId ||
+        'sudden_death_default',
+      name:
+        config.courseName ||
+        draftConfig.courseName ||
+        '현재 구장',
+      region: '',
+      pars: fallbackPars
+    };
+  }
+
+  if (!courseOptions.some(c => String(c.id) === String(course.id))) {
+    courseOptions.unshift(course);
+  }
+
+  const roundType = ['AB', 'CD', 'ALL36'].includes(config.roundType)
+    ? config.roundType
+    : 'AB';
+
+  config.enabled = config.enabled !== false;
+  config.courseId = course.id;
+  config.courseName = course.name || '구장';
+  config.roundType = roundType;
+  config.pars = getDraftSuddenDeathPars(course, roundType);
+
+  const requestedHole = parseInt(config.startHoleIndex, 10);
+  const validHole = Number.isInteger(requestedHole) ? requestedHole : 0;
+
+  config.startHoleIndex = Math.max(
+    0,
+    Math.min(validHole, config.pars.length - 1)
+  );
+
+  draftConfig.suddenDeathConfig = config;
+
+  return {
+    config,
+    courseOptions
+  };
+}
+
 function selectDraftRoundType(rtype) {
   if (!draftConfig) return;
+  if (!['AB', 'CD', 'ALL36'].includes(rtype)) return;
+
   draftConfig.roundType = rtype;
-  if (rtype === 'AB') draftConfig.roundName = 'A·B 코스 (18홀)';
-  else if (rtype === 'CD') draftConfig.roundName = 'C·D 코스 (18홀)';
-  else if (rtype === 'ALL36') draftConfig.roundName = '36홀 풀코스 (A~D)';
-  
-  const course = getAllCourses().find(c => c.id === draftConfig.courseId);
-  draftConfig.pars = getParsByCourseAndRound(course, rtype);
-  
+
+  if (rtype === 'AB') {
+    draftConfig.roundName = 'A·B 코스 (18홀)';
+  } else if (rtype === 'CD') {
+    draftConfig.roundName = 'C·D 코스 (18홀)';
+  } else {
+    draftConfig.roundName = '36홀 풀코스 (A~D)';
+  }
+
+  const course =
+    getAllCourses().find(c => String(c.id) === String(draftConfig.courseId)) || {
+      id: draftConfig.courseId,
+      name: draftConfig.courseName,
+      pars: draftConfig.pars
+    };
+
+  draftConfig.pars = getDraftSuddenDeathPars(course, rtype);
+
   const holeCount = draftConfig.pars.length;
-  draftConfig.groups.forEach(g => {
-    g.scores = g.players.map((_, pIdx) => {
-      const old = (g.scores && g.scores[pIdx]) ? g.scores[pIdx] : [];
-      const updated = Array(holeCount).fill(0);
-      for (let i = 0; i < Math.min(old.length, holeCount); i++) {
-        updated[i] = old[i];
+
+  draftConfig.groups.forEach(group => {
+    group.scores = group.players.map((_, playerIndex) => {
+      const oldScores =
+        group.scores && Array.isArray(group.scores[playerIndex])
+          ? group.scores[playerIndex]
+          : [];
+
+      const updatedScores = Array(holeCount).fill(0);
+
+      for (
+        let holeIndex = 0;
+        holeIndex < Math.min(oldScores.length, holeCount);
+        holeIndex++
+      ) {
+        updatedScores[holeIndex] = oldScores[holeIndex];
       }
-      return updated;
+
+      return updatedScores;
     });
   });
+
   renderCreateView();
 }
 
 function renderCreateView() {
   const container = document.getElementById('mainContent');
-  const availableCourses = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
+
+  if (!container || !draftConfig) return;
+
+  const availableCourses = getAllCourses().filter(c =>
+    isMatchingRegion(c, currentRegion)
+  );
+
+  const suddenDeathState = ensureDraftSuddenDeathConfig();
+
+  if (!suddenDeathState) return;
+
+  const sdConfig = suddenDeathState.config;
+  const sdCourseOptions = suddenDeathState.courseOptions;
+  const sdRoundType = sdConfig.roundType;
+
   container.innerHTML = `
-    if (!draftConfig.suddenDeathConfig) {
-    draftConfig.suddenDeathConfig = {
-      enabled: true,
-      courseId: draftConfig.courseId,
-      courseName: draftConfig.courseName,
-      roundType: draftConfig.roundType || 'AB',
-      startHoleIndex: 0,
-      pars: Array.isArray(draftConfig.pars)
-        ? draftConfig.pars.slice()
-        : Array(18).fill(4)
-    };
-  }
-
-  const sdConfig = draftConfig.suddenDeathConfig;
-  const sdCourseOptions = getAllCourses();
-
-  let sdCourse =
-    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
-    sdCourseOptions.find(c => String(c.id) === String(draftConfig.courseId));
-
-  if (!sdCourse) {
-    sdCourse = {
-      id: sdConfig.courseId || draftConfig.courseId || 'sudden_death_course',
-      name: sdConfig.courseName || draftConfig.courseName || '현재 구장',
-      region: '',
-      pars: Array.isArray(sdConfig.pars)
-        ? sdConfig.pars.slice()
-        : Array.isArray(draftConfig.pars)
-          ? draftConfig.pars.slice()
-          : Array(18).fill(4)
-    };
-    sdCourseOptions.unshift(sdCourse);
-  }
-
-  const sdRoundType = ['AB', 'CD', 'ALL36'].includes(sdConfig.roundType)
-    ? sdConfig.roundType
-    : 'AB';
-
-  sdConfig.roundType = sdRoundType;
-  sdConfig.courseId = sdCourse.id;
-  sdConfig.courseName = sdCourse.name;
-  sdConfig.pars = getParsByCourseAndRound(sdCourse, sdRoundType);
-
-  const requestedStartHole = parseInt(sdConfig.startHoleIndex, 10);
-  sdConfig.startHoleIndex = Number.isInteger(requestedStartHole)
-    ? Math.min(
-        Math.max(requestedStartHole, 0),
-        Math.max(0, sdConfig.pars.length - 1)
-      )
-    : 0;
     <div class="card">
       <div class="card-title">
-        <span>${draftConfig.matchType === 'normal' ? '👤 일반 대회 만들기' : '👥 단체 대회 만들기'}</span>
+        <span>
+          ${draftConfig.matchType === 'normal'
+            ? '👤 일반 대회 만들기'
+            : '👥 단체 대회 만들기'}
+        </span>
         <span class="badge badge-room">${draftConfig.roomCode}</span>
       </div>
-      <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">구장 선택 (${availableCourses.length}개 선택 가능)</label>
+
+      <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">
+        구장 선택 (${availableCourses.length}개 선택 가능)
+      </label>
+
       <div class="filter-tabs" style="margin-top:6px;">
-        ${REGIONS.map(r => `
-          <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="filterCreateCourseRegion('${r}')">${r}</button>
+        ${REGIONS.map(region => `
+          <button
+            class="filter-tab ${region === currentRegion ? 'active' : ''}"
+            onclick="filterCreateCourseRegion('${region}')"
+          >
+            ${region}
+          </button>
         `).join('')}
       </div>
-      <select class="input" style="margin-bottom:12px;" onchange="selectDraftCourse(this.value)">
-        ${availableCourses.map(c => `
-          <option value="${c.id}" ${c.id === draftConfig.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
+
+      <select
+        class="input"
+        style="margin-bottom:12px;"
+        onchange="selectDraftCourse(this.value)"
+      >
+        ${availableCourses.map(course => `
+          <option
+            value="${escapeParkGolfRuleHtml(String(course.id == null ? '' : course.id))}"
+            ${String(course.id) === String(draftConfig.courseId) ? 'selected' : ''}
+          >
+            ${escapeParkGolfRuleHtml(course.name || '구장')}
+            (${escapeParkGolfRuleHtml(course.region || '기타')})
+          </option>
         `).join('')}
       </select>
+
       <div style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">⛳ 라운드 코스 선택</label>
-          <span style="font-size:0.75rem; background:var(--light); color:var(--dark); padding:2px 8px; border-radius:12px; font-weight:700; border:1px solid var(--border);">${draftConfig.roundName || 'A·B 코스 (18홀)'}</span>
+          <label style="font-size:0.85rem; font-weight:700; color:var(--dark);">
+            ⛳ 라운드 코스 선택
+          </label>
+          <span style="font-size:0.75rem; background:var(--light); color:var(--dark); padding:2px 8px; border-radius:12px; font-weight:700; border:1px solid var(--border);">
+            ${draftConfig.roundName || 'A·B 코스 (18홀)'}
+          </span>
         </div>
+
         <div class="filter-tabs" style="margin-bottom:0;">
-          <button type="button" class="filter-tab ${draftConfig.roundType === 'AB' ? 'active' : ''}" onclick="selectDraftRoundType('AB')">A·B 코스 (18홀)</button>
-          <button type="button" class="filter-tab ${draftConfig.roundType === 'CD' ? 'active' : ''}" onclick="selectDraftRoundType('CD')">C·D 코스 (18홀)</button>
-          <button type="button" class="filter-tab ${draftConfig.roundType === 'ALL36' ? 'active' : ''}" onclick="selectDraftRoundType('ALL36')">36홀 풀코스 (A~D)</button>
+          <button
+            type="button"
+            class="filter-tab ${draftConfig.roundType === 'AB' ? 'active' : ''}"
+            onclick="selectDraftRoundType('AB')"
+          >
+            A·B 코스 (18홀)
+          </button>
+
+          <button
+            type="button"
+            class="filter-tab ${draftConfig.roundType === 'CD' ? 'active' : ''}"
+            onclick="selectDraftRoundType('CD')"
+          >
+            C·D 코스 (18홀)
+          </button>
+
+          <button
+            type="button"
+            class="filter-tab ${draftConfig.roundType === 'ALL36' ? 'active' : ''}"
+            onclick="selectDraftRoundType('ALL36')"
+          >
+            36홀 풀코스 (A~D)
+          </button>
         </div>
       </div>
-            <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+
+      <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <strong style="color:var(--dark);">🏆 1~3위 동점자 서든데스</strong>
+          <strong style="color:var(--dark);">
+            🏆 1~3위 동점자 서든데스
+          </strong>
+
           <label style="font-size:0.85rem; font-weight:700; white-space:nowrap;">
             <input
               type="checkbox"
@@ -1744,35 +1892,67 @@ function renderCreateView() {
         </div>
 
         <p style="font-size:0.78rem; color:var(--gray); line-height:1.45; margin:6px 0 10px;">
-          대회 전 서든데스 구장과 시작 홀을 정합니다.
+          대회 전에 서든데스 구장과 시작 홀을 정합니다.
           상위 3위에 영향을 주는 동점자를 대상으로 진행합니다.
         </p>
 
         <div style="display:${sdConfig.enabled ? 'block' : 'none'};">
-          <label style="font-size:0.82rem; font-weight:700;">서든데스 구장</label>
-          <select class="input" style="margin:4px 0 10px;" onchange="setDraftSuddenDeathCourse(this.value)">
-            ${sdCourseOptions.map(c => `
+          <label style="font-size:0.82rem; font-weight:700;">
+            서든데스 구장
+          </label>
+
+          <select
+            class="input"
+            style="margin:4px 0 10px;"
+            onchange="setDraftSuddenDeathCourse(this.value)"
+          >
+            ${sdCourseOptions.map(course => `
               <option
-                value="${escapeParkGolfRuleHtml(String(c.id == null ? '' : c.id))}"
-                ${String(c.id) === String(sdConfig.courseId) ? 'selected' : ''}
+                value="${escapeParkGolfRuleHtml(String(course.id == null ? '' : course.id))}"
+                ${String(course.id) === String(sdConfig.courseId) ? 'selected' : ''}
               >
-                ${escapeParkGolfRuleHtml(c.name || '구장')} (${escapeParkGolfRuleHtml(c.region || '기타')})
+                ${escapeParkGolfRuleHtml(course.name || '구장')}
+                (${escapeParkGolfRuleHtml(course.region || '기타')})
               </option>
             `).join('')}
           </select>
 
-          <label style="font-size:0.82rem; font-weight:700;">서든데스 코스</label>
-          <select class="input" style="margin:4px 0 10px;" onchange="setDraftSuddenDeathRoundType(this.value)">
-            <option value="AB" ${sdRoundType === 'AB' ? 'selected' : ''}>A·B 코스 (18홀)</option>
-            <option value="CD" ${sdRoundType === 'CD' ? 'selected' : ''}>C·D 코스 (18홀)</option>
-            <option value="ALL36" ${sdRoundType === 'ALL36' ? 'selected' : ''}>36홀 풀코스 (A~D)</option>
+          <label style="font-size:0.82rem; font-weight:700;">
+            서든데스 코스
+          </label>
+
+          <select
+            class="input"
+            style="margin:4px 0 10px;"
+            onchange="setDraftSuddenDeathRoundType(this.value)"
+          >
+            <option value="AB" ${sdRoundType === 'AB' ? 'selected' : ''}>
+              A·B 코스 (18홀)
+            </option>
+            <option value="CD" ${sdRoundType === 'CD' ? 'selected' : ''}>
+              C·D 코스 (18홀)
+            </option>
+            <option value="ALL36" ${sdRoundType === 'ALL36' ? 'selected' : ''}>
+              36홀 풀코스 (A~D)
+            </option>
           </select>
 
-          <label style="font-size:0.82rem; font-weight:700;">시작 홀</label>
-          <select class="input" style="margin:4px 0 8px;" onchange="setDraftSuddenDeathStartHole(this.value)">
+          <label style="font-size:0.82rem; font-weight:700;">
+            시작 홀
+          </label>
+
+          <select
+            class="input"
+            style="margin:4px 0 8px;"
+            onchange="setDraftSuddenDeathStartHole(this.value)"
+          >
             ${sdConfig.pars.map((par, index) => `
-              <option value="${index}" ${index === sdConfig.startHoleIndex ? 'selected' : ''}>
-                ${getHoleDisplayName(index, sdConfig.pars.length, sdRoundType)} · PAR ${Number(par) || 0}
+              <option
+                value="${index}"
+                ${index === sdConfig.startHoleIndex ? 'selected' : ''}
+              >
+                ${getHoleDisplayName(index, sdConfig.pars.length, sdRoundType)}
+                · PAR ${Number(par) || 0}
               </option>
             `).join('')}
           </select>
@@ -1782,123 +1962,186 @@ function renderCreateView() {
           </p>
         </div>
       </div>
-        ${draftConfig.groups.map((g, gIdx) => `
+
+      <div id="groupListContainer">
+        ${draftConfig.groups.map((group, groupIndex) => `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="color:var(--dark); text-wrap:balance;">${g.name} (선수 3~4명)</strong>
-              ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1 ? `
-                <button class="btn btn-sm btn-red" onclick="removeGroup(${gIdx})">삭제</button>
-              ` : ''}
+              <strong style="color:var(--dark); text-wrap:balance;">
+                ${escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`)}
+                (선수 3~4명)
+              </strong>
+
+              ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1
+                ? `<button class="btn btn-sm btn-red" onclick="removeGroup(${groupIndex})">삭제</button>`
+                : ''}
             </div>
-            ${g.players.map((p, pIdx) => `
+
+            ${group.players.map((playerName, playerIndex) => `
               <div style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
-                <span style="font-size:0.85rem; width:20px; text-align:center; font-weight:700; flex-shrink:0;">${pIdx + 1}</span>
-                <input type="text" class="input" style="padding:8px 10px;" value="${p}" onchange="updatePlayerName(${gIdx}, ${pIdx}, this.value)" placeholder="선수명" />
-                ${g.players.length > 3 ? `
-                  <button class="btn btn-sm btn-sub" onclick="removePlayer(${gIdx}, ${pIdx})" style="padding:6px 8px; flex-shrink:0;">✕</button>
-                ` : ''}
+                <span style="font-size:0.85rem; width:20px; text-align:center; font-weight:700; flex-shrink:0;">
+                  ${playerIndex + 1}
+                </span>
+
+                <input
+                  type="text"
+                  class="input"
+                  style="padding:8px 10px;"
+                  value="${escapeParkGolfRuleHtml(playerName)}"
+                  onchange="updatePlayerName(${groupIndex}, ${playerIndex}, this.value)"
+                  placeholder="선수명"
+                />
+
+                ${group.players.length > 3
+                  ? `
+                    <button
+                      class="btn btn-sm btn-sub"
+                      onclick="removePlayer(${groupIndex}, ${playerIndex})"
+                      style="padding:6px 8px; flex-shrink:0;"
+                    >
+                      ✕
+                    </button>
+                  `
+                  : ''}
               </div>
             `).join('')}
-            ${g.players.length < 4 ? `
-              <button class="btn btn-sm btn-outline" style="margin-top:4px;" onclick="addPlayerToGroup(${gIdx})">➕ 선수 추가 (최대 4명)</button>
-            ` : ''}
+
+            ${group.players.length < 4
+              ? `
+                <button
+                  class="btn btn-sm btn-outline"
+                  style="margin-top:4px;"
+                  onclick="addPlayerToGroup(${groupIndex})"
+                >
+                  ➕ 선수 추가 (최대 4명)
+                </button>
+              `
+              : ''}
           </div>
         `).join('')}
       </div>
-      ${draftConfig.matchType === 'team' ? `
-        <button class="btn btn-sub" onclick="addGroup()" style="margin-bottom:14px;">➕ 새 조(Group) 추가</button>
-      ` : ''}
+
+      ${draftConfig.matchType === 'team'
+        ? `
+          <button
+            class="btn btn-sub"
+            onclick="addGroup()"
+            style="margin-bottom:14px;"
+          >
+            ➕ 새 조(Group) 추가
+          </button>
+        `
+        : ''}
+
       <div class="grid-2">
-        <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
-        <button class="btn btn-green" onclick="finalizeCreateGame()">경기 시작하기 ⛳</button>
+        <button class="btn btn-sub" onclick="currentView='home'; render();">
+          취소
+        </button>
+        <button class="btn btn-green" onclick="finalizeCreateGame()">
+          경기 시작하기 ⛳
+        </button>
       </div>
     </div>
-    ${draftConfig.groups.map((g, gIdx) => `
   `;
 }
+
 function findDraftSuddenDeathCourse(courseId) {
-  const course = getAllCourses().find(
-    c => String(c.id) === String(courseId)
-  );
+  const targetId = String(courseId);
+  const course = getAllCourses().find(c => String(c.id) === targetId);
 
   if (course) return course;
 
-  if (
-    draftConfig &&
-    String(draftConfig.courseId) === String(courseId)
-  ) {
-    return {
-      id: draftConfig.courseId,
-      name: draftConfig.courseName || '현재 구장',
-      region: '',
-      pars: draftConfig.pars
-    };
+  if (draftConfig) {
+    const config = draftConfig.suddenDeathConfig || {};
+
+    if (String(config.courseId) === targetId) {
+      return {
+        id: config.courseId,
+        name: config.courseName || '현재 구장',
+        region: '',
+        pars: Array.isArray(config.pars) ? config.pars.slice() : draftConfig.pars
+      };
+    }
+
+    if (String(draftConfig.courseId) === targetId) {
+      return {
+        id: draftConfig.courseId,
+        name: draftConfig.courseName || '현재 구장',
+        region: '',
+        pars: Array.isArray(draftConfig.pars) ? draftConfig.pars.slice() : Array(18).fill(4)
+      };
+    }
   }
 
   return null;
 }
 
 function setDraftSuddenDeathEnabled(enabled) {
-  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+  if (!draftConfig) return;
 
-  draftConfig.suddenDeathConfig.enabled = Boolean(enabled);
+  const state = ensureDraftSuddenDeathConfig();
+  if (!state) return;
+
+  state.config.enabled = Boolean(enabled);
   renderCreateView();
 }
 
 function setDraftSuddenDeathCourse(courseId) {
-  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+  if (!draftConfig) return;
 
+  const state = ensureDraftSuddenDeathConfig();
   const course = findDraftSuddenDeathCourse(courseId);
-  if (!course) {
+
+  if (!state || !course) {
     alert('서든데스 구장 정보를 찾을 수 없습니다.');
     return;
   }
 
-  const config = draftConfig.suddenDeathConfig;
-  config.courseId = course.id;
-  config.courseName = course.name;
-  config.pars = getParsByCourseAndRound(course, config.roundType || 'AB');
-  config.startHoleIndex = 0;
+  state.config.courseId = course.id;
+  state.config.courseName = course.name || '구장';
+  state.config.pars = getDraftSuddenDeathPars(
+    course,
+    state.config.roundType || 'AB'
+  );
+  state.config.startHoleIndex = 0;
 
   renderCreateView();
 }
 
 function setDraftSuddenDeathRoundType(roundType) {
-  if (
-    !draftConfig ||
-    !draftConfig.suddenDeathConfig ||
-    !['AB', 'CD', 'ALL36'].includes(roundType)
-  ) {
+  if (!draftConfig) return;
+  if (!['AB', 'CD', 'ALL36'].includes(roundType)) return;
+
+  const state = ensureDraftSuddenDeathConfig();
+  if (!state) return;
+
+  const course = findDraftSuddenDeathCourse(state.config.courseId);
+  if (!course) {
+    alert('서든데스 구장 정보를 찾을 수 없습니다.');
     return;
   }
 
-  const config = draftConfig.suddenDeathConfig;
-  const course = findDraftSuddenDeathCourse(config.courseId);
-  if (!course) return;
-
-  config.roundType = roundType;
-  config.pars = getParsByCourseAndRound(course, roundType);
-  config.startHoleIndex = Math.min(
-    Number(config.startHoleIndex) || 0,
-    config.pars.length - 1
-  );
+  state.config.roundType = roundType;
+  state.config.pars = getDraftSuddenDeathPars(course, roundType);
+  state.config.startHoleIndex = 0;
 
   renderCreateView();
 }
 
 function setDraftSuddenDeathStartHole(value) {
-  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+  if (!draftConfig) return;
+
+  const state = ensureDraftSuddenDeathConfig();
+  if (!state) return;
 
   const index = parseInt(value, 10);
-  const pars = draftConfig.suddenDeathConfig.pars;
 
   if (
     Number.isInteger(index) &&
-    Array.isArray(pars) &&
     index >= 0 &&
-    index < pars.length
+    index < state.config.pars.length
   ) {
-    draftConfig.suddenDeathConfig.startHoleIndex = index;
+    state.config.startHoleIndex = index;
   }
 }
 function filterCreateCourseRegion(r) {
