@@ -2256,19 +2256,73 @@ function setHole(idx) {
   renderPlayView();
 }
 
-function adjustScore(pIdx, delta) {
-  const g = activeGame.groups[currentGroupIndex];
-  if (!g.scores) g.scores = [];
-  if (!g.scores[pIdx]) g.scores[pIdx] = Array(activeGame.pars.length).fill(0);
-  
-  const cur = g.scores[pIdx][currentHoleIndex] || 0;
-  const updated = Math.max(0, cur + delta);
-  g.scores[pIdx][currentHoleIndex] = updated;
-  saveActiveGameLocally();
-  syncGameToFirebase(activeGame);
-  renderPlayView();
-}
+async function adjustScore(pIdx, delta) {
+  if (!activeGame) return;
 
+  const roomCode = activeGame.roomCode;
+  const groupIndex = Number(currentGroupIndex);
+  const holeIndex = Number(currentHoleIndex);
+  const playerIndex = Number(pIdx);
+  const amount = Number(delta);
+
+  if (!evaluateMyRole()) {
+    showToast('이 조의 기록원만 점수를 입력할 수 있습니다.');
+    return;
+  }
+
+  const group = activeGame.groups && activeGame.groups[groupIndex];
+  const holeCount = Array.isArray(activeGame.pars) ? activeGame.pars.length : 0;
+
+  if (
+    !roomCode ||
+    !group ||
+    !Number.isInteger(playerIndex) ||
+    playerIndex < 0 ||
+    playerIndex >= group.players.length ||
+    !Number.isInteger(holeIndex) ||
+    holeIndex < 0 ||
+    holeIndex >= holeCount ||
+    !Number.isFinite(amount)
+  ) {
+    return;
+  }
+
+  // Firebase가 없는 로컬 모드
+  if (!db) {
+    if (!Array.isArray(group.scores)) group.scores = [];
+    if (!Array.isArray(group.scores[playerIndex])) {
+      group.scores[playerIndex] = Array(holeCount).fill(0);
+    }
+
+    const currentScore = Number(group.scores[playerIndex][holeIndex]) || 0;
+    group.scores[playerIndex][holeIndex] = Math.max(0, currentScore + amount);
+
+    saveActiveGameLocally();
+    renderPlayView();
+    return;
+  }
+
+  try {
+    const scoreRef = db.ref(
+      `rooms/${roomCode}/groups/${groupIndex}/scores/${playerIndex}/${holeIndex}`
+    );
+
+    // 점수 한 칸만 읽고 더하거나 빼므로 다른 조의 점수와 충돌하지 않습니다.
+    await scoreRef.transaction(currentValue => {
+      const parsed = Number(currentValue);
+      const currentScore =
+        Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+
+      return Math.max(0, currentScore + amount);
+    });
+
+    // 방 전체 데이터는 다시 저장하지 않습니다.
+    // 기존 listenFirebaseRoom()이 Firebase 변경 사항을 받아 화면과 로컬 기록을 갱신합니다.
+  } catch (err) {
+    console.error('점수 저장 실패:', err);
+    showToast('점수 저장에 실패했습니다. 연결 상태를 확인해 주세요.');
+  }
+}
 let updateCourseRegion = '전체';
 let updateRoundType = 'AB';
 function showCourseUpdateModal() {
@@ -2307,40 +2361,145 @@ function showCourseUpdateModal() {
     </div>
   `;
 }
+function numericFirebaseArray(value) {
+  if (Array.isArray(value)) return value.slice();
 
-function applyCourseUpdate() {
-  const selId = document.getElementById('selectUpdateCourse').value;
-  const course = getAllCourses().find(c => c.id === selId);
-  if (!course) return;
-  const rtype = updateRoundType || 'AB';
-  activeGame.courseId = course.id;
-  activeGame.courseName = course.name;
-  activeGame.roundType = rtype;
-  if (rtype === 'AB') activeGame.roundName = 'A·B 코스 (18홀)';
-  else if (rtype === 'CD') activeGame.roundName = 'C·D 코스 (18홀)';
-  else if (rtype === 'ALL36') activeGame.roundName = '36홀 풀코스 (A~D)';
-  activeGame.pars = getParsByCourseAndRound(course, rtype);
-  
-  const holeCount = activeGame.pars.length;
-  if (currentHoleIndex >= holeCount) currentHoleIndex = 0;
-  activeGame.groups.forEach(g => {
-    if (!g.scores) g.scores = [];
-    g.players.forEach((_, pIdx) => {
-      const old = g.scores[pIdx] || [];
-      const updated = Array(holeCount).fill(0);
-      for (let i = 0; i < Math.min(old.length, holeCount); i++) {
-        updated[i] = old[i];
-      }
-      g.scores[pIdx] = updated;
-    });
-  });
-  saveActiveGameLocally();
-  syncGameToFirebase(activeGame);
-  closeModal();
-  alert(`구장 정보가 [${course.name} - ${activeGame.roundName}]으로 업데이트되었습니다.`);
-  renderPlayView();
+  if (value && typeof value === 'object') {
+    return Object.keys(value)
+      .filter(key => /^\d+$/.test(key))
+      .sort((a, b) => Number(a) - Number(b))
+      .map(key => value[key]);
+  }
+
+  return [];
 }
 
+function resizeGroupScoreArrays(groups, newHoleCount, oldHoleCount) {
+  const safeNewCount = Math.max(0, Math.floor(Number(newHoleCount) || 0));
+  const safeOldCount = Math.max(0, Math.floor(Number(oldHoleCount) || 0));
+  const groupList = numericFirebaseArray(groups);
+
+  groupList.forEach(group => {
+    if (!group || typeof group !== 'object') return;
+
+    const players = numericFirebaseArray(group.players);
+    const oldPlayerScores = numericFirebaseArray(group.scores);
+    const resizedPlayerScores = oldPlayerScores.slice();
+
+    players.forEach((_, playerIndex) => {
+      const oldScores = numericFirebaseArray(oldPlayerScores[playerIndex]);
+      const resizedScores = Array(safeNewCount).fill(0);
+      const copyCount = Math.min(
+        oldScores.length,
+        safeOldCount,
+        safeNewCount
+      );
+
+      for (let holeIndex = 0; holeIndex < copyCount; holeIndex++) {
+        const score = Number(oldScores[holeIndex]);
+        resizedScores[holeIndex] =
+          Number.isFinite(score) && score >= 0 ? score : 0;
+      }
+
+      resizedPlayerScores[playerIndex] = resizedScores;
+    });
+
+    group.scores = resizedPlayerScores;
+  });
+}
+
+async function applyCourseUpdate() {
+  const selectEl = document.getElementById('selectUpdateCourse');
+  if (!selectEl || !activeGame) return;
+
+  const courseId = selectEl.value;
+  const course = getAllCourses().find(item => item.id === courseId);
+  if (!course) return;
+
+  const roomCode = activeGame.roomCode;
+  const roundType = updateRoundType || 'AB';
+  const nextPars = getParsByCourseAndRound(course, roundType);
+
+  let roundName = 'A·B 코스 (18홀)';
+  if (roundType === 'CD') {
+    roundName = 'C·D 코스 (18홀)';
+  } else if (roundType === 'ALL36') {
+    roundName = '36홀 풀코스 (A~D)';
+  }
+
+  if (db && roomCode) {
+    const roomRef = db.ref(`rooms/${roomCode}`);
+
+    try {
+      const result = await roomRef.transaction(currentGame => {
+        if (!currentGame) return;
+
+        const oldHoleCount = Array.isArray(currentGame.pars)
+          ? currentGame.pars.length
+          : 0;
+
+        currentGame.courseId = course.id;
+        currentGame.courseName = course.name;
+        currentGame.roundType = roundType;
+        currentGame.roundName = roundName;
+        currentGame.pars = nextPars.slice();
+
+        resizeGroupScoreArrays(
+          currentGame.groups,
+          nextPars.length,
+          oldHoleCount
+        );
+
+        return currentGame;
+      });
+
+      const resultGame = result.snapshot ? result.snapshot.val() : null;
+
+      if (!result.committed || !resultGame) {
+        alert('구장 정보를 업데이트하지 못했습니다. 방 데이터를 확인해 주세요.');
+        return;
+      }
+
+      // 트랜잭션 직후의 최신 데이터도 한 번 확인합니다.
+      try {
+        const latestSnapshot = await roomRef.once('value');
+        activeGame = latestSnapshot.val() || resultGame;
+      } catch (readError) {
+        activeGame = resultGame;
+      }
+    } catch (err) {
+      console.error('구장 업데이트 실패:', err);
+      alert('구장 정보 업데이트 실패: ' + (err.message || '알 수 없는 오류'));
+      return;
+    }
+  } else {
+    const oldHoleCount = Array.isArray(activeGame.pars)
+      ? activeGame.pars.length
+      : 0;
+
+    resizeGroupScoreArrays(
+      activeGame.groups,
+      nextPars.length,
+      oldHoleCount
+    );
+
+    activeGame.courseId = course.id;
+    activeGame.courseName = course.name;
+    activeGame.roundType = roundType;
+    activeGame.roundName = roundName;
+    activeGame.pars = nextPars.slice();
+  }
+
+  if (currentHoleIndex >= activeGame.pars.length) {
+    currentHoleIndex = 0;
+  }
+
+  saveActiveGameLocally();
+  closeModal();
+
+  alert(`구장 정보가 [${course.name} - ${roundName}]으로 업데이트되었습니다.`);
+  renderPlayView();
+}
 function openCourseManageModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -2455,21 +2614,68 @@ function showDelegationModal() {
   `;
 }
 
-function delegateRole(idx) {
-  const g = activeGame.groups[currentGroupIndex];
-  const targetPlayerName = g.players[idx] || (idx + 1) + '번 선수';
-  if (!confirm(`[${targetPlayerName}] 님에게 기록원 권한을 넘기시겠습니까?\n권한을 넘긴 후에는 해당 선수의 기기에서 타수를 입력하게 됩니다.`)) {
+async function delegateRole(idx) {
+  if (!activeGame) return;
+
+  const groupIndex = Number(currentGroupIndex);
+  const playerIndex = Number(idx);
+  const group = activeGame.groups && activeGame.groups[groupIndex];
+
+  if (
+    !group ||
+    !Number.isInteger(playerIndex) ||
+    playerIndex < 0 ||
+    playerIndex >= group.players.length
+  ) {
     return;
   }
-  g.recorderIndex = Number(idx);
-  evaluateMyRole();
-  saveActiveGameLocally();
-  syncGameToFirebase(activeGame);
-  closeModal();
-  alert(`기록원 권한이 [${targetPlayerName}] 님에게 위임되었습니다.`);
-  renderPlayView();
-}
 
+  if (!evaluateMyRole()) {
+    alert('현재 기록원만 기록원 권한을 넘길 수 있습니다.');
+    return;
+  }
+
+  const targetPlayerName =
+    group.players[playerIndex] || `${playerIndex + 1}번 선수`;
+
+  if (
+    !confirm(
+      `[${targetPlayerName}] 님에게 기록원 권한을 넘기시겠습니까?\n` +
+      '권한을 넘긴 후에는 해당 선수의 기기에서 타수를 입력하게 됩니다.'
+    )
+  ) {
+    return;
+  }
+
+  const roomCode = activeGame.roomCode;
+
+  try {
+    if (db && roomCode) {
+      await db
+        .ref(`rooms/${roomCode}/groups/${groupIndex}/recorderIndex`)
+        .set(playerIndex);
+    }
+
+    // 방 전체가 아니라 현재 조의 기록원 번호만 변경합니다.
+    if (
+      activeGame &&
+      activeGame.roomCode === roomCode &&
+      activeGame.groups &&
+      activeGame.groups[groupIndex]
+    ) {
+      activeGame.groups[groupIndex].recorderIndex = playerIndex;
+      evaluateMyRole();
+      saveActiveGameLocally();
+    }
+
+    closeModal();
+    alert(`기록원 권한이 [${targetPlayerName}] 님에게 위임되었습니다.`);
+    renderPlayView();
+  } catch (err) {
+    console.error('기록원 변경 실패:', err);
+    alert('기록원 변경 실패: ' + (err.message || '알 수 없는 오류'));
+  }
+}
 function promptExitGame() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
