@@ -2175,6 +2175,12 @@ function renderPlayView() {
       </div>
       ${canEdit ? `
         <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              ${sdConfig && sdConfig.enabled ? `
+        <div style="margin-top:8px; padding:7px 9px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.78rem; color:var(--dark);">
+          🏆 서든데스 예정: ${escapeParkGolfRuleHtml(sdConfig.courseName || '구장')} ·
+          ${escapeParkGolfRuleHtml(sdHoleName)} (PAR ${Number(sdPars[sdHoleIndex]) || 0})
+        </div>
+      ` : ''}
           <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장/코스 업데이트</button>
         </div>
       ` : ''}
