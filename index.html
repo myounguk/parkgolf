@@ -2048,7 +2048,196 @@ function renderPlayView() {
     </div>
   `;
 }
+function getGameStandings() {
+  if (!activeGame || !Array.isArray(activeGame.groups)) return [];
 
+  const holeCount = Array.isArray(activeGame.pars)
+    ? activeGame.pars.length
+    : 0;
+
+  const standings = [];
+
+  activeGame.groups.forEach((groupValue, groupIndex) => {
+    const group = groupValue || {};
+    const players = Array.isArray(group.players) ? group.players : [];
+
+    players.forEach((playerName, playerIndex) => {
+      const scores =
+        group.scores && Array.isArray(group.scores[playerIndex])
+          ? group.scores[playerIndex]
+          : [];
+
+      let total = 0;
+      let enteredHoles = 0;
+
+      for (let holeIndex = 0; holeIndex < holeCount; holeIndex++) {
+        const score = Number(scores[holeIndex]);
+
+        // 0점은 미입력으로 처리
+        if (Number.isFinite(score) && score > 0) {
+          total += score;
+          enteredHoles++;
+        }
+      }
+
+      standings.push({
+        playerName: String(playerName || `선수 ${playerIndex + 1}`),
+        groupName: String(group.name || `${groupIndex + 1}조`),
+        groupIndex,
+        playerIndex,
+        total,
+        enteredHoles,
+        holeCount,
+        isComplete: holeCount > 0 && enteredHoles === holeCount,
+        rank: null
+      });
+    });
+  });
+
+  // 모든 홀을 완료한 선수를 먼저, 완료 선수는 총타수 오름차순으로 정렬
+  standings.sort((a, b) => {
+    if (a.isComplete !== b.isComplete) {
+      return a.isComplete ? -1 : 1;
+    }
+
+    if (a.isComplete && b.isComplete) {
+      return (
+        a.total - b.total ||
+        a.groupIndex - b.groupIndex ||
+        a.playerIndex - b.playerIndex
+      );
+    }
+
+    // 미완료 선수는 입력한 홀 수가 많은 순서로 표시
+    return (
+      b.enteredHoles - a.enteredHoles ||
+      a.total - b.total ||
+      a.groupIndex - b.groupIndex ||
+      a.playerIndex - b.playerIndex
+    );
+  });
+
+  // 동타는 공동 순위로 처리합니다. 예: 1위, 1위, 3위
+  let completedPosition = 0;
+  let previousTotal = null;
+  let previousRank = 0;
+
+  standings.forEach(player => {
+    if (!player.isComplete) return;
+
+    completedPosition++;
+
+    if (player.total !== previousTotal) {
+      previousRank = completedPosition;
+      previousTotal = player.total;
+    }
+
+    player.rank = previousRank;
+  });
+
+  return standings;
+}
+
+function openGameStandingsModal() {
+  if (!activeGame) return;
+
+  const standings = getGameStandings();
+  const holeCount = Array.isArray(activeGame.pars)
+    ? activeGame.pars.length
+    : 0;
+  const completedCount = standings.filter(player => player.isComplete).length;
+  const courseName = activeGame.courseName || '파크골프장';
+  const roundName = activeGame.roundName || `${holeCount}홀`;
+
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:440px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 style="color:var(--dark); font-size:1.15rem; margin-bottom:4px;">
+              🏆 전체 참가자 순위
+            </h3>
+            <div style="font-size:0.8rem; color:var(--gray);">
+              ${escapeParkGolfRuleHtml(courseName)} ·
+              ${escapeParkGolfRuleHtml(roundName)}
+            </div>
+          </div>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="padding:9px 10px; margin-bottom:10px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.82rem; color:var(--dark); font-weight:700;">
+          참가자 ${standings.length}명 · 완료 ${completedCount}명
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:7px; max-height:55vh; overflow-y:auto;">
+          ${
+            standings.length === 0
+              ? `
+                <p style="text-align:center; color:var(--gray); padding:20px 0;">
+                  표시할 참가자가 없습니다.
+                </p>
+              `
+              : standings.map(player => {
+                  const rankText = player.isComplete
+                    ? `${player.rank}위`
+                    : '—';
+
+                  const progressText = player.isComplete
+                    ? '전체 홀 입력 완료'
+                    : player.enteredHoles > 0
+                      ? `진행 중 · ${player.enteredHoles}/${player.holeCount}홀`
+                      : `미입력 · 0/${player.holeCount}홀`;
+
+                  const scoreText = player.total > 0
+                    ? `${player.total}타${player.isComplete ? '' : '*'}`
+                    : '—';
+
+                  const rankBackground = player.rank === 1
+                    ? '#fef3c7'
+                    : player.isComplete
+                      ? '#eaf3ed'
+                      : '#f3f4f6';
+
+                  return `
+                    <div style="display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:8px; align-items:center; padding:10px; border:1px solid var(--border); border-radius:9px; background:#fff;">
+                      <div style="text-align:center; font-weight:800; color:var(--dark); background:${rankBackground}; padding:7px 3px; border-radius:7px;">
+                        ${rankText}
+                      </div>
+
+                      <div style="min-width:0;">
+                        <div style="font-weight:800; color:var(--text); overflow-wrap:anywhere;">
+                          ${escapeParkGolfRuleHtml(player.playerName)}
+                        </div>
+                        <div style="font-size:0.76rem; color:var(--gray); margin-top:3px;">
+                          ${escapeParkGolfRuleHtml(player.groupName)} · ${progressText}
+                        </div>
+                      </div>
+
+                      <div style="font-weight:900; color:var(--dark); white-space:nowrap;">
+                        ${scoreText}
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+          }
+        </div>
+
+        <p style="font-size:0.75rem; color:var(--gray); line-height:1.5; margin-top:10px;">
+          모든 홀을 입력한 선수만 공식 순위에 반영됩니다.
+          미완료 선수의 타수는 현재 입력된 홀까지의 합계이며,
+          동타는 공동 순위입니다.
+        </p>
+
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal()">
+          닫기
+        </button>
+      </div>
+    </div>
+  `;
+}
 function switchGroup(idx) {
   currentGroupIndex = idx;
   renderPlayView();
