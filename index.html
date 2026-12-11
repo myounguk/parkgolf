@@ -1611,7 +1611,15 @@ function startNewDraft(type) {
         scores: Array(4).fill(0).map(() => Array(pars.length).fill(0))
       }
     ],
-    presence: {}
+        presence: {},
+    suddenDeathConfig: {
+      enabled: true,
+      courseId: defaultCourse.id,
+      courseName: defaultCourse.name,
+      roundType: defaultRoundType,
+      startHoleIndex: 0,
+      pars: pars.slice()
+    }
   };
   currentView = 'create';
   render();
@@ -1673,6 +1681,58 @@ function renderCreateView() {
         </div>
       </div>
       <div id="groupListContainer">
+            <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="color:var(--dark);">🏆 1~3위 동점자 서든데스</strong>
+          <label style="font-size:0.85rem; font-weight:700; white-space:nowrap;">
+            <input
+              type="checkbox"
+              ${sdConfig.enabled ? 'checked' : ''}
+              onchange="setDraftSuddenDeathEnabled(this.checked)"
+            />
+            사용
+          </label>
+        </div>
+
+        <p style="font-size:0.78rem; color:var(--gray); line-height:1.45; margin:6px 0 10px;">
+          대회 전 서든데스 구장과 시작 홀을 정합니다.
+          상위 3위에 영향을 주는 동점자를 대상으로 진행합니다.
+        </p>
+
+        <div style="display:${sdConfig.enabled ? 'block' : 'none'};">
+          <label style="font-size:0.82rem; font-weight:700;">서든데스 구장</label>
+          <select class="input" style="margin:4px 0 10px;" onchange="setDraftSuddenDeathCourse(this.value)">
+            ${sdCourseOptions.map(c => `
+              <option
+                value="${escapeParkGolfRuleHtml(String(c.id == null ? '' : c.id))}"
+                ${String(c.id) === String(sdConfig.courseId) ? 'selected' : ''}
+              >
+                ${escapeParkGolfRuleHtml(c.name || '구장')} (${escapeParkGolfRuleHtml(c.region || '기타')})
+              </option>
+            `).join('')}
+          </select>
+
+          <label style="font-size:0.82rem; font-weight:700;">서든데스 코스</label>
+          <select class="input" style="margin:4px 0 10px;" onchange="setDraftSuddenDeathRoundType(this.value)">
+            <option value="AB" ${sdRoundType === 'AB' ? 'selected' : ''}>A·B 코스 (18홀)</option>
+            <option value="CD" ${sdRoundType === 'CD' ? 'selected' : ''}>C·D 코스 (18홀)</option>
+            <option value="ALL36" ${sdRoundType === 'ALL36' ? 'selected' : ''}>36홀 풀코스 (A~D)</option>
+          </select>
+
+          <label style="font-size:0.82rem; font-weight:700;">시작 홀</label>
+          <select class="input" style="margin:4px 0 8px;" onchange="setDraftSuddenDeathStartHole(this.value)">
+            ${sdConfig.pars.map((par, index) => `
+              <option value="${index}" ${index === sdConfig.startHoleIndex ? 'selected' : ''}>
+                ${getHoleDisplayName(index, sdConfig.pars.length, sdRoundType)} · PAR ${Number(par) || 0}
+              </option>
+            `).join('')}
+          </select>
+
+          <p style="font-size:0.75rem; color:var(--mid); line-height:1.45;">
+            동타가 계속되면 다음 홀로 진행하고, 마지막 홀 다음은 시작 홀로 돌아갑니다.
+          </p>
+        </div>
+      </div>
         ${draftConfig.groups.map((g, gIdx) => `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -1706,7 +1766,91 @@ function renderCreateView() {
     </div>
   `;
 }
+function findDraftSuddenDeathCourse(courseId) {
+  const course = getAllCourses().find(
+    c => String(c.id) === String(courseId)
+  );
 
+  if (course) return course;
+
+  if (
+    draftConfig &&
+    String(draftConfig.courseId) === String(courseId)
+  ) {
+    return {
+      id: draftConfig.courseId,
+      name: draftConfig.courseName || '현재 구장',
+      region: '',
+      pars: draftConfig.pars
+    };
+  }
+
+  return null;
+}
+
+function setDraftSuddenDeathEnabled(enabled) {
+  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+
+  draftConfig.suddenDeathConfig.enabled = Boolean(enabled);
+  renderCreateView();
+}
+
+function setDraftSuddenDeathCourse(courseId) {
+  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+
+  const course = findDraftSuddenDeathCourse(courseId);
+  if (!course) {
+    alert('서든데스 구장 정보를 찾을 수 없습니다.');
+    return;
+  }
+
+  const config = draftConfig.suddenDeathConfig;
+  config.courseId = course.id;
+  config.courseName = course.name;
+  config.pars = getParsByCourseAndRound(course, config.roundType || 'AB');
+  config.startHoleIndex = 0;
+
+  renderCreateView();
+}
+
+function setDraftSuddenDeathRoundType(roundType) {
+  if (
+    !draftConfig ||
+    !draftConfig.suddenDeathConfig ||
+    !['AB', 'CD', 'ALL36'].includes(roundType)
+  ) {
+    return;
+  }
+
+  const config = draftConfig.suddenDeathConfig;
+  const course = findDraftSuddenDeathCourse(config.courseId);
+  if (!course) return;
+
+  config.roundType = roundType;
+  config.pars = getParsByCourseAndRound(course, roundType);
+  config.startHoleIndex = Math.min(
+    Number(config.startHoleIndex) || 0,
+    config.pars.length - 1
+  );
+
+  renderCreateView();
+}
+
+function setDraftSuddenDeathStartHole(value) {
+  if (!draftConfig || !draftConfig.suddenDeathConfig) return;
+
+  const index = parseInt(value, 10);
+  const pars = draftConfig.suddenDeathConfig.pars;
+
+  if (
+    Number.isInteger(index) &&
+    Array.isArray(pars) &&
+    index >= 0 &&
+    index < pars.length
+  ) {
+    draftConfig.suddenDeathConfig.startHoleIndex = index;
+  }
+}
 function filterCreateCourseRegion(r) {
   currentRegion = r;
   const filtered = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
@@ -1776,7 +1920,56 @@ function removeGroup(idx) {
     renderCreateView();
   }
 }
+  if (!draftConfig.suddenDeathConfig) {
+    draftConfig.suddenDeathConfig = {
+      enabled: true,
+      courseId: draftConfig.courseId,
+      courseName: draftConfig.courseName,
+      roundType: draftConfig.roundType || 'AB',
+      startHoleIndex: 0,
+      pars: Array.isArray(draftConfig.pars) ? draftConfig.pars.slice() : Array(18).fill(4)
+    };
+  }
 
+  const sdConfig = draftConfig.suddenDeathConfig;
+  const sdCourseOptions = getAllCourses();
+
+  const currentDraftCourse =
+    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
+    sdCourseOptions.find(c => String(c.id) === String(draftConfig.courseId)) ||
+    {
+      id: draftConfig.courseId,
+      name: draftConfig.courseName || '현재 구장',
+      region: '',
+      pars: draftConfig.pars
+    };
+
+  if (!sdCourseOptions.some(c => String(c.id) === String(currentDraftCourse.id))) {
+    sdCourseOptions.unshift(currentDraftCourse);
+  }
+
+  const sdCourse =
+    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
+    sdCourseOptions[0];
+
+  const sdRoundType = ['AB', 'CD', 'ALL36'].includes(sdConfig.roundType)
+    ? sdConfig.roundType
+    : 'AB';
+
+  sdConfig.roundType = sdRoundType;
+  sdConfig.courseId = sdCourse.id;
+  sdConfig.courseName = sdCourse.name;
+  sdConfig.pars = getParsByCourseAndRound(sdCourse, sdRoundType);
+
+  const configuredStartHole = Number(sdConfig.startHoleIndex);
+  const safeStartHole = Number.isInteger(configuredStartHole)
+    ? configuredStartHole
+    : 0;
+
+  sdConfig.startHoleIndex = Math.max(
+    0,
+    Math.min(safeStartHole, sdConfig.pars.length - 1)
+  );
 function updatePlayerName(gIdx, pIdx, val) {
   draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
 }
@@ -1944,6 +2137,29 @@ function renderPlayView() {
   }
   const onlineInGroup = countOnlinePlayers(currentGroupIndex);
   const container = document.getElementById('mainContent');
+    const sdConfig = activeGame.suddenDeathConfig || null;
+  const sdPars = sdConfig && Array.isArray(sdConfig.pars)
+    ? sdConfig.pars
+    : [];
+
+  const configuredSdIndex = Number(sdConfig && sdConfig.startHoleIndex);
+  const sdHoleIndex = sdPars.length
+    ? Math.max(
+        0,
+        Math.min(
+          Number.isInteger(configuredSdIndex) ? configuredSdIndex : 0,
+          sdPars.length - 1
+        )
+      )
+    : 0;
+
+  const sdHoleName = sdPars.length
+    ? getHoleDisplayName(
+        sdHoleIndex,
+        sdPars.length,
+        sdConfig.roundType || 'AB'
+      )
+    : '';
   container.innerHTML = `
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
