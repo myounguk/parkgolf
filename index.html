@@ -2039,7 +2039,10 @@ function renderPlayView() {
         `;
       }).join('')}
     </div>
-    <div class="grid-2" style="margin-top:14px;">
+       <button class="btn btn-green" style="margin-top:14px;" onclick="openGameStandingsModal()">
+      🏆 전체 참가자 순위 보기
+    </button>
+    <div class="grid-2" style="margin-top:10px;">
       <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
       <button class="btn btn-gold" onclick="openScorecardPreviewModal()">📸 스코어카드 저장</button>
     </div>
