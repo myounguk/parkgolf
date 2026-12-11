@@ -1653,6 +1653,56 @@ function renderCreateView() {
   const container = document.getElementById('mainContent');
   const availableCourses = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
   container.innerHTML = `
+    if (!draftConfig.suddenDeathConfig) {
+    draftConfig.suddenDeathConfig = {
+      enabled: true,
+      courseId: draftConfig.courseId,
+      courseName: draftConfig.courseName,
+      roundType: draftConfig.roundType || 'AB',
+      startHoleIndex: 0,
+      pars: Array.isArray(draftConfig.pars)
+        ? draftConfig.pars.slice()
+        : Array(18).fill(4)
+    };
+  }
+
+  const sdConfig = draftConfig.suddenDeathConfig;
+  const sdCourseOptions = getAllCourses();
+
+  let sdCourse =
+    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
+    sdCourseOptions.find(c => String(c.id) === String(draftConfig.courseId));
+
+  if (!sdCourse) {
+    sdCourse = {
+      id: sdConfig.courseId || draftConfig.courseId || 'sudden_death_course',
+      name: sdConfig.courseName || draftConfig.courseName || '현재 구장',
+      region: '',
+      pars: Array.isArray(sdConfig.pars)
+        ? sdConfig.pars.slice()
+        : Array.isArray(draftConfig.pars)
+          ? draftConfig.pars.slice()
+          : Array(18).fill(4)
+    };
+    sdCourseOptions.unshift(sdCourse);
+  }
+
+  const sdRoundType = ['AB', 'CD', 'ALL36'].includes(sdConfig.roundType)
+    ? sdConfig.roundType
+    : 'AB';
+
+  sdConfig.roundType = sdRoundType;
+  sdConfig.courseId = sdCourse.id;
+  sdConfig.courseName = sdCourse.name;
+  sdConfig.pars = getParsByCourseAndRound(sdCourse, sdRoundType);
+
+  const requestedStartHole = parseInt(sdConfig.startHoleIndex, 10);
+  sdConfig.startHoleIndex = Number.isInteger(requestedStartHole)
+    ? Math.min(
+        Math.max(requestedStartHole, 0),
+        Math.max(0, sdConfig.pars.length - 1)
+      )
+    : 0;
     <div class="card">
       <div class="card-title">
         <span>${draftConfig.matchType === 'normal' ? '👤 일반 대회 만들기' : '👥 단체 대회 만들기'}</span>
