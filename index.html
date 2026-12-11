@@ -19,21 +19,21 @@
   <meta name="twitter:image" content="park.png?v=2">
   <meta name="description" content="동반자 실시간 스코어 동기화, 스마트 만보기, 18홀/36홀 라운드 기록">
   <meta name="theme-color" content="#246738" />
-  
+
   <!-- iOS(아이폰) 홈 화면 추가 시 앱 아이콘 및 타이틀 설정 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="파크골프" />
   <link rel="apple-touch-icon" sizes="180x180" href="park.png">
   <link rel="icon" type="image/png" href="park.png" />
-  
+
   <link rel="manifest" href="manifest.json" />
   <!-- Firebase Compat CDN -->
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
   <!-- Firebase 관리자 로그인용 인증 스크립트 -->
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
-  
+
   <!-- html2canvas for High Quality Retina Capture -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
@@ -423,57 +423,52 @@
       word-break: keep-all;
     }
     /* 휴대폰 스코어카드 표 너비 및 이미지 잘림 보정 */
-@media (max-width: 520px) {
-  #captureScorecardTarget {
-    max-width: 100% !important;
-    min-width: 0 !important;
-    padding: 10px !important;
-  }
+    @media (max-width: 520px) {
+      #captureScorecardTarget {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 10px !important;
+      }
 
-  #captureScorecardTarget .score-table {
-    width: 100% !important;
-    max-width: 100% !important;
-    table-layout: fixed;
-    font-size: 0.56rem !important;
-  }
+      #captureScorecardTarget .score-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed;
+        font-size: 0.56rem !important;
+      }
 
-  /* 기존 th의 고정 너비(68px, 24px 등)를 해제하고 열을 화면 너비에 맞춤 */
-  #captureScorecardTarget .score-table th,
-  #captureScorecardTarget .score-table td {
-    width: auto !important;
-    min-width: 0 !important;
-    padding: 3px 0 !important;
-    font-size: 0.56rem !important;
-    line-height: 1.15;
-    white-space: normal !important;
-    overflow-wrap: anywhere;
-    overflow: hidden;
-  }
+      #captureScorecardTarget .score-table th,
+      #captureScorecardTarget .score-table td {
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 3px 0 !important;
+        font-size: 0.56rem !important;
+        line-height: 1.15;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        overflow: hidden;
+      }
 
-  /* 선수명 열 */
-  #captureScorecardTarget .score-table tr > :first-child {
-    width: 20% !important;
-  }
+      #captureScorecardTarget .score-table tr > :first-child {
+        width: 20% !important;
+      }
 
-  /* 마지막 합계 열 */
-  #captureScorecardTarget .score-table tr > :last-child {
-    width: 13% !important;
-  }
+      #captureScorecardTarget .score-table tr > :last-child {
+        width: 13% !important;
+      }
 
-  /* IN 열 또는 마지막 홀 열 */
-  #captureScorecardTarget .score-table tr > :nth-last-child(2) {
-    width: 9% !important;
-  }
+      #captureScorecardTarget .score-table tr > :nth-last-child(2) {
+        width: 9% !important;
+      }
 
-  /* 선수명과 기록원 표시가 첫 번째 열 밖으로 나가지 않도록 조정 */
-  #captureScorecardTarget .score-table tbody td:first-child {
-    font-size: 0.53rem !important;
-  }
+      #captureScorecardTarget .score-table tbody td:first-child {
+        font-size: 0.53rem !important;
+      }
 
-  #captureScorecardTarget .score-table tbody td:first-child span {
-    font-size: 0.48rem !important;
-  }
-}
+      #captureScorecardTarget .score-table tbody td:first-child span {
+        font-size: 0.48rem !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -698,8 +693,10 @@ async function toggleAdminLogin() {
 
 let db = null;
 try {
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  db = firebase.database();
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+  }
 } catch (e) {}
 
 let currentView = 'home';
@@ -732,13 +729,8 @@ function getSafeKm() {
 
 const REGIONS = ['전체', '서울', '경기/인천', '강원', '충청', '호남', '영남', '제주'];
 
-/**
- * [courses.json 파일 기반 구장 데이터 엔진 - 18홀 및 36홀 완벽 수용]
- */
-let coursesFromFile = [];
 let coursesFromCloud = [];
 
-// 36홀 및 18홀 구장의 제목 및 홀 수 정합성을 자동으로 보정하는 안전 함수
 function sanitizeCourse(c) {
   if (!c || typeof c !== 'object') return c;
   const is36 = c.totalHoles === 36 || (Array.isArray(c.pars) && c.pars.length === 36) || (c.courses && c.courses.CD);
@@ -756,12 +748,10 @@ function sanitizeCourse(c) {
   return c;
 }
 
-// 구장 이름 정규화 (공백, 제N호, (N홀) 표기를 통일하여 비교)
 function normalizeCourseName(name) {
   return (name || '').replace(/제\d+호/g, '').replace(/\(\d+홀\)/g, '').replace(/\s+/g, '').trim().toLowerCase();
 }
 
-// 2중 중복 방지 필터링 함수 (이름과 ID 기준으로 단 1개만 보존)
 function deduplicateCourses(courses) {
   if (!Array.isArray(courses)) return [];
   const seenNames = new Set();
@@ -772,7 +762,7 @@ function deduplicateCourses(courses) {
     const normName = normalizeCourseName(c.name);
     const cId = c.id || normName;
     if (seenNames.has(normName) || seenIds.has(cId)) {
-      continue; // 중복 구장 자동 건너뛰기
+      continue;
     }
     seenNames.add(normName);
     seenIds.add(cId);
@@ -790,23 +780,22 @@ async function loadCoursesFromJson() {
         const sanitizedData = data.map(c => sanitizeCourse(c));
         window.KPGA_COURSES = sanitizedData;
         localStorage.setItem('kpga_courses_cache', JSON.stringify(sanitizedData));
-        
+
         let customList = [];
         try {
           customList = JSON.parse(localStorage.getItem('custom_courses') || '[]');
         } catch(e) {}
-        
-        // courses.json에 이미 있는 구장(이름 또는 ID 일치)은 customList에서 제외
+
         const officialNames = new Set(sanitizedData.map(c => normalizeCourseName(c.name)));
         const officialIds = new Set(sanitizedData.map(c => c.id));
-        
+
         const pureUserCreated = customList.filter(c => {
           if (!c || !c.name) return false;
           if (officialIds.has(c.id)) return false;
           if (officialNames.has(normalizeCourseName(c.name))) return false;
           return true;
         });
-        
+
         const merged = deduplicateCourses([...sanitizedData, ...pureUserCreated]);
         localStorage.setItem('custom_courses', JSON.stringify(merged));
       }
@@ -818,7 +807,7 @@ async function loadCoursesFromJson() {
 
 function cleanLegacyStorageAndGarbage() {
   try {
-    localStorage.removeItem('parkgolf_courses_v2'); // 구형 중복 유발 키 제거
+    localStorage.removeItem('parkgolf_courses_v2');
   } catch (e) {}
 }
 
@@ -830,15 +819,14 @@ function getAllCourses() {
       list = custom;
     }
   } catch(e) {}
-  
+
   if (list.length === 0 && Array.isArray(window.KPGA_COURSES) && window.KPGA_COURSES.length > 0) {
     list = [...window.KPGA_COURSES];
   }
-  
+
   return deduplicateCourses(list);
 }
 
-// 전국 8개 권역 지능형 통합 매칭 함수 (지역명 + 주소 + 구장명 완벽 대조)
 function isMatchingRegion(course, selectedRegion) {
   if (!selectedRegion || selectedRegion === 'all' || selectedRegion === '전체' || selectedRegion === '') {
     return true;
@@ -848,9 +836,9 @@ function isMatchingRegion(course, selectedRegion) {
   const cAddress = (course.address || '').trim();
   const target = (course.name || '') + ' ' + cRegion + ' ' + cAddress;
   const sel = selectedRegion.trim();
-  
+
   if (cRegion === sel || target.includes(sel)) return true;
-  
+
   const regionKeywords = {
     '경상': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
     '경상도': ['경상', '경북', '경남', '대구', '부산', '울산', '영남'],
@@ -935,9 +923,6 @@ async function deployCoursesToCloud() {
   }
 }
 
-/**
- * [코스/라운드(A/B, C/D, 36홀) 계산 도우미 함수]
- */
 function getParsByCourseAndRound(course, roundType) {
   if (!course) return Array(18).fill(4);
   if (course.courses) {
@@ -959,7 +944,7 @@ function getParsByCourseAndRound(course, roundType) {
   const basePars = (Array.isArray(course.pars) && course.pars.length >= 18)
     ? course.pars.slice(0, 18)
     : [3, 4, 3, 4, 5, 3, 4, 3, 4, 3, 4, 3, 4, 5, 3, 4, 3, 4];
-  
+
   if (roundType === 'ALL36') {
     if (Array.isArray(course.pars) && course.pars.length === 36) {
       return [...course.pars];
@@ -1016,10 +1001,17 @@ function loadActiveGameLocally() {
   const data = localStorage.getItem('parkgolf_game_v8');
   if (data) {
     try {
-      activeGame = JSON.parse(data);
-      const ident = localStorage.getItem('parkgolf_identity_' + activeGame.roomCode);
-      if (ident) myIdentity = JSON.parse(ident);
-    } catch(e) {}
+      const parsed = JSON.parse(data);
+      if (parsed && Array.isArray(parsed.groups) && Array.isArray(parsed.pars)) {
+        activeGame = parsed;
+        const ident = localStorage.getItem('parkgolf_identity_' + activeGame.roomCode);
+        if (ident) myIdentity = JSON.parse(ident);
+      } else {
+        localStorage.removeItem('parkgolf_game_v8');
+      }
+    } catch(e) {
+      localStorage.removeItem('parkgolf_game_v8');
+    }
   }
 }
 
@@ -1179,7 +1171,7 @@ function listenFirebaseRoom(code) {
   const statusEl = document.getElementById('headerSyncStatus');
   db.ref('rooms/' + code).on('value', (snapshot) => {
     const data = snapshot.val();
-    if (data) {
+    if (data && Array.isArray(data.groups) && Array.isArray(data.pars)) {
       if (data.presence) {
         Object.keys(data.presence).forEach(key => {
           const item = data.presence[key];
@@ -1211,17 +1203,38 @@ function listenFirebaseRoom(code) {
 }
 
 function render() {
-  if (currentView === 'home') renderHomeView();
-  else if (currentView === 'create') renderCreateView();
-  else if (currentView === 'join') renderJoinView();
-  else if (currentView === 'play') renderPlayView();
-  else if (currentView === 'courses') renderCoursesView();
-  else if (currentView === 'history') renderHistoryView();
+  try {
+    if (currentView === 'home') renderHomeView();
+    else if (currentView === 'create') renderCreateView();
+    else if (currentView === 'join') renderJoinView();
+    else if (currentView === 'play') renderPlayView();
+    else if (currentView === 'courses') renderCoursesView();
+    else if (currentView === 'history') renderHistoryView();
+    else renderHomeView();
+  } catch (err) {
+    console.error("화면 렌더링 오류:", err);
+    const container = document.getElementById('mainContent');
+    if (container) {
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-title">⚠️ 화면 표시 오류</div>
+          <p style="font-size:0.88rem; color:var(--gray); margin-bottom:12px;">
+            화면을 그리는 중 문제가 발생했습니다. 홈 화면으로 돌아가거나 데이터를 초기화해 주세요.
+          </p>
+          <div class="grid-2">
+            <button class="btn btn-green" onclick="currentView='home'; renderHomeView();">홈으로 이동</button>
+            <button class="btn btn-outline" onclick="localStorage.removeItem('parkgolf_game_v8'); activeGame=null; currentView='home'; renderHomeView();">진행 데이터 초기화</button>
+          </div>
+        </div>
+      `;
+    }
+  }
   updateInstallUIVisibility();
 }
 
 function renderHomeView() {
   const container = document.getElementById('mainContent');
+  if (!container) return;
   const totalCoursesCount = getAllCourses().length;
   const displaySteps = getSafeSteps();
   const displayKm = getSafeKm();
@@ -1256,16 +1269,16 @@ function renderHomeView() {
       </div>
     </div>
 
-    ${activeGame ? `
+    ${activeGame && Array.isArray(activeGame.groups) ? `
       <div class="card" style="border:2px solid var(--green); background:var(--light);">
         <div class="card-title" style="margin-bottom:6px;">
           <span>🔥 진행 중인 라운드</span>
           <span class="badge badge-room">${activeGame.roomCode}</span>
         </div>
         <p style="font-size:0.9rem; color:var(--dark); margin-bottom:12px; text-wrap:balance;">
-          <strong>${activeGame.courseName}</strong>
+          <strong>${activeGame.courseName || '파크골프장'}</strong>
           <span style="color:var(--mid); font-weight:700;">(${activeGame.roundName || '18홀'})</span>
-          (${activeGame.groups ? activeGame.groups.length : 1}개 조)
+          (${activeGame.groups.length}개 조)
         </p>
         <div class="grid-2">
           <button class="btn btn-green" onclick="currentView='play'; render();">라운드 이어하기</button>
@@ -1339,6 +1352,7 @@ function renderHomeView() {
     </div>
   `;
 }
+
 function openAdmissionsModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -1389,6 +1403,7 @@ function openAdmissionsModal() {
     </div>
   `;
 }
+
 const PARK_GOLF_RULE_REFERENCE_DATA = [
   {
     title: '벌타는 항상 2타인가요?',
@@ -1588,6 +1603,7 @@ function openParkGolfRulesModal() {
 
   renderParkGolfRuleResults(PARK_GOLF_RULE_REFERENCE_DATA);
 }
+
 let draftConfig = null;
 function startNewDraft(type) {
   const all = getAllCourses();
@@ -2144,6 +2160,7 @@ function setDraftSuddenDeathStartHole(value) {
     state.config.startHoleIndex = index;
   }
 }
+
 function filterCreateCourseRegion(r) {
   currentRegion = r;
   const filtered = getAllCourses().filter(c => isMatchingRegion(c, currentRegion));
@@ -2155,7 +2172,7 @@ function filterCreateCourseRegion(r) {
 
 function selectDraftCourse(cid) {
   const c = getAllCourses().find(x => x.id === cid);
-  if (c) {
+  if (c && draftConfig) {
     draftConfig.courseId = c.id;
     draftConfig.courseName = c.name;
     draftConfig.pars = getParsByCourseAndRound(c, draftConfig.roundType || 'AB');
@@ -2174,7 +2191,7 @@ function selectDraftCourse(cid) {
 }
 
 function addPlayerToGroup(gIdx) {
-  if (draftConfig.groups[gIdx].players.length < 4) {
+  if (draftConfig && draftConfig.groups[gIdx] && draftConfig.groups[gIdx].players.length < 4) {
     const holeCount = (draftConfig.pars && draftConfig.pars.length) ? draftConfig.pars.length : 18;
     draftConfig.groups[gIdx].players.push('선수 ' + (draftConfig.groups[gIdx].players.length + 1));
     draftConfig.groups[gIdx].scores.push(Array(holeCount).fill(0));
@@ -2183,7 +2200,7 @@ function addPlayerToGroup(gIdx) {
 }
 
 function removePlayer(gIdx, pIdx) {
-  if (draftConfig.groups[gIdx].players.length > 3) {
+  if (draftConfig && draftConfig.groups[gIdx] && draftConfig.groups[gIdx].players.length > 3) {
     draftConfig.groups[gIdx].players.splice(pIdx, 1);
     draftConfig.groups[gIdx].scores.splice(pIdx, 1);
     if (draftConfig.groups[gIdx].recorderIndex >= draftConfig.groups[gIdx].players.length) {
@@ -2196,6 +2213,7 @@ function removePlayer(gIdx, pIdx) {
 }
 
 function addGroup() {
+  if (!draftConfig) return;
   const nextNum = draftConfig.groups.length + 1;
   const holeCount = (draftConfig.pars && draftConfig.pars.length) ? draftConfig.pars.length : 18;
   draftConfig.groups.push({
@@ -2208,66 +2226,19 @@ function addGroup() {
 }
 
 function removeGroup(idx) {
-  if (draftConfig.groups.length > 1) {
+  if (draftConfig && draftConfig.groups.length > 1) {
     draftConfig.groups.splice(idx, 1);
     renderCreateView();
   }
 }
-  if (!draftConfig.suddenDeathConfig) {
-    draftConfig.suddenDeathConfig = {
-      enabled: true,
-      courseId: draftConfig.courseId,
-      courseName: draftConfig.courseName,
-      roundType: draftConfig.roundType || 'AB',
-      startHoleIndex: 0,
-      pars: Array.isArray(draftConfig.pars) ? draftConfig.pars.slice() : Array(18).fill(4)
-    };
-  }
 
-  const sdConfig = draftConfig.suddenDeathConfig;
-  const sdCourseOptions = getAllCourses();
-
-  const currentDraftCourse =
-    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
-    sdCourseOptions.find(c => String(c.id) === String(draftConfig.courseId)) ||
-    {
-      id: draftConfig.courseId,
-      name: draftConfig.courseName || '현재 구장',
-      region: '',
-      pars: draftConfig.pars
-    };
-
-  if (!sdCourseOptions.some(c => String(c.id) === String(currentDraftCourse.id))) {
-    sdCourseOptions.unshift(currentDraftCourse);
-  }
-
-  const sdCourse =
-    sdCourseOptions.find(c => String(c.id) === String(sdConfig.courseId)) ||
-    sdCourseOptions[0];
-
-  const sdRoundType = ['AB', 'CD', 'ALL36'].includes(sdConfig.roundType)
-    ? sdConfig.roundType
-    : 'AB';
-
-  sdConfig.roundType = sdRoundType;
-  sdConfig.courseId = sdCourse.id;
-  sdConfig.courseName = sdCourse.name;
-  sdConfig.pars = getParsByCourseAndRound(sdCourse, sdRoundType);
-
-  const configuredStartHole = Number(sdConfig.startHoleIndex);
-  const safeStartHole = Number.isInteger(configuredStartHole)
-    ? configuredStartHole
-    : 0;
-
-  sdConfig.startHoleIndex = Math.max(
-    0,
-    Math.min(safeStartHole, sdConfig.pars.length - 1)
-  );
 function updatePlayerName(gIdx, pIdx, val) {
+  if (!draftConfig || !draftConfig.groups[gIdx]) return;
   draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
 }
 
 function finalizeCreateGame() {
+  if (!draftConfig) return;
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
   myIdentity = {
@@ -2288,6 +2259,7 @@ function finalizeCreateGame() {
 
 function renderJoinView() {
   const container = document.getElementById('mainContent');
+  if (!container) return;
   container.innerHTML = `
     <div class="card">
       <div class="card-title">🔢 4자리 방 번호로 입장</div>
@@ -2295,7 +2267,7 @@ function renderJoinView() {
         조장이 공유한 <strong>4자리 숫자 코드</strong>를 입력하세요.
       </p>
       <input type="tel" id="joinRoomInput" class="input" maxlength="4" placeholder="예: 5134" style="font-size:1.5rem; letter-spacing:6px; text-align:center; font-weight:800; margin-bottom:14px;" />
-      
+
       <div class="grid-2">
         <button class="btn btn-sub" onclick="currentView='home'; render();">취소</button>
         <button class="btn btn-green" onclick="fetchRoomAndPromptIdentity()">방 조회하기</button>
@@ -2305,7 +2277,8 @@ function renderJoinView() {
 }
 
 function fetchRoomAndPromptIdentity() {
-  const code = (document.getElementById('joinRoomInput').value || '').trim();
+  const inputEl = document.getElementById('joinRoomInput');
+  const code = ((inputEl && inputEl.value) || '').trim();
   if (!/^\d{4}$/.test(code)) {
     alert("4자리 숫자 코드를 올바르게 입력해주세요.");
     return;
@@ -2357,7 +2330,9 @@ function showJoinIdentityModal() {
 }
 
 function renderJoinPlayerButtons() {
-  const grpIdx = parseInt(document.getElementById('selectJoinGroup').value, 10);
+  const selectEl = document.getElementById('selectJoinGroup');
+  if (!selectEl || !pendingJoinGame) return;
+  const grpIdx = parseInt(selectEl.value, 10);
   const grp = pendingJoinGame.groups[grpIdx];
   const listEl = document.getElementById('joinPlayersChoiceList');
   if (!grp || !listEl) return;
@@ -2413,11 +2388,18 @@ function confirmJoinAsSpectator() {
 }
 
 function renderPlayView() {
-  if (!activeGame) {
+  if (!activeGame || !Array.isArray(activeGame.groups) || !Array.isArray(activeGame.pars) || activeGame.pars.length === 0) {
     currentView = 'home';
     render();
     return;
   }
+  if (!activeGame.groups[currentGroupIndex]) {
+    currentGroupIndex = 0;
+  }
+  if (currentHoleIndex < 0 || currentHoleIndex >= activeGame.pars.length) {
+    currentHoleIndex = 0;
+  }
+
   const canEdit = evaluateMyRole();
   const g = activeGame.groups[currentGroupIndex];
   const totalHolesCount = activeGame.pars.length;
@@ -2430,35 +2412,24 @@ function renderPlayView() {
   }
   const onlineInGroup = countOnlinePlayers(currentGroupIndex);
   const container = document.getElementById('mainContent');
-    const sdConfig = activeGame.suddenDeathConfig || null;
-  const sdPars = sdConfig && Array.isArray(sdConfig.pars)
-    ? sdConfig.pars
-    : [];
+  if (!container) return;
 
+  const sdConfig = activeGame.suddenDeathConfig || null;
+  const sdPars = sdConfig && Array.isArray(sdConfig.pars) ? sdConfig.pars : [];
   const configuredSdIndex = Number(sdConfig && sdConfig.startHoleIndex);
   const sdHoleIndex = sdPars.length
-    ? Math.max(
-        0,
-        Math.min(
-          Number.isInteger(configuredSdIndex) ? configuredSdIndex : 0,
-          sdPars.length - 1
-        )
-      )
+    ? Math.max(0, Math.min(Number.isInteger(configuredSdIndex) ? configuredSdIndex : 0, sdPars.length - 1))
     : 0;
-
   const sdHoleName = sdPars.length
-    ? getHoleDisplayName(
-        sdHoleIndex,
-        sdPars.length,
-        sdConfig.roundType || 'AB'
-      )
+    ? getHoleDisplayName(sdHoleIndex, sdPars.length, sdConfig.roundType || 'AB')
     : '';
+
   container.innerHTML = `
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
           ${roleBadge}
-          <strong style="font-size:0.95rem; margin-left:6px; text-wrap:balance;">${activeGame.courseName}</strong>
+          <strong style="font-size:0.95rem; margin-left:6px; text-wrap:balance;">${activeGame.courseName || '파크골프장'}</strong>
           <span style="font-size:0.78rem; color:var(--mid); font-weight:700; margin-left:4px;">(${activeGame.roundName || '18홀'})</span>
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px;">
@@ -2466,14 +2437,14 @@ function renderPlayView() {
           <span style="font-size:0.7rem; font-weight:700; color:var(--green);">🟢 접속: ${onlineInGroup}/${g.players.length}명</span>
         </div>
       </div>
-      ${canEdit ? `
-        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
-              ${sdConfig && sdConfig.enabled ? `
+      ${sdConfig && sdConfig.enabled ? `
         <div style="margin-top:8px; padding:7px 9px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.78rem; color:var(--dark);">
           🏆 서든데스 예정: ${escapeParkGolfRuleHtml(sdConfig.courseName || '구장')} ·
           ${escapeParkGolfRuleHtml(sdHoleName)} (PAR ${Number(sdPars[sdHoleIndex]) || 0})
         </div>
       ` : ''}
+      ${canEdit ? `
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
           <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장/코스 업데이트</button>
         </div>
       ` : ''}
@@ -2485,6 +2456,7 @@ function renderPlayView() {
         </div>
       ` : ''}
     </div>
+
     <div class="card" style="padding:12px; text-align:center;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <button class="btn btn-sm btn-sub" onclick="changeHole(-1)" ${currentHoleIndex === 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 이전홀</button>
@@ -2493,7 +2465,7 @@ function renderPlayView() {
         </span>
         <button class="btn btn-sm btn-sub" onclick="changeHole(1)" ${currentHoleIndex === totalHolesCount - 1 ? 'disabled style="opacity:0.4;"' : ''}>다음홀 ▶</button>
       </div>
-      
+
       <div style="display:grid; grid-template-columns: repeat(9, 1fr); gap:4px; margin-top:8px;">
         ${activeGame.pars.map((p, idx) => `
           <button onclick="setHole(${idx})" style="padding:4px 0; font-size:0.72rem; font-weight:700; border-radius:6px; border:1px solid var(--border); background:${idx === currentHoleIndex ? 'var(--green)' : '#fff'}; color:${idx === currentHoleIndex ? '#fff' : 'var(--text)'}; cursor:pointer;">
@@ -2502,19 +2474,20 @@ function renderPlayView() {
         `).join('')}
       </div>
     </div>
+
     <div class="card">
       <div class="card-title">
         <span>⛳ ${g.name} 타수 입력</span>
         ${canEdit ? `<button class="btn btn-sm btn-sub" onclick="showDelegationModal()">👑 기록원 넘기기</button>` : ''}
       </div>
       ${g.players.map((pName, pIdx) => {
-        const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined) 
+        const score = (g.scores && g.scores[pIdx] && g.scores[pIdx][currentHoleIndex] !== undefined)
                       ? g.scores[pIdx][currentHoleIndex] : 0;
         const totalScore = (g.scores && g.scores[pIdx]) ? g.scores[pIdx].reduce((a, b) => a + (b || 0), 0) : 0;
         const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
         const isRec = (Number(g.recorderIndex) === pIdx);
         const online = isPlayerOnline(currentGroupIndex, pIdx);
-        let presenceBadge = isMe || online 
+        let presenceBadge = isMe || online
           ? `<span class="badge-online"><span class="presence-dot"></span>접속중</span>`
           : `<span class="badge-offline"><span class="presence-dot-off"></span>오프라인</span>`;
         let badgeHtml = '';
@@ -2540,7 +2513,7 @@ function renderPlayView() {
                 총타수: <strong>${totalScore}타</strong> | ${badgeHtml}
               </div>
             </div>
-            
+
             ${canEdit ? `
               <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn btn-sm btn-sub" style="width:36px; height:36px; font-size:1.1rem;" onclick="adjustScore(${pIdx}, -1)">-</button>
@@ -2554,7 +2527,8 @@ function renderPlayView() {
         `;
       }).join('')}
     </div>
-       <button class="btn btn-green" style="margin-top:14px;" onclick="openGameStandingsModal()">
+
+    <button class="btn btn-green" style="margin-top:14px;" onclick="openGameStandingsModal()">
       🏆 전체 참가자 순위 보기
     </button>
     <div class="grid-2" style="margin-top:10px;">
@@ -2563,6 +2537,7 @@ function renderPlayView() {
     </div>
   `;
 }
+
 function getGameStandings() {
   if (!activeGame || !Array.isArray(activeGame.groups)) return [];
 
@@ -2588,7 +2563,6 @@ function getGameStandings() {
       for (let holeIndex = 0; holeIndex < holeCount; holeIndex++) {
         const score = Number(scores[holeIndex]);
 
-        // 0점은 미입력으로 처리
         if (Number.isFinite(score) && score > 0) {
           total += score;
           enteredHoles++;
@@ -2609,7 +2583,6 @@ function getGameStandings() {
     });
   });
 
-  // 모든 홀을 완료한 선수를 먼저, 완료 선수는 총타수 오름차순으로 정렬
   standings.sort((a, b) => {
     if (a.isComplete !== b.isComplete) {
       return a.isComplete ? -1 : 1;
@@ -2623,7 +2596,6 @@ function getGameStandings() {
       );
     }
 
-    // 미완료 선수는 입력한 홀 수가 많은 순서로 표시
     return (
       b.enteredHoles - a.enteredHoles ||
       a.total - b.total ||
@@ -2632,7 +2604,6 @@ function getGameStandings() {
     );
   });
 
-  // 동타는 공동 순위로 처리합니다. 예: 1위, 1위, 3위
   let completedPosition = 0;
   let previousTotal = null;
   let previousRank = 0;
@@ -2753,6 +2724,7 @@ function openGameStandingsModal() {
     </div>
   `;
 }
+
 function switchGroup(idx) {
   currentGroupIndex = idx;
   renderPlayView();
@@ -2802,7 +2774,6 @@ async function adjustScore(pIdx, delta) {
     return;
   }
 
-  // Firebase가 없는 로컬 모드
   if (!db) {
     if (!Array.isArray(group.scores)) group.scores = [];
     if (!Array.isArray(group.scores[playerIndex])) {
@@ -2822,7 +2793,6 @@ async function adjustScore(pIdx, delta) {
       `rooms/${roomCode}/groups/${groupIndex}/scores/${playerIndex}/${holeIndex}`
     );
 
-    // 점수 한 칸만 읽고 더하거나 빼므로 다른 조의 점수와 충돌하지 않습니다.
     await scoreRef.transaction(currentValue => {
       const parsed = Number(currentValue);
       const currentScore =
@@ -2830,14 +2800,12 @@ async function adjustScore(pIdx, delta) {
 
       return Math.max(0, currentScore + amount);
     });
-
-    // 방 전체 데이터는 다시 저장하지 않습니다.
-    // 기존 listenFirebaseRoom()이 Firebase 변경 사항을 받아 화면과 로컬 기록을 갱신합니다.
   } catch (err) {
     console.error('점수 저장 실패:', err);
     showToast('점수 저장에 실패했습니다. 연결 상태를 확인해 주세요.');
   }
 }
+
 let updateCourseRegion = '전체';
 let updateRoundType = 'AB';
 function showCourseUpdateModal() {
@@ -2852,7 +2820,7 @@ function showCourseUpdateModal() {
         <p style="font-size:0.85rem; color:var(--gray); margin-bottom:12px; text-wrap:balance;">
           구장이나 코스를 변경하면 참가자 전원에게 실시간 반영되며, <strong>입력된 기존 타수는 그대로 유지</strong>됩니다.
         </p>
-        
+
         <div class="filter-tabs">
           ${REGIONS.map(r => `
             <button class="filter-tab ${r === updateCourseRegion ? 'active' : ''}" onclick="updateCourseRegion='${r}'; showCourseUpdateModal();">${r}</button>
@@ -2863,7 +2831,7 @@ function showCourseUpdateModal() {
             <option value="${c.id}" ${c.id === activeGame.courseId ? 'selected' : ''}>${c.name} (${c.region})</option>
           `).join('')}
         </select>
-        
+
         <label style="font-size:0.85rem; font-weight:700; color:var(--dark); margin-bottom:4px; display:block;">코스/라운드 선택</label>
         <div class="filter-tabs" style="margin-bottom:14px;">
           <button type="button" class="filter-tab ${updateRoundType === 'AB' ? 'active' : ''}" onclick="updateRoundType='AB'; showCourseUpdateModal();">A·B 코스 (18홀)</button>
@@ -2876,6 +2844,7 @@ function showCourseUpdateModal() {
     </div>
   `;
 }
+
 function numericFirebaseArray(value) {
   if (Array.isArray(value)) return value.slice();
 
@@ -2975,7 +2944,6 @@ async function applyCourseUpdate() {
         return;
       }
 
-      // 트랜잭션 직후의 최신 데이터도 한 번 확인합니다.
       try {
         const latestSnapshot = await roomRef.once('value');
         activeGame = latestSnapshot.val() || resultGame;
@@ -3015,6 +2983,7 @@ async function applyCourseUpdate() {
   alert(`구장 정보가 [${course.name} - ${roundName}]으로 업데이트되었습니다.`);
   renderPlayView();
 }
+
 function openCourseManageModal() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -3027,7 +2996,7 @@ function openCourseManageModal() {
           현재 총 <strong>${count}개</strong> 구장 정보가 등록되어 있습니다.<br/>
           <span style="font-size:0.75rem; color:var(--mid);">(동일 이름의 구장은 자동으로 1개로 통합 보존됩니다)</span>
         </p>
-        
+
         ${isAdmin() ? `
           <button class="btn btn-green"
                   onclick="deployCoursesToCloud()"
@@ -3050,7 +3019,7 @@ function showRegisterCustomCourseForm() {
     <div class="modal-backdrop">
       <div class="modal-content">
         <h3 style="color:var(--dark); margin-bottom:8px; font-size:1.15rem; text-wrap:balance;">➕ 신규 구장 직접 등록</h3>
-        
+
         <label style="font-size:0.85rem; font-weight:700;">구장 이름</label>
         <input type="text" id="newCourseName" class="input" placeholder="예: 한강 파크골프장 (18홀)" style="margin:4px 0 10px;" />
         <label style="font-size:0.85rem; font-weight:700;">지역 선택</label>
@@ -3171,7 +3140,6 @@ async function delegateRole(idx) {
         .set(playerIndex);
     }
 
-    // 방 전체가 아니라 현재 조의 기록원 번호만 변경합니다.
     if (
       activeGame &&
       activeGame.roomCode === roomCode &&
@@ -3191,6 +3159,7 @@ async function delegateRole(idx) {
     alert('기록원 변경 실패: ' + (err.message || '알 수 없는 오류'));
   }
 }
+
 function promptExitGame() {
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -3291,6 +3260,7 @@ async function deleteCourseById(courseId, courseName) {
 
 function renderCoursesView() {
   const container = document.getElementById('mainContent');
+  if (!container) return;
   const all = getAllCourses();
   const adminMode = isAdmin();
   const filtered = all.filter(c => c && c.name && c.name !== 'undefined' && isMatchingRegion(c, currentRegion));
@@ -3332,6 +3302,7 @@ function renderCoursesView() {
     </div>
   `;
 }
+
 function historyScoreSum(values, start = 0, end) {
   const safeValues = Array.isArray(values) ? values : [];
   return safeValues
@@ -3536,11 +3507,13 @@ function openHistoryScorecard(historyIndex, groupIndex) {
     </div>
   `;
 }
+
 function renderHistoryView() {
+  const container = document.getElementById('mainContent');
+  if (!container) return;
   const historyList = JSON.parse(
     localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
   );
-  const container = document.getElementById('mainContent');
 
   container.innerHTML = `
     <div class="card">
@@ -3636,12 +3609,12 @@ function openScorecardPreviewModal() {
   const pars = activeGame.pars;
   const is36Holes = (pars.length === 36);
   const roundType = activeGame.roundType || 'AB';
-  
+
   const sec1Pars = pars.slice(0, 9);
   const sec2Pars = pars.slice(9, 18);
   const sec1ParSum = sec1Pars.reduce((a,b)=>a+b, 0);
   const sec2ParSum = sec2Pars.reduce((a,b)=>a+b, 0);
-  
+
   let sec3Pars = [];
   let sec4Pars = [];
   let sec3ParSum = 0;
@@ -3653,7 +3626,7 @@ function openScorecardPreviewModal() {
     sec4ParSum = sec4Pars.reduce((a,b)=>a+b, 0);
   }
   const totalParSum = pars.reduce((a,b)=>a+b, 0);
-  
+
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
   modal.innerHTML = `
@@ -3677,7 +3650,7 @@ function openScorecardPreviewModal() {
               <span class="badge badge-room" style="font-size:1rem; padding:3px 8px; white-space:nowrap;">방: ${activeGame.roomCode}</span>
             </div>
           </div>
-          
+
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">
             ${roundType === 'CD' ? '▶ 전반 C코스 (OUT)' : (is36Holes ? '▶ A코스 (OUT 1~9홀)' : '▶ 전반 A코스 (OUT)')}
           </div>
@@ -3699,7 +3672,7 @@ function openScorecardPreviewModal() {
                 const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
                 const isRec = (Number(g.recorderIndex) === pIdx);
                 const online = isPlayerOnline(currentGroupIndex, pIdx);
-                const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                const rowScores = (g.scores && g.scores[pIdx]) || Array(pars.length).fill(0);
                 const outSum = rowScores.slice(0, 9).reduce((a,b)=>a+b, 0);
                 return `
                   <tr>
@@ -3716,6 +3689,7 @@ function openScorecardPreviewModal() {
               }).join('')}
             </tbody>
           </table>
+
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
             ${roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합')}
           </div>
@@ -3739,7 +3713,7 @@ function openScorecardPreviewModal() {
                 const isMe = (myIdentity.role !== 'spectator' && Number(myIdentity.groupIndex) === Number(currentGroupIndex) && Number(myIdentity.playerIndex) === pIdx);
                 const isRec = (Number(g.recorderIndex) === pIdx);
                 const online = isPlayerOnline(currentGroupIndex, pIdx);
-                const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                const rowScores = (g.scores && g.scores[pIdx]) || Array(pars.length).fill(0);
                 const inSum = rowScores.slice(9, 18).reduce((a,b)=>a+b, 0);
                 const sum18 = rowScores.slice(0, 18).reduce((a,b)=>a+b, 0);
                 return `
@@ -3758,6 +3732,7 @@ function openScorecardPreviewModal() {
               }).join('')}
             </tbody>
           </table>
+
           ${is36Holes ? `
             <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ C코스 (OUT 19~27홀)</div>
             <table class="score-table">
@@ -3775,7 +3750,7 @@ function openScorecardPreviewModal() {
               </thead>
               <tbody>
                 ${g.players.map((pName, pIdx) => {
-                  const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                  const rowScores = (g.scores && g.scores[pIdx]) || Array(pars.length).fill(0);
                   const cSum = rowScores.slice(18, 27).reduce((a,b)=>a+b, 0);
                   return `
                     <tr>
@@ -3805,7 +3780,7 @@ function openScorecardPreviewModal() {
               </thead>
               <tbody>
                 ${g.players.map((pName, pIdx) => {
-                  const rowScores = g.scores[pIdx] || Array(pars.length).fill(0);
+                  const rowScores = (g.scores && g.scores[pIdx]) || Array(pars.length).fill(0);
                   const dSum = rowScores.slice(27, 36).reduce((a,b)=>a+b, 0);
                   const totalSum36 = rowScores.reduce((a,b)=>a+b, 0);
                   return `
