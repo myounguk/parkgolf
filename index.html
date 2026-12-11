@@ -1730,7 +1730,6 @@ function renderCreateView() {
           <button type="button" class="filter-tab ${draftConfig.roundType === 'ALL36' ? 'active' : ''}" onclick="selectDraftRoundType('ALL36')">36홀 풀코스 (A~D)</button>
         </div>
       </div>
-      <div id="groupListContainer">
             <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <strong style="color:var(--dark);">🏆 1~3위 동점자 서든데스</strong>
@@ -1814,6 +1813,7 @@ function renderCreateView() {
         <button class="btn btn-green" onclick="finalizeCreateGame()">경기 시작하기 ⛳</button>
       </div>
     </div>
+    ${draftConfig.groups.map((g, gIdx) => `
   `;
 }
 function findDraftSuddenDeathCourse(courseId) {
