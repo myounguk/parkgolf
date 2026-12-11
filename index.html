@@ -422,7 +422,6 @@
       cursor: pointer;
       word-break: keep-all;
     }
-    /* 휴대폰 스코어카드 표 너비 및 이미지 잘림 보정 */
     @media (max-width: 520px) {
       #captureScorecardTarget {
         max-width: 100% !important;
@@ -712,6 +711,8 @@ let pendingJoinGame = null;
 let currentRegion = '전체';
 let myPresenceRef = null;
 let lastKnownPresence = {};
+let isSuddenDeathModalOpen = false;
+let currentSuddenDeathRoundIndex = 0;
 
 let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
@@ -1016,6 +1017,7 @@ function loadActiveGameLocally() {
 }
 
 function closeModal() {
+  isSuddenDeathModalOpen = false;
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'none';
   modal.innerHTML = '';
@@ -1035,6 +1037,16 @@ function evaluateMyRole() {
     myIdentity.role = 'companion';
     return false;
   }
+}
+
+function canEditAnySuddenDeath() {
+  if (!activeGame || !Array.isArray(activeGame.groups)) return false;
+  if (myIdentity.role === 'spectator') return false;
+  const gIdx = Number(myIdentity.groupIndex);
+  const pIdx = Number(myIdentity.playerIndex);
+  const grp = activeGame.groups[gIdx];
+  if (!grp) return false;
+  return Number(grp.recorderIndex ?? 0) === pIdx;
 }
 
 function initPresenceTracking(code, gIdx, pIdx, name) {
@@ -1197,7 +1209,12 @@ function listenFirebaseRoom(code) {
         alert("🎉 기록원 권한을 넘겨받았습니다!\n이제 타수를 직접 입력하실 수 있습니다.");
       }
       if (statusEl) statusEl.innerText = '🟢 실시간 연결 (' + code + ')';
-      if (currentView === 'play') renderPlayView();
+      if (currentView === 'play') {
+        renderPlayView();
+        if (isSuddenDeathModalOpen) {
+          openSuddenDeathModal();
+        }
+      }
     }
   });
 }
@@ -1646,6 +1663,9 @@ function startNewDraft(type) {
       roundType: defaultRoundType,
       startHoleIndex: 0,
       pars: pars.slice()
+    },
+    suddenDeathState: {
+      rounds: []
     }
   };
 
@@ -2241,6 +2261,9 @@ function finalizeCreateGame() {
   if (!draftConfig) return;
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
+  if (!activeGame.suddenDeathState) {
+    activeGame.suddenDeathState = { rounds: [] };
+  }
   myIdentity = {
     role: 'recorder',
     groupIndex: 0,
@@ -2423,6 +2446,7 @@ function renderPlayView() {
   const sdHoleName = sdPars.length
     ? getHoleDisplayName(sdHoleIndex, sdPars.length, sdConfig.roundType || 'AB')
     : '';
+  const sdSummary = sdConfig && sdConfig.enabled ? evaluateSuddenDeathState() : null;
 
   container.innerHTML = `
     <div class="card" style="padding:12px; margin-bottom:10px;">
@@ -2437,12 +2461,27 @@ function renderPlayView() {
           <span style="font-size:0.7rem; font-weight:700; color:var(--green);">🟢 접속: ${onlineInGroup}/${g.players.length}명</span>
         </div>
       </div>
+
       ${sdConfig && sdConfig.enabled ? `
-        <div style="margin-top:8px; padding:7px 9px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.78rem; color:var(--dark);">
-          🏆 서든데스 예정: ${escapeParkGolfRuleHtml(sdConfig.courseName || '구장')} ·
-          ${escapeParkGolfRuleHtml(sdHoleName)} (PAR ${Number(sdPars[sdHoleIndex]) || 0})
+        <div style="margin-top:8px; padding:8px 10px; background:${sdSummary && sdSummary.hasTies ? '#fef3c7' : 'var(--pale)'}; border:1px solid ${sdSummary && sdSummary.hasTies ? '#f59e0b' : 'var(--border)'}; border-radius:8px; font-size:0.78rem; color:var(--dark); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-weight:800;">
+              🏆 서든데스: ${escapeParkGolfRuleHtml(sdConfig.courseName || '구장')} · ${escapeParkGolfRuleHtml(sdHoleName)} (PAR ${Number(sdPars[sdHoleIndex]) || 0})
+            </div>
+            <div style="font-size:0.74rem; color:#4b5563; margin-top:2px;">
+              ${sdSummary && sdSummary.hasTies
+                ? (sdSummary.isResolved
+                    ? `✅ 연장전 완료 (총 ${sdSummary.rounds.length}라운드 진행)`
+                    : `🔥 1~3위 동점자 ${sdSummary.eligibleKeys.length}명 연장전 대상`)
+                : '전 홀 완료 후 1~3위 동점 시 연장전 진행'}
+            </div>
+          </div>
+          <button class="btn btn-sm ${sdSummary && sdSummary.hasTies && !sdSummary.isResolved ? 'btn-gold' : 'btn-sub'}" style="padding:5px 9px; font-size:0.75rem;" onclick="openSuddenDeathModal()">
+            ⚡ 연장전 관리
+          </button>
         </div>
       ` : ''}
+
       ${canEdit ? `
         <div style="display:flex; justify-content:flex-end; margin-top:8px;">
           <button class="btn btn-sm btn-outline" onclick="showCourseUpdateModal()">⛳ 구장/코스 업데이트</button>
@@ -2538,14 +2577,17 @@ function renderPlayView() {
   `;
 }
 
-function getGameStandings() {
+/**
+ * [서든데스(연장전) 계산·입력·순위 통합 엔진]
+ */
+function getPlayerKey(groupIndex, playerIndex) {
+  return `${groupIndex}_${playerIndex}`;
+}
+
+function getBaseCompletedPlayers() {
   if (!activeGame || !Array.isArray(activeGame.groups)) return [];
-
-  const holeCount = Array.isArray(activeGame.pars)
-    ? activeGame.pars.length
-    : 0;
-
-  const standings = [];
+  const holeCount = Array.isArray(activeGame.pars) ? activeGame.pars.length : 0;
+  const list = [];
 
   activeGame.groups.forEach((groupValue, groupIndex) => {
     const group = groupValue || {};
@@ -2562,14 +2604,14 @@ function getGameStandings() {
 
       for (let holeIndex = 0; holeIndex < holeCount; holeIndex++) {
         const score = Number(scores[holeIndex]);
-
         if (Number.isFinite(score) && score > 0) {
           total += score;
           enteredHoles++;
         }
       }
 
-      standings.push({
+      list.push({
+        key: getPlayerKey(groupIndex, playerIndex),
         playerName: String(playerName || `선수 ${playerIndex + 1}`),
         groupName: String(group.name || `${groupIndex + 1}조`),
         groupIndex,
@@ -2577,11 +2619,391 @@ function getGameStandings() {
         total,
         enteredHoles,
         holeCount,
-        isComplete: holeCount > 0 && enteredHoles === holeCount,
-        rank: null
+        isComplete: holeCount > 0 && enteredHoles === holeCount
       });
     });
   });
+
+  return list;
+}
+
+function getSuddenDeathRoundHoleInfo(roundIndex) {
+  const sdConfig = (activeGame && activeGame.suddenDeathConfig) || {};
+  const sdPars = Array.isArray(sdConfig.pars) && sdConfig.pars.length > 0
+    ? sdConfig.pars
+    : (activeGame && Array.isArray(activeGame.pars) ? activeGame.pars : Array(18).fill(4));
+  const totalHoles = sdPars.length;
+  const startHole = Math.max(0, Math.min(Number(sdConfig.startHoleIndex) || 0, totalHoles - 1));
+  const holeIndex = (startHole + roundIndex) % totalHoles;
+  const roundType = sdConfig.roundType || 'AB';
+
+  return {
+    holeIndex,
+    holeName: getHoleDisplayName(holeIndex, totalHoles, roundType),
+    par: Number(sdPars[holeIndex]) || 4
+  };
+}
+
+function evaluateSuddenDeathState() {
+  const allPlayers = getBaseCompletedPlayers();
+  const completed = allPlayers
+    .filter(p => p.isComplete)
+    .sort((a, b) => a.total - b.total || a.groupIndex - b.groupIndex || a.playerIndex - b.playerIndex);
+
+  const rawRounds =
+    activeGame &&
+    activeGame.suddenDeathState &&
+    Array.isArray(activeGame.suddenDeathState.rounds)
+      ? activeGame.suddenDeathState.rounds
+      : [];
+
+  // 본선 완료 선수가 2명 미만이면 서든데스 불필요
+  if (completed.length < 2) {
+    return {
+      hasTies: false,
+      eligibleKeys: [],
+      eligiblePlayers: [],
+      rounds: rawRounds,
+      isResolved: true,
+      finalOrderKeys: completed.map(p => p.key),
+      roundDetails: []
+    };
+  }
+
+  // 본선 점수 그룹화 (1~3위 순위 결정에 영향을 주는 동점 구간 찾기)
+  const scoreGroups = [];
+  completed.forEach(p => {
+    const last = scoreGroups[scoreGroups.length - 1];
+    if (last && last.total === p.total) {
+      last.players.push(p);
+    } else {
+      scoreGroups.push({ total: p.total, players: [p] });
+    }
+  });
+
+  let rankCursor = 1;
+  const tieBuckets = [];
+  for (const grp of scoreGroups) {
+    if (rankCursor > 3) break;
+    if (grp.players.length > 1) {
+      tieBuckets.push({
+        startRank: rankCursor,
+        total: grp.total,
+        players: grp.players
+      });
+    }
+    rankCursor += grp.players.length;
+  }
+
+  if (tieBuckets.length === 0) {
+    return {
+      hasTies: false,
+      eligibleKeys: [],
+      eligiblePlayers: [],
+      rounds: rawRounds,
+      isResolved: true,
+      finalOrderKeys: completed.map(p => p.key),
+      roundDetails: []
+    };
+  }
+
+  // 여러 동점 버킷(예: 공동 1위 2명 + 공동 3위 2명)을 순서대로 해결
+  const allEligiblePlayers = [];
+  tieBuckets.forEach(b => b.players.forEach(p => allEligiblePlayers.push(p)));
+  const eligibleKeys = allEligiblePlayers.map(p => p.key);
+
+  const resolvedOrderMap = new Map();
+  let allBucketsResolved = true;
+  const roundDetails = [];
+
+  // 라운드별 참여 대상 및 입력 상태 계산
+  tieBuckets.forEach(bucket => {
+    let activeKeys = bucket.players.map(p => p.key);
+    const resolvedForBucket = [];
+
+    for (let rIdx = 0; rIdx < rawRounds.length; rIdx++) {
+      if (activeKeys.length <= 1) break;
+      const rData = rawRounds[rIdx] || {};
+      const scoresObj = rData.scores || {};
+      const holeInfo = getSuddenDeathRoundHoleInfo(rIdx);
+
+      // 현재 활성 선수 모두 타수(>0)가 입력되었는지 확인
+      const allEntered = activeKeys.every(k => Number(scoresObj[k]) > 0);
+      roundDetails[rIdx] = {
+        roundIndex: rIdx,
+        holeName: holeInfo.holeName,
+        par: holeInfo.par,
+        scores: scoresObj,
+        allEntered
+      };
+
+      if (!allEntered) {
+        allBucketsResolved = false;
+        break;
+      }
+
+      // 타수 오름차순으로 정렬하여 하위 타수자 탈락(순위 확정) 또는 상위자 승리
+      const scored = activeKeys
+        .map(k => ({ key: k, score: Number(scoresObj[k]) }))
+        .sort((a, b) => a.score - b.score);
+
+      const minScore = scored[0].score;
+      const winners = scored.filter(s => s.score === minScore).map(s => s.key);
+      const losers = scored.filter(s => s.score > minScore);
+
+      // 패배자들은 타수 순으로 뒤쪽 순위에 확정 배치
+      const losersSorted = losers.slice().sort((a, b) => a.score - b.score);
+      // 나중에 한꺼번에 조립하기 위해 탈락 라운드 기록
+      losersSorted.forEach(l => {
+        resolvedForBucket.unshift({ key: l.key, round: rIdx, score: l.score });
+      });
+
+      activeKeys = winners;
+    }
+
+    if (activeKeys.length > 1) {
+      allBucketsResolved = false;
+    }
+
+    const finalBucketOrder = [
+      ...activeKeys,
+      ...resolvedForBucket.map(item => item.key)
+    ];
+
+    resolvedOrderMap.set(bucket.total, finalBucketOrder);
+  });
+
+  // 전체 완료 선수의 최종 정렬 순서 생성
+  const finalOrderKeys = [];
+  scoreGroups.forEach(grp => {
+    if (resolvedOrderMap.has(grp.total)) {
+      resolvedOrderMap.get(grp.total).forEach(k => finalOrderKeys.push(k));
+    } else {
+      grp.players.forEach(p => finalOrderKeys.push(p.key));
+    }
+  });
+
+  return {
+    hasTies: true,
+    eligibleKeys,
+    eligiblePlayers: allEligiblePlayers,
+    rounds: rawRounds,
+    isResolved: allBucketsResolved,
+    finalOrderKeys,
+    roundDetails
+  };
+}
+
+function openSuddenDeathModal() {
+  if (!activeGame) return;
+  const sdConfig = activeGame.suddenDeathConfig || {};
+  if (!sdConfig.enabled) {
+    alert('이 대회는 서든데스(연장전)가 비활성화되어 있습니다.');
+    return;
+  }
+
+  const sdEval = evaluateSuddenDeathState();
+  if (!sdEval.hasTies) {
+    isSuddenDeathModalOpen = false;
+    const modal = document.getElementById('modalContainer');
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-content" style="max-width:440px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="color:var(--dark); font-size:1.15rem;">🏆 1~3위 서든데스 안내</h3>
+            <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+          </div>
+          <div style="padding:14px; background:var(--pale); border:1px solid var(--border); border-radius:10px; font-size:0.86rem; color:var(--text); line-height:1.55; margin-bottom:14px;">
+            현재 모든 홀을 마친 <strong>1~3위 참가자 중 동점자가 없습니다.</strong><br/>
+            동점자가 발생하면 이곳에서 연장전 홀별 타수를 입력할 수 있습니다.
+          </div>
+          <button class="btn btn-green" onclick="closeModal()">확인</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  isSuddenDeathModalOpen = true;
+  const canEditSD = canEditAnySuddenDeath();
+  const rounds = Array.isArray(sdEval.rounds) ? sdEval.rounds : [];
+  if (rounds.length === 0) {
+    currentSuddenDeathRoundIndex = 0;
+  } else if (currentSuddenDeathRoundIndex >= rounds.length) {
+    currentSuddenDeathRoundIndex = rounds.length - 1;
+  }
+
+  const activeRoundIdx = currentSuddenDeathRoundIndex;
+  const holeInfo = getSuddenDeathRoundHoleInfo(activeRoundIdx);
+  const roundData = rounds[activeRoundIdx] || { scores: {} };
+  const roundScores = roundData.scores || {};
+
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:460px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <h3 style="color:var(--dark); font-size:1.15rem;">⚡ 1~3위 동점자 서든데스</h3>
+            <div style="font-size:0.78rem; color:var(--gray); margin-top:2px;">
+              ${escapeParkGolfRuleHtml(sdConfig.courseName || '구장')} · 연장 ${activeRoundIdx + 1}차전 (${escapeParkGolfRuleHtml(holeInfo.holeName)} · PAR ${holeInfo.par})
+            </div>
+          </div>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div class="filter-tabs" style="margin-bottom:10px;">
+          ${Math.max(1, rounds.length) > 0 ? Array.from({ length: Math.max(1, rounds.length) }, (_, idx) => {
+            const info = getSuddenDeathRoundHoleInfo(idx);
+            return `
+              <button class="filter-tab ${idx === activeRoundIdx ? 'active' : ''}" onclick="currentSuddenDeathRoundIndex=${idx}; openSuddenDeathModal();">
+                ${idx + 1}차 (${info.holeName})
+              </button>
+            `;
+          }).join('') : ''}
+          ${canEditSD && !sdEval.isResolved && rounds.length > 0 ? `
+            <button class="filter-tab" style="border-color:var(--green); color:var(--green);" onclick="addSuddenDeathRound()">
+              ➕ 다음 홀 추가
+            </button>
+          ` : ''}
+        </div>
+
+        <div style="padding:9px 11px; margin-bottom:10px; border-radius:8px; font-size:0.8rem; background:${sdEval.isResolved ? '#dcfce7' : '#fef3c7'}; color:${sdEval.isResolved ? '#166534' : '#92400e'}; font-weight:700;">
+          ${sdEval.isResolved
+            ? '✅ 서든데스 승부가 결정되어 전체 순위에 반영되었습니다!'
+            : `🔥 동점자 ${sdEval.eligiblePlayers.length}명의 연장 ${activeRoundIdx + 1}차전 타수를 입력하세요.`}
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+          ${sdEval.eligiblePlayers.map(player => {
+            const val = Number(roundScores[player.key]) || 0;
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--pale);">
+                <div style="min-width:0;">
+                  <div style="font-weight:800; color:var(--dark); font-size:0.95rem;">
+                    ${escapeParkGolfRuleHtml(player.playerName)}
+                  </div>
+                  <div style="font-size:0.76rem; color:var(--gray); margin-top:2px;">
+                    ${escapeParkGolfRuleHtml(player.groupName)} · 본선 ${player.total}타
+                  </div>
+                </div>
+
+                ${canEditSD ? `
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="btn btn-sm btn-sub" style="width:34px; height:34px; font-size:1.1rem;" onclick="adjustSuddenDeathScore('${player.key}', ${activeRoundIdx}, -1)">-</button>
+                    <span style="font-size:1.3rem; font-weight:800; min-width:28px; text-align:center; color:${val === 0 ? 'var(--gray)' : 'var(--dark)'};">${val}</span>
+                    <button class="btn btn-sm btn-sub" style="width:34px; height:34px; font-size:1.1rem;" onclick="adjustSuddenDeathScore('${player.key}', ${activeRoundIdx}, 1)">+</button>
+                  </div>
+                ` : `
+                  <span style="font-size:1.2rem; font-weight:800; color:var(--dark);">
+                    ${val === 0 ? '미입력' : val + '타'}
+                  </span>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="grid-2">
+          <button class="btn btn-green" onclick="closeModal(); openGameStandingsModal();">🏆 최종 순위 확인</button>
+          <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function addSuddenDeathRound() {
+  if (!activeGame || !canEditAnySuddenDeath()) return;
+  if (!activeGame.suddenDeathState) activeGame.suddenDeathState = { rounds: [] };
+  if (!Array.isArray(activeGame.suddenDeathState.rounds)) activeGame.suddenDeathState.rounds = [];
+
+  const nextIdx = activeGame.suddenDeathState.rounds.length;
+  const holeInfo = getSuddenDeathRoundHoleInfo(nextIdx);
+  const newRound = {
+    holeIndex: holeInfo.holeIndex,
+    holeName: holeInfo.holeName,
+    par: holeInfo.par,
+    scores: {}
+  };
+
+  activeGame.suddenDeathState.rounds.push(newRound);
+  currentSuddenDeathRoundIndex = nextIdx;
+  saveActiveGameLocally();
+
+  if (db && activeGame.roomCode) {
+    try {
+      await db
+        .ref(`rooms/${activeGame.roomCode}/suddenDeathState/rounds/${nextIdx}`)
+        .set(newRound);
+    } catch (err) {
+      console.error('서든데스 라운드 추가 실패:', err);
+    }
+  }
+  openSuddenDeathModal();
+}
+
+async function adjustSuddenDeathScore(playerKey, roundIdx, delta) {
+  if (!activeGame || !canEditAnySuddenDeath()) {
+    showToast('기록원만 연장전 타수를 입력할 수 있습니다.');
+    return;
+  }
+
+  if (!activeGame.suddenDeathState) activeGame.suddenDeathState = { rounds: [] };
+  if (!Array.isArray(activeGame.suddenDeathState.rounds)) activeGame.suddenDeathState.rounds = [];
+
+  if (!activeGame.suddenDeathState.rounds[roundIdx]) {
+    const holeInfo = getSuddenDeathRoundHoleInfo(roundIdx);
+    activeGame.suddenDeathState.rounds[roundIdx] = {
+      holeIndex: holeInfo.holeIndex,
+      holeName: holeInfo.holeName,
+      par: holeInfo.par,
+      scores: {}
+    };
+  }
+
+  const targetRound = activeGame.suddenDeathState.rounds[roundIdx];
+  if (!targetRound.scores) targetRound.scores = {};
+
+  const curVal = Number(targetRound.scores[playerKey]) || 0;
+  const nextVal = Math.max(0, curVal + delta);
+  targetRound.scores[playerKey] = nextVal;
+  saveActiveGameLocally();
+
+  if (db && activeGame.roomCode) {
+    try {
+      await db
+        .ref(`rooms/${activeGame.roomCode}/suddenDeathState/rounds/${roundIdx}`)
+        .set(targetRound);
+    } catch (err) {
+      console.error('서든데스 타수 저장 실패:', err);
+      showToast('연장전 타수 저장에 실패했습니다.');
+    }
+  }
+
+  openSuddenDeathModal();
+  renderPlayView();
+}
+
+function getGameStandings() {
+  if (!activeGame || !Array.isArray(activeGame.groups)) return [];
+
+  const baseList = getBaseCompletedPlayers();
+  const sdEnabled = !!(activeGame.suddenDeathConfig && activeGame.suddenDeathConfig.enabled);
+  const sdEval = sdEnabled ? evaluateSuddenDeathState() : null;
+  const orderIndexMap = new Map();
+
+  if (sdEval && Array.isArray(sdEval.finalOrderKeys)) {
+    sdEval.finalOrderKeys.forEach((k, idx) => orderIndexMap.set(k, idx));
+  }
+
+  const standings = baseList.map(p => ({
+    ...p,
+    rank: null,
+    sdTag: ''
+  }));
 
   standings.sort((a, b) => {
     if (a.isComplete !== b.isComplete) {
@@ -2589,6 +3011,9 @@ function getGameStandings() {
     }
 
     if (a.isComplete && b.isComplete) {
+      if (orderIndexMap.has(a.key) && orderIndexMap.has(b.key)) {
+        return orderIndexMap.get(a.key) - orderIndexMap.get(b.key);
+      }
       return (
         a.total - b.total ||
         a.groupIndex - b.groupIndex ||
@@ -2604,21 +3029,29 @@ function getGameStandings() {
     );
   });
 
+  // 서든데스가 해결된 경우 최종 정렬 순서대로 단독 순위 부여, 미해결 동점은 공동 순위 부여
   let completedPosition = 0;
   let previousTotal = null;
   let previousRank = 0;
 
   standings.forEach(player => {
     if (!player.isComplete) return;
-
     completedPosition++;
 
-    if (player.total !== previousTotal) {
+    const inSdTie = sdEval && sdEval.hasTies && sdEval.eligibleKeys.includes(player.key);
+
+    if (inSdTie && sdEval.isResolved) {
+      player.rank = completedPosition;
+      player.sdTag = '⚡연장확정';
+    } else if (player.total !== previousTotal) {
       previousRank = completedPosition;
       previousTotal = player.total;
+      player.rank = previousRank;
+      if (inSdTie) player.sdTag = '⚡연장대상';
+    } else {
+      player.rank = previousRank;
+      if (inSdTie) player.sdTag = '⚡연장대상';
     }
-
-    player.rank = previousRank;
   });
 
   return standings;
@@ -2634,6 +3067,8 @@ function openGameStandingsModal() {
   const completedCount = standings.filter(player => player.isComplete).length;
   const courseName = activeGame.courseName || '파크골프장';
   const roundName = activeGame.roundName || `${holeCount}홀`;
+  const sdEnabled = !!(activeGame.suddenDeathConfig && activeGame.suddenDeathConfig.enabled);
+  const sdEval = sdEnabled ? evaluateSuddenDeathState() : null;
 
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -2654,8 +3089,13 @@ function openGameStandingsModal() {
           <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
         </div>
 
-        <div style="padding:9px 10px; margin-bottom:10px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.82rem; color:var(--dark); font-weight:700;">
-          참가자 ${standings.length}명 · 완료 ${completedCount}명
+        <div style="padding:9px 10px; margin-bottom:10px; background:var(--pale); border:1px solid var(--border); border-radius:8px; font-size:0.82rem; color:var(--dark); font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+          <span>참가자 ${standings.length}명 · 완료 ${completedCount}명</span>
+          ${sdEval && sdEval.hasTies ? `
+            <button class="btn btn-sm btn-gold" style="padding:3px 8px; font-size:0.74rem;" onclick="openSuddenDeathModal()">
+              ⚡ 연장전 입력
+            </button>
+          ` : ''}
         </div>
 
         <div style="display:flex; flex-direction:column; gap:7px; max-height:55vh; overflow-y:auto;">
@@ -2694,8 +3134,9 @@ function openGameStandingsModal() {
                       </div>
 
                       <div style="min-width:0;">
-                        <div style="font-weight:800; color:var(--text); overflow-wrap:anywhere;">
-                          ${escapeParkGolfRuleHtml(player.playerName)}
+                        <div style="font-weight:800; color:var(--text); overflow-wrap:anywhere; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                          <span>${escapeParkGolfRuleHtml(player.playerName)}</span>
+                          ${player.sdTag ? `<span style="font-size:0.68rem; background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:5px; border:1px solid #fde68a;">${player.sdTag}</span>` : ''}
                         </div>
                         <div style="font-size:0.76rem; color:var(--gray); margin-top:3px;">
                           ${escapeParkGolfRuleHtml(player.groupName)} · ${progressText}
@@ -2713,8 +3154,7 @@ function openGameStandingsModal() {
 
         <p style="font-size:0.75rem; color:var(--gray); line-height:1.5; margin-top:10px;">
           모든 홀을 입력한 선수만 공식 순위에 반영됩니다.
-          미완료 선수의 타수는 현재 입력된 홀까지의 합계이며,
-          동타는 공동 순위입니다.
+          1~3위 동점자는 서든데스(연장전) 결과에 따라 최종 순위가 결정됩니다.
         </p>
 
         <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal()">
@@ -3189,7 +3629,9 @@ function exitGameAction(saveToHistory) {
       roundName: activeGame.roundName || 'A·B 코스 (18홀)',
       roundType: activeGame.roundType || 'AB',
       groups: activeGame.groups,
-      pars: activeGame.pars
+      pars: activeGame.pars,
+      suddenDeathConfig: activeGame.suddenDeathConfig || null,
+      suddenDeathState: activeGame.suddenDeathState || null
     });
     localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
   }
