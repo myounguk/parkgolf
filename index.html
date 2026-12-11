@@ -422,6 +422,58 @@
       cursor: pointer;
       word-break: keep-all;
     }
+    /* 휴대폰 스코어카드 표 너비 및 이미지 잘림 보정 */
+@media (max-width: 520px) {
+  #captureScorecardTarget {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px !important;
+  }
+
+  #captureScorecardTarget .score-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed;
+    font-size: 0.56rem !important;
+  }
+
+  /* 기존 th의 고정 너비(68px, 24px 등)를 해제하고 열을 화면 너비에 맞춤 */
+  #captureScorecardTarget .score-table th,
+  #captureScorecardTarget .score-table td {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 3px 0 !important;
+    font-size: 0.56rem !important;
+    line-height: 1.15;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+  }
+
+  /* 선수명 열 */
+  #captureScorecardTarget .score-table tr > :first-child {
+    width: 20% !important;
+  }
+
+  /* 마지막 합계 열 */
+  #captureScorecardTarget .score-table tr > :last-child {
+    width: 13% !important;
+  }
+
+  /* IN 열 또는 마지막 홀 열 */
+  #captureScorecardTarget .score-table tr > :nth-last-child(2) {
+    width: 9% !important;
+  }
+
+  /* 선수명과 기록원 표시가 첫 번째 열 밖으로 나가지 않도록 조정 */
+  #captureScorecardTarget .score-table tbody td:first-child {
+    font-size: 0.53rem !important;
+  }
+
+  #captureScorecardTarget .score-table tbody td:first-child span {
+    font-size: 0.48rem !important;
+  }
+}
   </style>
 </head>
 <body>
