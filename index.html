@@ -3600,6 +3600,26 @@ async function delegateRole(idx) {
   }
 }
 
+function promptExitGame() {
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content">
+        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem; text-wrap:balance;">⛳ 라운드 종료</h3>
+        <p style="font-size:0.88rem; color:var(--gray); margin-bottom:16px; text-wrap:balance;">
+          경기를 종료하시겠습니까? 기록을 보관하거나 즉시 종료할 수 있습니다.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-green" onclick="exitGameAction(true)">💾 내 기록장에 저장하고 종료</button>
+          <button class="btn btn-red" onclick="exitGameAction(false)">🗑️ 저장하지 않고 그냥 종료</button>
+          <button class="btn btn-sub" onclick="closeModal()">계속 플레이하기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function exitGameAction(saveToHistory) {
   if (saveToHistory && activeGame) {
     let historyList = [];
@@ -3863,6 +3883,85 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
 }
 
 function openHistoryScorecard(historyIndex, groupIndex) {
+  let historyList = [];
+
+  try {
+    historyList = JSON.parse(
+      localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
+    );
+  } catch (e) {}
+
+  const record = Array.isArray(historyList) ? historyList[historyIndex] : null;
+  const group =
+    record && Array.isArray(record.groups)
+      ? record.groups[groupIndex]
+      : null;
+
+  if (!record || !group) {
+    alert('해당 라운드 기록을 찾을 수 없습니다.');
+    return;
+  }
+
+  const pars = Array.isArray(record.pars) ? record.pars : [];
+
+  if (pars.length !== 18 && pars.length !== 36) {
+    alert('저장된 기록에 홀별 PAR 정보가 없어 스코어카드를 표시할 수 없습니다.');
+    return;
+  }
+
+  const roundType =
+    pars.length === 36
+      ? 'ALL36'
+      : record.roundType === 'CD'
+        ? 'CD'
+        : 'AB';
+
+  const modal = document.getElementById('modalContainer');
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-content" style="max-width:480px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="color:var(--dark); font-size:1.1rem; text-wrap:balance;">
+            📋 라운드 스코어카드
+          </h3>
+          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="background:#fff; padding:16px; border-radius:12px; border:2px solid var(--green); box-shadow:0 4px 10px rgba(0,0,0,0.06);">
+          <div style="border-bottom:2px solid var(--green); padding-bottom:8px; margin-bottom:10px;">
+            <div style="font-size:1.05rem; font-weight:800; color:var(--dark); text-wrap:balance;">
+              ⛳ ${record.courseName || '파크골프장'}
+            </div>
+            <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
+              ${record.date || ''} |
+              ${record.roundName || (pars.length + '홀')} |
+              ${group.name || ((groupIndex + 1) + '조')}
+            </div>
+          </div>
+
+          ${Array.from({ length: pars.length / 9 }, (_, sectionIndex) =>
+            renderHistoryScorecardSection(
+              group,
+              pars,
+              sectionIndex,
+              roundType
+            )
+          ).join('')}
+
+          <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray);">
+            <strong>스포츠산업연구소</strong>
+          </div>
+        </div>
+
+        <button class="btn btn-outline" style="margin-top:14px;" onclick="closeModal()">
+          닫기
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 let historyViewTab = 'analytics'; // 'analytics' | 'list'
 
 function getMyRoundData(record) {
@@ -4224,26 +4323,6 @@ function clearAllHistoryRecords() {
   }
   if (historyList.length === 0) return;
   if (confirm('저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.')) {
-    localStorage.removeItem('parkgolf_my_history_records_v1');
-    renderHistoryView();
-  }
-}
-
-function deleteSingleHistoryRecord(index) {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
-  if (index < 0 || index >= historyList.length) return;
-  const target = historyList[index];
-  if (confirm(`[${target.courseName} - ${target.date}] 기록을 삭제하시겠습니까?`)) {
-    historyList.splice(index, 1);
-    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
-    renderHistoryView();
-  }
-}
-
-function clearAllHistoryRecords() {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
-  if (historyList.length === 0) return;
-  if (confirm("저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
     localStorage.removeItem('parkgolf_my_history_records_v1');
     renderHistoryView();
   }
