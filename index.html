@@ -3600,52 +3600,32 @@ async function delegateRole(idx) {
   }
 }
 
-function promptExitGame() {
-  const modal = document.getElementById('modalContainer');
-  modal.style.display = 'flex';
-  modal.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-content">
-        <h3 style="color:var(--dark); margin-bottom:10px; font-size:1.15rem; text-wrap:balance;">⛳ 라운드 종료</h3>
-        <p style="font-size:0.88rem; color:var(--gray); margin-bottom:16px; text-wrap:balance;">
-          경기를 종료하시겠습니까? 기록을 보관하거나 즉시 종료할 수 있습니다.
-        </p>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button class="btn btn-green" onclick="exitGameAction(true)">💾 내 기록장에 저장하고 종료</button>
-          <button class="btn btn-red" onclick="exitGameAction(false)">🗑️ 저장하지 않고 그냥 종료</button>
-          <button class="btn btn-sub" onclick="closeModal()">계속 플레이하기</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
 function exitGameAction(saveToHistory) {
   if (saveToHistory && activeGame) {
-    const historyList = JSON.parse(
-      localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
-    );
+    let historyList = [];
+    try {
+      historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+    } catch(e) {
+      historyList = [];
+    }
     const myGrpIdx = Number(myIdentity.groupIndex) || 0;
     const myPlyIdx = Number(myIdentity.playerIndex) || 0;
-    const myGrp = activeGame.groups && activeGame.groups[myGrpIdx];
-    const myName = (myGrp && myGrp.players && myGrp.players[myPlyIdx]) || '본인';
+    const myGrp = (activeGame.groups && activeGame.groups[myGrpIdx]) ? activeGame.groups[myGrpIdx] : null;
+    const myName = (myGrp && myGrp.players && myGrp.players[myPlyIdx]) ? myGrp.players[myPlyIdx] : '본인';
 
     historyList.unshift({
       date: new Date().toLocaleDateString('ko-KR'),
       timestamp: Date.now(),
-      courseName: activeGame.courseName,
-      roundName: activeGame.roundName || 'A·B 코스 (18홀)',
+      courseName: activeGame.courseName || '파크골프장',
+      roundName: activeGame.roundName || '18홀',
       roundType: activeGame.roundType || 'AB',
-      groups: activeGame.groups,
-      pars: activeGame.pars,
+      groups: activeGame.groups || [],
+      pars: activeGame.pars || [],
       myGroupIndex: myGrpIdx,
       myPlayerIndex: myPlyIdx,
       myPlayerName: myName
     });
-    localStorage.setItem(
-      'parkgolf_my_history_records_v1',
-      JSON.stringify(historyList)
-    );
+    localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
   }
   clearPresenceTracking();
   if (activeGame) {
@@ -3883,141 +3863,59 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
 }
 
 function openHistoryScorecard(historyIndex, groupIndex) {
-  let historyList = [];
+let historyViewTab = 'analytics'; // 'analytics' | 'list'
 
-  try {
-    historyList = JSON.parse(
-      localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
-    );
-  } catch (e) {}
-
-  const record = Array.isArray(historyList) ? historyList[historyIndex] : null;
-  const group =
-    record && Array.isArray(record.groups)
-      ? record.groups[groupIndex]
-      : null;
-
-  if (!record || !group) {
-    alert('해당 라운드 기록을 찾을 수 없습니다.');
-    return;
-  }
-
-  const pars = Array.isArray(record.pars) ? record.pars : [];
-
-  if (pars.length !== 18 && pars.length !== 36) {
-    alert('저장된 기록에 홀별 PAR 정보가 없어 스코어카드를 표시할 수 없습니다.');
-    return;
-  }
-
-  const roundType =
-    pars.length === 36
-      ? 'ALL36'
-      : record.roundType === 'CD'
-        ? 'CD'
-        : 'AB';
-
-  const modal = document.getElementById('modalContainer');
-  modal.style.display = 'flex';
-  modal.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-content" style="max-width:480px; padding:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 style="color:var(--dark); font-size:1.1rem; text-wrap:balance;">
-            📋 라운드 스코어카드
-          </h3>
-          <button class="btn btn-sm btn-sub" onclick="closeModal()">✕</button>
-        </div>
-
-        <div style="background:#fff; padding:16px; border-radius:12px; border:2px solid var(--green); box-shadow:0 4px 10px rgba(0,0,0,0.06);">
-          <div style="border-bottom:2px solid var(--green); padding-bottom:8px; margin-bottom:10px;">
-            <div style="font-size:1.05rem; font-weight:800; color:var(--dark); text-wrap:balance;">
-              ⛳ ${record.courseName || '파크골프장'}
-            </div>
-            <div style="font-size:0.8rem; color:var(--gray); margin-top:2px;">
-              ${record.date || ''} |
-              ${record.roundName || (pars.length + '홀')} |
-              ${group.name || ((groupIndex + 1) + '조')}
-            </div>
-          </div>
-
-          ${Array.from({ length: pars.length / 9 }, (_, sectionIndex) =>
-            renderHistoryScorecardSection(
-              group,
-              pars,
-              sectionIndex,
-              roundType
-            )
-          ).join('')}
-
-          <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed #c8dcd0; font-size:0.72rem; color:var(--gray);">
-            <strong>스포츠산업연구소</strong>
-          </div>
-        </div>
-
-        <button class="btn btn-outline" style="margin-top:14px;" onclick="closeModal()">
-          닫기
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-function renderHistoryView() {
-  let historyViewTab = 'analytics'; // 'analytics' | 'list'
-
-// 나의 점수 및 홀 데이터 추출 헬퍼
 function getMyRoundData(record) {
   if (!record || !Array.isArray(record.groups) || record.groups.length === 0) return null;
-  
   let gIdx = Number(record.myGroupIndex) || 0;
   let pIdx = Number(record.myPlayerIndex) || 0;
   let group = record.groups[gIdx] || record.groups[0];
-  
-  // 이름으로 재매칭 시도 (기록이 섞였을 경우 대비)
-  if (record.myPlayerName && group && group.players) {
+
+  if (record.myPlayerName && group && Array.isArray(group.players)) {
     const foundIdx = group.players.findIndex(p => p === record.myPlayerName);
     if (foundIdx !== -1) pIdx = foundIdx;
   }
-  
-  const scores = (group.scores && Array.isArray(group.scores[pIdx])) ? group.scores[pIdx] : [];
+
+  const scores = (group && group.scores && Array.isArray(group.scores[pIdx])) ? group.scores[pIdx] : [];
   const pars = Array.isArray(record.pars) ? record.pars : [];
-  const playerName = (group.players && group.players[pIdx]) || record.myPlayerName || '선수';
+  const playerName = (group && group.players && group.players[pIdx]) ? group.players[pIdx] : (record.myPlayerName || '선수');
 
   return {
-    playerName,
-    scores,
-    pars,
+    playerName: playerName,
+    scores: scores,
+    pars: pars,
     date: record.date || '',
     courseName: record.courseName || '파크골프장',
     roundName: record.roundName || ''
   };
 }
 
-// 5대 핵심 지표 종합 분석 엔진
 function calculateMyParkGolfStats() {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
-  if (historyList.length === 0) return null;
+  let historyList = [];
+  try {
+    historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  } catch(e) {
+    historyList = [];
+  }
+  if (!Array.isArray(historyList) || historyList.length === 0) return null;
 
   const validRounds = [];
-  
-  // 홀별 누적 데이터 (1~18홀)
-  const holeStats = {}; 
+  const holeStats = {};
   for (let i = 0; i < 18; i++) {
     holeStats[i] = { scores: [], pars: [] };
   }
 
-  // Par별 누적 데이터 (Par 3, Par 4, Par 5)
   const parStats = {
     3: { totalStrokes: 0, count: 0, birdiesOrBetter: 0, pars: 0, bogeysOrWorse: 0 },
     4: { totalStrokes: 0, count: 0, birdiesOrBetter: 0, pars: 0, bogeysOrWorse: 0 },
     5: { totalStrokes: 0, count: 0, birdiesOrBetter: 0, pars: 0, bogeysOrWorse: 0 }
   };
 
-  historyList.forEach((record) => {
+  historyList.forEach(function(record) {
     const myData = getMyRoundData(record);
     if (!myData) return;
-
-    const { scores, pars } = myData;
+    const scores = myData.scores;
+    const pars = myData.pars;
     let roundStrokes = 0;
     let roundPar = 0;
     let validHoleCount = 0;
@@ -4025,18 +3923,15 @@ function calculateMyParkGolfStats() {
     for (let h = 0; h < pars.length; h++) {
       const s = Number(scores[h]);
       const p = Number(pars[h]);
-
       if (Number.isFinite(s) && s > 0 && Number.isFinite(p) && p > 0) {
         roundStrokes += s;
         roundPar += p;
         validHoleCount++;
 
-        // 홀별 통계 수집 (18홀 인덱스 순환)
         const holeIdx18 = h % 18;
         holeStats[holeIdx18].scores.push(s);
         holeStats[holeIdx18].pars.push(p);
 
-        // Par 3, 4, 5별 통계 수집
         if (parStats[p]) {
           parStats[p].totalStrokes += s;
           parStats[p].count++;
@@ -4048,7 +3943,7 @@ function calculateMyParkGolfStats() {
       }
     }
 
-    if (validHoleCount >= 9) { // 최소 9홀 이상 입력된 정상 라운드만 반영
+    if (validHoleCount >= 9) {
       const norm18 = (roundStrokes / validHoleCount) * 18;
       const overUnder = roundStrokes - roundPar;
       validRounds.push({
@@ -4066,23 +3961,21 @@ function calculateMyParkGolfStats() {
 
   if (validRounds.length === 0) return null;
 
-  // 1. 전체 평균 및 베스트 스코어
   const totalRoundsCount = validRounds.length;
   const overallNorm18Avg = validRounds.reduce((acc, r) => acc + r.norm18, 0) / totalRoundsCount;
   const overallOverUnderAvg = validRounds.reduce((acc, r) => acc + r.overUnder, 0) / totalRoundsCount;
-  const bestRound = [...validRounds].sort((a, b) => a.norm18 - b.norm18)[0];
+  const sortedRounds = validRounds.slice().sort((a, b) => a.norm18 - b.norm18);
+  const bestRound = sortedRounds[0];
 
-  // 2. 최근 5경기 평균
   const recent5Rounds = validRounds.slice(0, 5);
   const recent5Norm18Avg = recent5Rounds.reduce((acc, r) => acc + r.norm18, 0) / recent5Rounds.length;
   const recent5OverUnderAvg = recent5Rounds.reduce((acc, r) => acc + r.overUnder, 0) / recent5Rounds.length;
 
-  // 3. 이전 기록 대비 향상 타수와 향상률
   let lastImprovement = null;
   if (validRounds.length >= 2) {
     const latest = validRounds[0];
     const prev = validRounds[1];
-    const strokeDiff = prev.norm18 - latest.norm18; // 양수면 타수 단축 (향상)
+    const strokeDiff = prev.norm18 - latest.norm18;
     const rate = prev.norm18 > 0 ? ((strokeDiff / prev.norm18) * 100) : 0;
     lastImprovement = {
       strokeDiff: strokeDiff,
@@ -4094,274 +3987,228 @@ function calculateMyParkGolfStats() {
   }
 
   return {
-    totalRoundsCount,
-    overallNorm18Avg,
-    overallOverUnderAvg,
-    bestRound,
-    recent5Rounds,
-    recent5Norm18Avg,
-    recent5OverUnderAvg,
-    lastImprovement,
-    parStats,
-    holeStats,
-    validRounds
+    totalRoundsCount: totalRoundsCount,
+    overallNorm18Avg: overallNorm18Avg,
+    overallOverUnderAvg: overallOverUnderAvg,
+    bestRound: bestRound,
+    recent5Rounds: recent5Rounds,
+    recent5Norm18Avg: recent5Norm18Avg,
+    recent5OverUnderAvg: recent5OverUnderAvg,
+    lastImprovement: lastImprovement,
+    parStats: parStats,
+    holeStats: holeStats,
+    validRounds: validRounds
   };
 }
 
 function renderHistoryView() {
-  const historyList = JSON.parse(
-    localStorage.getItem('parkgolf_my_history_records_v1') || '[]'
-  );
   const container = document.getElementById('mainContent');
-  const stats = calculateMyParkGolfStats();
+  if (!container) return;
 
-  container.innerHTML = `
-    <div class="card" style="padding:14px; margin-bottom:12px;">
-      <div class="card-title" style="margin-bottom:10px;">
-        <span>📈 내 라운드 기록 및 분석</span>
-        <button class="btn btn-sm btn-sub" onclick="currentView='home'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>
-      </div>
-
-      <!-- 상단 탭 전환 버튼 -->
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:12px;">
-        <button 
-          class="btn btn-sm ${historyViewTab === 'analytics' ? 'btn-green' : 'btn-sub'}" 
-          style="padding:9px; font-size:0.85rem; font-weight:800;"
-          onclick="historyViewTab='analytics'; renderHistoryView();">
-          📊 실력 향상도 분석
-        </button>
-        <button 
-          class="btn btn-sm ${historyViewTab === 'list' ? 'btn-green' : 'btn-sub'}" 
-          style="padding:9px; font-size:0.85rem; font-weight:800;"
-          onclick="historyViewTab='list'; renderHistoryView();">
-          📜 라운드 기록장 (${historyList.length}건)
-        </button>
-      </div>
-
-      ${historyList.length === 0 ? `
-        <div style="text-align:center; padding:36px 10px; color:var(--gray);">
-          <div style="font-size:2.2rem; margin-bottom:10px;">⛳</div>
-          <div style="font-weight:700; font-size:0.95rem; color:var(--dark);">저장된 라운드 기록이 없습니다.</div>
-          <div style="font-size:0.82rem; margin-top:4px;">경기를 마치고 '내 기록장에 저장'을 누르면<br/>나만의 통계 분석 리포트가 자동으로 생성됩니다.</div>
-        </div>
-      ` : historyViewTab === 'analytics' ? renderAnalyticsTabContent(stats) : renderHistoryListTabContent(historyList)}
-    </div>
-  `;
-}
-
-// 📊 [실력 향상도 분석 탭] 화면 렌더링
-function renderAnalyticsTabContent(stats) {
-  if (!stats) {
-    return `
-      <div style="text-align:center; padding:30px 10px; color:var(--gray);">
-        정상적으로 입력 완료된 라운드 데이터가 부족합니다. (최소 9홀 이상)
-      </div>
-    `;
+  let historyList = [];
+  try {
+    historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  } catch(e) {
+    historyList = [];
   }
 
-  // PAR 대비 부호 표시 헬퍼
-  const formatOverUnder = (val) => {
-    if (val === 0) return 'E (이븐파)';
-    return val > 0 ? `+${val.toFixed(1)} (오버파)` : `${val.toFixed(1)} (언더파)`;
-  };
+  let bodyHtml = '';
+  if (historyList.length === 0) {
+    bodyHtml = '<div style="text-align:center; padding:36px 10px; color:var(--gray);">' +
+      '<div style="font-size:2.2rem; margin-bottom:10px;">⛳</div>' +
+      '<div style="font-weight:700; font-size:0.95rem; color:var(--dark);">저장된 라운드 기록이 없습니다.</div>' +
+      '<div style="font-size:0.82rem; margin-top:4px;">경기를 마치고 [내 기록장에 저장]을 누르면<br/>실력 향상도 분석 리포트가 자동으로 생성됩니다.</div>' +
+    '</div>';
+  } else if (historyViewTab === 'analytics') {
+    const stats = calculateMyParkGolfStats();
+    bodyHtml = buildAnalyticsHtml(stats);
+  } else {
+    bodyHtml = buildHistoryListHtml(historyList);
+  }
 
-  return `
-    <!-- 1. 핵심 요약 KPI 카드 -->
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px;">
-      <div style="background:var(--pale); border:1.5px solid var(--border); border-radius:10px; padding:10px; text-align:center;">
-        <div style="font-size:0.75rem; color:var(--gray); font-weight:700;">전체 18홀 평균 타수</div>
-        <div style="font-size:1.35rem; font-weight:900; color:var(--dark); margin:3px 0;">
-          ${stats.overallNorm18Avg.toFixed(1)}<span style="font-size:0.8rem; font-weight:600;">타</span>
-        </div>
-        <div style="font-size:0.72rem; font-weight:700; color:${stats.overallOverUnderAvg <= 0 ? 'var(--green)' : 'var(--blue)'};">
-          PAR 대비 ${formatOverUnder(stats.overallOverUnderAvg)}
-        </div>
-      </div>
-
-      <div style="background:#fefce8; border:1.5px solid #fef08a; border-radius:10px; padding:10px; text-align:center;">
-        <div style="font-size:0.75rem; color:#854d0e; font-weight:700;">🔥 최근 5경기 평균</div>
-        <div style="font-size:1.35rem; font-weight:900; color:#b45309; margin:3px 0;">
-          ${stats.recent5Norm18Avg.toFixed(1)}<span style="font-size:0.8rem; font-weight:600;">타</span>
-        </div>
-        <div style="font-size:0.72rem; font-weight:700; color:#854d0e;">
-          PAR 대비 ${formatOverUnder(stats.recent5OverUnderAvg)}
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 직전 경기 대비 향상도 & 베스트 라운드(라베) -->
-    <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
-      <div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <span>🚀 최근 라운드 향상도</span>
-        ${stats.bestRound ? `
-          <span style="font-size:0.72rem; background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:10px; font-weight:800;">
-            🌟 라베: ${stats.bestRound.norm18.toFixed(0)}타 (${stats.bestRound.overUnder <= 0 ? stats.bestRound.overUnder : '+' + stats.bestRound.overUnder})
-          </span>
-        ` : ''}
-      </div>
-
-      ${stats.lastImprovement ? `
-        <div style="display:flex; align-items:center; justify-content:space-between; background:var(--pale); padding:9px 12px; border-radius:8px;">
-          <div>
-            <div style="font-size:0.76rem; color:var(--gray);">직전 경기 대비 타수 변화</div>
-            <div style="font-size:0.95rem; font-weight:800; color:${stats.lastImprovement.isImproved ? 'var(--green)' : 'var(--red)'}; margin-top:2px;">
-              ${stats.lastImprovement.isImproved ? '▼ ' + stats.lastImprovement.strokeDiff.toFixed(1) + '타 단축 (성적 향상 🎉)' : (stats.lastImprovement.strokeDiff === 0 ? '동타 유지 (보합)' : '▲ ' + Math.abs(stats.lastImprovement.strokeDiff).toFixed(1) + '타 증가')}
-            </div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:0.72rem; color:var(--gray);">향상률</div>
-            <div style="font-size:1.1rem; font-weight:900; color:${stats.lastImprovement.isImproved ? 'var(--green)' : 'var(--text)'};">
-              ${stats.lastImprovement.rate >= 0 ? '+' : ''}${stats.lastImprovement.rate.toFixed(1)}%
-            </div>
-          </div>
-        </div>
-      ` : `
-        <div style="font-size:0.78rem; color:var(--gray); text-align:center; padding:6px;">
-          2회 이상 라운드를 기록하시면 직전 경기와의 실력 향상 비교가 시작됩니다.
-        </div>
-      `}
-    </div>
-
-    <!-- 3. Par 3 / Par 4 / Par 5 홀별 분석 -->
-    <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
-      <div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:8px;">
-        🎯 Par별 성적 분석 (Par 3 · 4 · 5)
-      </div>
-      <table class="score-table" style="margin-bottom:0;">
-        <thead>
-          <tr>
-            <th style="width:22%;">구분</th>
-            <th style="width:26%;">평균 타수</th>
-            <th style="width:26%;">버디율</th>
-            <th style="width:26%;">파 세이브율</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${[3, 4, 5].map(p => {
-            const data = stats.parStats[p];
-            const avg = data.count > 0 ? (data.totalStrokes / data.count).toFixed(2) : '-';
-            const birdieRate = data.count > 0 ? ((data.birdiesOrBetter / data.count) * 100).toFixed(0) + '%' : '-';
-            const parSaveRate = data.count > 0 ? (((data.birdiesOrBetter + data.pars) / data.count) * 100).toFixed(0) + '%' : '-';
-            return `
-              <tr>
-                <td style="font-weight:800; background:var(--pale);">PAR ${p}</td>
-                <td style="font-weight:800; color:var(--dark);">${avg}타</td>
-                <td style="color:#b45309; font-weight:700;">${birdieRate}</td>
-                <td style="color:var(--green); font-weight:700;">${parSaveRate}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 4. 1~18번 홀별 누적 평균 & 최고/최저(베스트/워스트) -->
-    <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px;">
-      <div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:4px;">
-        ⛳ 18홀별 누적 평균 및 베스트/워스트
-      </div>
-      <div style="font-size:0.73rem; color:var(--gray); margin-bottom:8px;">
-        반복 라운드를 통해 내가 강한 홀과 주의해야 할 취약 홀을 파악하세요.
-      </div>
-      <div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:6px;">
-        <table class="score-table" style="margin-bottom:0;">
-          <thead>
-            <tr>
-              <th>홀</th>
-              <th>평균 PAR</th>
-              <th>내 평균</th>
-              <th style="color:#15803d;">최고(최저타)</th>
-              <th style="color:#b91c1c;">최저(최고타)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${Array.from({ length: 18 }, (_, i) => {
-              const hData = stats.holeStats[i];
-              const played = hData.scores.length;
-              if (played === 0) {
-                return `
-                  <tr>
-                    <td style="font-weight:700;">${i < 9 ? 'A' + (i + 1) : 'B' + (i - 8)}</td>
-                    <td colspan="4" style="color:#aaa; font-size:0.7rem;">기록 없음</td>
-                  </tr>
-                `;
-              }
-              const avgScore = (hData.scores.reduce((a, b) => a + b, 0) / played).toFixed(1);
-              const avgPar = (hData.pars.reduce((a, b) => a + b, 0) / played).toFixed(0);
-              const minScore = Math.min(...hData.scores);
-              const maxScore = Math.max(...hData.scores);
-              const holeName = i < 9 ? `A-${i + 1}` : `B-${i - 8}`;
-              return `
-                <tr>
-                  <td style="font-weight:800; background:var(--pale);">${holeName}</td>
-                  <td>${avgPar}</td>
-                  <td style="font-weight:800; color:var(--dark);">${avgScore}</td>
-                  <td style="font-weight:800; color:#15803d; background:#f0fdf4;">🌟 ${minScore}</td>
-                  <td style="font-weight:700; color:#b91c1c; background:#fef2f2;">${maxScore}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
+  container.innerHTML = '<div class="card" style="padding:14px; margin-bottom:12px;">' +
+    '<div class="card-title" style="margin-bottom:10px;">' +
+      '<span>📈 내 라운드 기록 및 분석</span>' +
+      '<button class="btn btn-sm btn-sub" onclick="currentView=\'home\'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>' +
+    '</div>' +
+    '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:12px;">' +
+      '<button class="btn btn-sm ' + (historyViewTab === 'analytics' ? 'btn-green' : 'btn-sub') + '" style="padding:9px; font-size:0.85rem; font-weight:800;" onclick="historyViewTab=\'analytics\'; renderHistoryView();">📊 실력 향상도 분석</button>' +
+      '<button class="btn btn-sm ' + (historyViewTab === 'list' ? 'btn-green' : 'btn-sub') + '" style="padding:9px; font-size:0.85rem; font-weight:800;" onclick="historyViewTab=\'list\'; renderHistoryView();">📜 라운드 기록장 (' + historyList.length + '건)</button>' +
+    '</div>' +
+    bodyHtml +
+  '</div>';
 }
 
-// 📜 [라운드 기록장 목록 탭] 화면 렌더링
-function renderHistoryListTabContent(historyList) {
-  return `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <span style="font-size:0.8rem; color:var(--gray);">카드를 누르면 당시 스코어카드가 열립니다.</span>
-      <button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>
-    </div>
+function buildAnalyticsHtml(stats) {
+  if (!stats) {
+    return '<div style="text-align:center; padding:30px 10px; color:var(--gray);">' +
+      '정상적으로 입력 완료된 라운드 데이터가 부족합니다. (최소 9홀 이상 기록 필요)' +
+    '</div>';
+  }
 
-    ${historyList.map((h, idx) => {
-      const myData = getMyRoundData(h);
-      let myTotalText = '';
-      if (myData && myData.scores && myData.scores.length > 0) {
-        const sum = historyScoreSum(myData.scores);
-        myTotalText = `<span style="background:var(--green); color:#fff; font-size:0.72rem; padding:2px 6px; border-radius:10px; font-weight:800; margin-left:6px;">내 점수: ${sum}타</span>`;
-      }
+  function fmtOverUnder(val) {
+    if (val === 0) return 'E (이븐파)';
+    return val > 0 ? ('+' + val.toFixed(1) + ' 오버') : (val.toFixed(1) + ' 언더');
+  }
 
-      return `
-        <div style="padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--pale);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div>
-              <strong style="font-size:0.95rem; color:var(--dark); text-wrap:balance;">${h.courseName}</strong>
-              <span style="font-size:0.78rem; color:var(--mid); font-weight:700; margin-left:4px;">(${h.roundName || '18홀'})</span>
-              ${myTotalText}
-              <div style="font-size:0.75rem; color:var(--gray); margin-top:2px;">${h.date}</div>
-            </div>
-            <button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem; white-space:nowrap;" onclick="deleteSingleHistoryRecord(${idx})">삭제</button>
-          </div>
+  // 1. KPI 카드
+  let html = '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px;">' +
+    '<div style="background:var(--pale); border:1.5px solid var(--border); border-radius:10px; padding:10px; text-align:center;">' +
+      '<div style="font-size:0.75rem; color:var(--gray); font-weight:700;">전체 18홀 평균 타수</div>' +
+      '<div style="font-size:1.35rem; font-weight:900; color:var(--dark); margin:3px 0;">' + stats.overallNorm18Avg.toFixed(1) + '<span style="font-size:0.8rem; font-weight:600;">타</span></div>' +
+      '<div style="font-size:0.72rem; font-weight:700; color:' + (stats.overallOverUnderAvg <= 0 ? 'var(--green)' : 'var(--blue)') + ';">PAR 대비 ' + fmtOverUnder(stats.overallOverUnderAvg) + '</div>' +
+    '</div>' +
+    '<div style="background:#fefce8; border:1.5px solid #fef08a; border-radius:10px; padding:10px; text-align:center;">' +
+      '<div style="font-size:0.75rem; color:#854d0e; font-weight:700;">🔥 최근 5경기 평균</div>' +
+      '<div style="font-size:1.35rem; font-weight:900; color:#b45309; margin:3px 0;">' + stats.recent5Norm18Avg.toFixed(1) + '<span style="font-size:0.8rem; font-weight:600;">타</span></div>' +
+      '<div style="font-size:0.72rem; font-weight:700; color:#854d0e;">PAR 대비 ' + fmtOverUnder(stats.recent5OverUnderAvg) + '</div>' +
+    '</div>' +
+  '</div>';
 
-          ${(Array.isArray(h.groups) ? h.groups : []).map((g, gIdx) => {
-            const players = Array.isArray(g.players) ? g.players : [];
-            const playerSummary = players.map((playerName, playerIndex) => {
-              const scores = g.scores && Array.isArray(g.scores[playerIndex]) ? g.scores[playerIndex] : [];
-              return `${playerName} (${historyScoreSum(scores)}타)`;
-            }).join(', ');
-            return `
-              <div
-                style="font-size:0.83rem; color:#444; margin-top:4px; text-wrap:balance; cursor:pointer;"
-                onclick="openHistoryScorecard(${idx}, ${gIdx})"
-              >
-                <strong>${g.name || ((gIdx + 1) + '조')}:</strong> ${playerSummary}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }).join('')}
-  `;
+  // 2. 향상도 & 라베
+  const bestBadge = stats.bestRound ? ('<span style="font-size:0.72rem; background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:10px; font-weight:800;">🌟 라베: ' + stats.bestRound.norm18.toFixed(0) + '타 (' + (stats.bestRound.overUnder <= 0 ? stats.bestRound.overUnder : '+' + stats.bestRound.overUnder) + ')</span>') : '';
+
+  let impContent = '';
+  if (stats.lastImprovement) {
+    const imp = stats.lastImprovement;
+    const diffText = imp.isImproved ? ('▼ ' + imp.strokeDiff.toFixed(1) + '타 단축 (성적 향상 🎉)') : (imp.strokeDiff === 0 ? '동타 유지 (보합)' : ('▲ ' + Math.abs(imp.strokeDiff).toFixed(1) + '타 증가'));
+    const diffColor = imp.isImproved ? 'var(--green)' : 'var(--red)';
+    const rateText = (imp.rate >= 0 ? '+' : '') + imp.rate.toFixed(1) + '%';
+    impContent = '<div style="display:flex; align-items:center; justify-content:space-between; background:var(--pale); padding:9px 12px; border-radius:8px;">' +
+      '<div>' +
+        '<div style="font-size:0.76rem; color:var(--gray);">직전 경기 대비 타수 변화</div>' +
+        '<div style="font-size:0.95rem; font-weight:800; color:' + diffColor + '; margin-top:2px;">' + diffText + '</div>' +
+      '</div>' +
+      '<div style="text-align:right;">' +
+        '<div style="font-size:0.72rem; color:var(--gray);">향상률</div>' +
+        '<div style="font-size:1.1rem; font-weight:900; color:' + (imp.isImproved ? 'var(--green)' : 'var(--text)') + ';">' + rateText + '</div>' +
+      '</div>' +
+    '</div>';
+  } else {
+    impContent = '<div style="font-size:0.78rem; color:var(--gray); text-align:center; padding:6px;">2회 이상 라운드를 기록하시면 직전 경기와의 실력 향상 비교가 시작됩니다.</div>';
+  }
+
+  html += '<div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">' +
+    '<div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">' +
+      '<span>🚀 최근 라운드 향상도</span>' + bestBadge +
+    '</div>' +
+    impContent +
+  '</div>';
+
+  // 3. Par 3, 4, 5 분석 표
+  let parRows = '';
+  [3, 4, 5].forEach(function(p) {
+    const data = stats.parStats[p];
+    const avg = data.count > 0 ? (data.totalStrokes / data.count).toFixed(2) + '타' : '-';
+    const birdieRate = data.count > 0 ? ((data.birdiesOrBetter / data.count) * 100).toFixed(0) + '%' : '-';
+    const parSaveRate = data.count > 0 ? (((data.birdiesOrBetter + data.pars) / data.count) * 100).toFixed(0) + '%' : '-';
+    parRows += '<tr>' +
+      '<td style="font-weight:800; background:var(--pale);">PAR ' + p + '</td>' +
+      '<td style="font-weight:800; color:var(--dark);">' + avg + '</td>' +
+      '<td style="color:#b45309; font-weight:700;">' + birdieRate + '</td>' +
+      '<td style="color:var(--green); font-weight:700;">' + parSaveRate + '</td>' +
+    '</tr>';
+  });
+
+  html += '<div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">' +
+    '<div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:8px;">🎯 Par별 성적 분석 (Par 3 · 4 · 5)</div>' +
+    '<table class="score-table" style="margin-bottom:0;">' +
+      '<thead><tr><th style="width:22%;">구분</th><th style="width:26%;">평균 타수</th><th style="width:26%;">버디율</th><th style="width:26%;">파 세이브율</th></tr></thead>' +
+      '<tbody>' + parRows + '</tbody>' +
+    '</table>' +
+  '</div>';
+
+  // 4. 1~18번 홀별 분석 표
+  let holeRows = '';
+  for (let i = 0; i < 18; i++) {
+    const hData = stats.holeStats[i];
+    const played = hData.scores.length;
+    const holeName = i < 9 ? ('A-' + (i + 1)) : ('B-' + (i - 8));
+    if (played === 0) {
+      holeRows += '<tr><td style="font-weight:700;">' + holeName + '</td><td colspan="4" style="color:#aaa; font-size:0.7rem;">기록 없음</td></tr>';
+    } else {
+      const avgScore = (hData.scores.reduce((a, b) => a + b, 0) / played).toFixed(1);
+      const avgPar = (hData.pars.reduce((a, b) => a + b, 0) / played).toFixed(0);
+      const minScore = Math.min.apply(null, hData.scores);
+      const maxScore = Math.max.apply(null, hData.scores);
+      holeRows += '<tr>' +
+        '<td style="font-weight:800; background:var(--pale);">' + holeName + '</td>' +
+        '<td>' + avgPar + '</td>' +
+        '<td style="font-weight:800; color:var(--dark);">' + avgScore + '</td>' +
+        '<td style="font-weight:800; color:#15803d; background:#f0fdf4;">🌟 ' + minScore + '</td>' +
+        '<td style="font-weight:700; color:#b91c1c; background:#fef2f2;">' + maxScore + '</td>' +
+      '</tr>';
+    }
+  }
+
+  html += '<div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px;">' +
+    '<div style="font-size:0.85rem; font-weight:800; color:var(--dark); margin-bottom:4px;">⛳ 18홀별 누적 평균 및 베스트/워스트</div>' +
+    '<div style="font-size:0.73rem; color:var(--gray); margin-bottom:8px;">반복 라운드를 통해 내가 강한 홀과 주의해야 할 홀을 파악하세요.</div>' +
+    '<div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:6px;">' +
+      '<table class="score-table" style="margin-bottom:0;">' +
+        '<thead><tr><th>홀</th><th>평균 PAR</th><th>내 평균</th><th style="color:#15803d;">최고(최저타)</th><th style="color:#b91c1c;">최저(최고타)</th></tr></thead>' +
+        '<tbody>' + holeRows + '</tbody>' +
+      '</table>' +
+    '</div>' +
+  '</div>';
+
+  return html;
+}
+
+function buildHistoryListHtml(historyList) {
+  let cardsHtml = '';
+  historyList.forEach(function(h, idx) {
+    const myData = getMyRoundData(h);
+    let myTotalText = '';
+    if (myData && myData.scores && myData.scores.length > 0) {
+      const sum = historyScoreSum(myData.scores);
+      myTotalText = '<span style="background:var(--green); color:#fff; font-size:0.72rem; padding:2px 6px; border-radius:10px; font-weight:800; margin-left:6px;">내 점수: ' + sum + '타</span>';
+    }
+
+    let groupsHtml = '';
+    const grpList = Array.isArray(h.groups) ? h.groups : [];
+    grpList.forEach(function(g, gIdx) {
+      const players = Array.isArray(g.players) ? g.players : [];
+      const summaryList = players.map(function(pName, pIdx) {
+        const scores = (g.scores && Array.isArray(g.scores[pIdx])) ? g.scores[pIdx] : [];
+        return pName + ' (' + historyScoreSum(scores) + '타)';
+      });
+      const gName = g.name || ((gIdx + 1) + '조');
+      groupsHtml += '<div style="font-size:0.83rem; color:#444; margin-top:4px; text-wrap:balance; cursor:pointer;" onclick="openHistoryScorecard(' + idx + ', ' + gIdx + ')">' +
+        '<strong>' + gName + ':</strong> ' + summaryList.join(', ') +
+      '</div>';
+    });
+
+    cardsHtml += '<div style="padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--pale);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+        '<div>' +
+          '<strong style="font-size:0.95rem; color:var(--dark); text-wrap:balance;">' + (h.courseName || '파크골프장') + '</strong>' +
+          '<span style="font-size:0.78rem; color:var(--mid); font-weight:700; margin-left:4px;">(' + (h.roundName || '18홀') + ')</span>' +
+          myTotalText +
+          '<div style="font-size:0.75rem; color:var(--gray); margin-top:2px;">' + (h.date || '') + '</div>' +
+        '</div>' +
+        '<button class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem; white-space:nowrap;" onclick="deleteSingleHistoryRecord(' + idx + ')">삭제</button>' +
+      '</div>' +
+      groupsHtml +
+    '</div>';
+  });
+
+  return '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+    '<span style="font-size:0.8rem; color:var(--gray);">카드를 누르면 당시 스코어카드가 열립니다.</span>' +
+    '<button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>' +
+  '</div>' + cardsHtml;
 }
 
 function deleteSingleHistoryRecord(index) {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  let historyList = [];
+  try {
+    historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  } catch(e) {
+    historyList = [];
+  }
   if (index < 0 || index >= historyList.length) return;
   const target = historyList[index];
-  if (confirm(`[${target.courseName} - ${target.date}] 기록을 삭제하시겠습니까?`)) {
+  if (confirm('[' + (target.courseName || '기록') + ' - ' + (target.date || '') + '] 기록을 삭제하시겠습니까?')) {
     historyList.splice(index, 1);
     localStorage.setItem('parkgolf_my_history_records_v1', JSON.stringify(historyList));
     renderHistoryView();
@@ -4369,9 +4216,14 @@ function deleteSingleHistoryRecord(index) {
 }
 
 function clearAllHistoryRecords() {
-  const historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  let historyList = [];
+  try {
+    historyList = JSON.parse(localStorage.getItem('parkgolf_my_history_records_v1') || '[]');
+  } catch(e) {
+    historyList = [];
+  }
   if (historyList.length === 0) return;
-  if (confirm("저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
+  if (confirm('저장된 모든 라운드 기록을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.')) {
     localStorage.removeItem('parkgolf_my_history_records_v1');
     renderHistoryView();
   }
