@@ -468,6 +468,96 @@
         font-size: 0.48rem !important;
       }
     }
+
+    /* ── 반응형 레이아웃용 기본 클래스 (모바일 모양은 기존과 동일) ── */
+    .pedometer-card { background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color: #fff; }
+    .pedometer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .pedometer-head-title { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .pedometer-body { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+    .course-list { display: flex; flex-direction: column; gap: 8px; max-height: 65vh; overflow-y: auto; padding-right: 2px; }
+    .history-list { display: flex; flex-direction: column; }
+    .play-side, .play-main { min-width: 0; }
+
+    /* ── 아이패드·태블릿 세로(768px~): 500px 고정을 풀고 화면 폭에 맞춰 확장 ── */
+    @media (min-width: 768px) {
+      body { background: #e6efe8; }
+      #app {
+        max-width: 1160px;
+        box-shadow: 0 0 36px rgba(0,0,0,0.10);
+      }
+      .header { padding: max(18px, env(safe-area-inset-top, 18px)) 28px 18px; }
+      .header h1 { font-size: 1.35rem; }
+      .main { padding: 24px 28px 100px; }
+      .footer-brand { padding: 18px 16px; font-size: 0.85rem; }
+
+      /* 실시간 스마트 만보기: 넓은 화면에서는 가로 막대형 */
+      .pedometer-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 24px; }
+      .pedometer-head { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 0; }
+      .pedometer-body { align-items: center; gap: 22px; margin-top: 0; }
+
+      /* 모달: 인라인 max-width(400~480px)에 갇히지 않게 확대 */
+      .modal-backdrop { padding: 28px; }
+      .modal-content { max-width: min(92vw, 640px) !important; padding: 24px; }
+      .modal-content.modal-scorecard { max-width: min(94vw, 820px) !important; }
+
+      /* 점수표 가독성 확대 */
+      .score-table { font-size: 0.9rem; }
+      .score-table th, .score-table td { padding: 8px 4px; }
+
+      /* 신규 라운드/방 입장 폼은 너무 넓지 않게 가운데 정렬 */
+      .view-create-card, .view-join-card { max-width: 860px; margin-left: auto; margin-right: auto; }
+      .view-join-card { max-width: 520px; }
+
+      .course-list { max-height: 68vh; gap: 10px; }
+    }
+
+    /* ── 아이패드 가로·데스크톱(1024px~): 홈 카드 2열 · 스코어보드 좌우 배치 · 목록 2열 ── */
+    @media (min-width: 1024px) {
+      .home-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: stretch;
+      }
+      .home-grid > .card {
+        margin-bottom: 0 !important;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      .home-grid > .card > .btn:last-child { margin-top: auto !important; }
+
+      .play-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .play-side > .card:last-child { margin-bottom: 0; }
+      .play-main > .btn-green { margin-top: 0 !important; }
+
+      .course-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+      }
+
+      .history-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      .history-list > div { margin-bottom: 0 !important; }
+
+      #groupListContainer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      #groupListContainer > div { margin-bottom: 0 !important; }
+    }
   </style>
 </head>
 <body>
@@ -1270,14 +1360,15 @@ function renderHomeView() {
       </div>
     ` : ''}
 
-    <div class="card" style="background: linear-gradient(135deg, #174728 0%, #2e7d32 100%); color:#fff;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px; white-space:nowrap;">
+    <div class="home-top">
+    <div class="card pedometer-card">
+      <div class="pedometer-head">
+        <span class="pedometer-head-title">
           🏃 실시간 스마트 만보기
         </span>
         <button class="btn btn-sm btn-gold" onclick="initStepSensor()" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">센서 활성화</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
+      <div class="pedometer-body">
         <div>
           <span id="homeStepCount" style="font-size:1.9rem; font-weight:800; letter-spacing:-1px; white-space:nowrap;">${displaySteps.toLocaleString()}보</span>
           <span id="homeStepKm" style="font-size:0.85rem; opacity:0.85; margin-left:6px; white-space:nowrap;">(${displayKm} km)</span>
@@ -1304,6 +1395,9 @@ function renderHomeView() {
       </div>
     ` : ''}
 
+    </div>
+
+    <div class="home-grid">
     <div class="card">
       <div class="card-title">⛳ 새 라운드 시작</div>
       <div class="grid-2" style="margin-bottom:10px;">
@@ -1366,6 +1460,7 @@ function renderHomeView() {
       <button class="btn btn-outline" onclick="openParkGolfRulesModal()">
         🔎 경기 규칙 빠른 찾기
       </button>
+    </div>
     </div>
   `;
 }
@@ -1833,7 +1928,7 @@ function renderCreateView() {
   const sdRoundType = sdConfig.roundType;
 
   container.innerHTML = `
-    <div class="card">
+    <div class="card view-create-card">
       <div class="card-title">
         <span>
           ${draftConfig.matchType === 'normal'
@@ -2284,7 +2379,7 @@ function renderJoinView() {
   const container = document.getElementById('mainContent');
   if (!container) return;
   container.innerHTML = `
-    <div class="card">
+    <div class="card view-join-card">
       <div class="card-title">🔢 4자리 방 번호로 입장</div>
       <p style="font-size:0.88rem; color:var(--gray); margin-bottom:14px; text-wrap:balance;">
         조장이 공유한 <strong>4자리 숫자 코드</strong>를 입력하세요.
@@ -2449,6 +2544,8 @@ function renderPlayView() {
   const sdSummary = sdConfig && sdConfig.enabled ? evaluateSuddenDeathState() : null;
 
   container.innerHTML = `
+    <div class="play-layout">
+    <div class="play-side">
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
@@ -2514,6 +2611,8 @@ function renderPlayView() {
       </div>
     </div>
 
+    </div>
+    <div class="play-main">
     <div class="card">
       <div class="card-title">
         <span>⛳ ${g.name} 타수 입력</span>
@@ -2573,6 +2672,8 @@ function renderPlayView() {
     <div class="grid-2" style="margin-top:10px;">
       <button class="btn btn-outline" onclick="promptExitGame()">라운드 종료 / 나가기</button>
       <button class="btn btn-gold" onclick="openScorecardPreviewModal()">📸 스코어카드 저장</button>
+    </div>
+    </div>
     </div>
   `;
 }
@@ -3729,7 +3830,7 @@ function renderCoursesView() {
           <button class="filter-tab ${r === currentRegion ? 'active' : ''}" onclick="currentRegion='${r}'; renderCoursesView();">${r}</button>
         `).join('')}
       </div>
-      <div style="display:flex; flex-direction:column; gap:8px; max-height:65vh; overflow-y:auto; padding-right:2px;">
+      <div class="course-list">
         ${filtered.length === 0 ? `
           <p style="text-align:center; color:var(--gray); padding:30px 0;">해당 지역에 등록된 구장이 없습니다.</p>
         ` : filtered.map(c => {
@@ -3920,7 +4021,7 @@ function openHistoryScorecard(historyIndex, groupIndex) {
   modal.style.display = 'flex';
   modal.innerHTML = `
     <div class="modal-backdrop">
-      <div class="modal-content" style="max-width:480px; padding:16px;">
+      <div class="modal-content modal-scorecard" style="max-width:480px; padding:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <h3 style="color:var(--dark); font-size:1.1rem; text-wrap:balance;">
             📋 라운드 스코어카드
@@ -4295,7 +4396,8 @@ function buildHistoryListHtml(historyList) {
   return '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
     '<span style="font-size:0.8rem; color:var(--gray);">카드를 누르면 당시 스코어카드가 열립니다.</span>' +
     '<button class="btn btn-sm btn-red" onclick="clearAllHistoryRecords()" style="padding:4px 8px; font-size:0.75rem;">전체 삭제</button>' +
-  '</div>' + cardsHtml;
+  '</div>' +
+  '<div class="history-list">' + cardsHtml + '</div>';
 }
 
 function deleteSingleHistoryRecord(index) {
@@ -4375,7 +4477,7 @@ function openScorecardPreviewModal() {
   modal.style.display = 'flex';
   modal.innerHTML = `
     <div class="modal-backdrop">
-      <div class="modal-content" style="max-width:480px; padding:16px;">
+      <div class="modal-content modal-scorecard" style="max-width:480px; padding:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <h3 style="color:var(--dark); font-size:1.1rem; display:flex; align-items:center; gap:5px; text-wrap:balance;">
             📸 공식 스코어카드
