@@ -478,6 +478,65 @@
     .history-list { display: flex; flex-direction: column; }
     .play-side, .play-main { min-width: 0; }
 
+    /* ── 홀 이동·홀 선택 (이동 중 터치 편의·가독성 강화) ── */
+    .hole-nav-card { padding: 14px 12px; text-align: center; }
+    .hole-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .hole-nav-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 50px; padding: 10px 14px; flex: 0 0 auto;
+      font-size: clamp(0.95rem, 4vw, 1.05rem); font-weight: 800; line-height: 1.15;
+      color: var(--dark); background: var(--light);
+      border: 2px solid var(--green); border-radius: 12px;
+      cursor: pointer; white-space: nowrap; touch-action: manipulation;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      transition: transform .12s ease, background .15s ease, color .15s ease;
+    }
+    .hole-nav-btn:active:not(:disabled) { transform: scale(0.96); background: var(--green); color: #fff; }
+    .hole-nav-btn:disabled { opacity: 1; background: #f1f4f2; color: #9aa3ad; border-color: #d9e0dc; box-shadow: none; cursor: default; }
+    .hole-nav-center { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+    .hole-nav-name { font-size: clamp(1.3rem, 5.5vw, 1.55rem); font-weight: 900; color: var(--dark); line-height: 1.1; white-space: nowrap; letter-spacing: -0.02em; }
+    .hole-nav-meta { font-size: clamp(0.82rem, 3.4vw, 0.98rem); font-weight: 800; color: #4b5563; white-space: nowrap; }
+    .hole-nav-meta .hole-nav-par { color: var(--green); }
+    .hole-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+    .hole-btn {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 46px; padding: 6px 2px;
+      font-size: clamp(0.95rem, 4vw, 1.02rem); font-weight: 800; line-height: 1.1;
+      color: #374151; background: #fff;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      cursor: pointer; touch-action: manipulation; position: relative;
+      transition: transform .12s ease, background .15s ease, border-color .15s ease;
+    }
+    .hole-btn:active { transform: scale(0.95); }
+    .hole-btn.scored { background: #dff1e4; border-color: #6fb985; color: var(--dark); }
+    .hole-btn.scored::after {
+      content: ""; position: absolute; top: 5px; right: 5px;
+      width: 6px; height: 6px; border-radius: 50%; background: var(--mid);
+    }
+    .hole-btn.current {
+      background: var(--green); border-color: var(--dark); color: #fff;
+      box-shadow: 0 0 0 2px rgba(36,103,56,0.28);
+    }
+    .hole-btn.current.scored::after { background: var(--gold); }
+    @media (max-width: 359px) {
+      .hole-nav-btn { padding: 9px 9px; }
+      .hole-grid { gap: 5px; }
+    }
+    @media (min-width: 768px) {
+      .hole-nav-card { padding: 16px; }
+      .hole-nav-row { gap: 12px; margin-bottom: 14px; }
+      .hole-nav-btn { min-height: 52px; padding: 10px 20px; font-size: 1.05rem; }
+      .hole-nav-name { font-size: 1.6rem; }
+      .hole-nav-meta { font-size: 1rem; }
+      .hole-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+      .hole-btn { min-height: 48px; font-size: 1.02rem; }
+    }
+    @media (min-width: 1024px) {
+      .hole-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
+      .hole-btn { min-height: 50px; }
+      .hole-nav-btn { padding: 10px 16px; font-size: 1rem; }
+    }
+
     /* ── 좁은 모바일(767px 이하): 헤더가 가로로 넘치지 않도록 미세 조정 ── */
     @media (max-width: 767px) {
       .header { flex-wrap: wrap; gap: 6px 8px; padding-left: 12px; padding-right: 12px; }
@@ -2551,6 +2610,7 @@ function renderPlayView() {
     ? getHoleDisplayName(sdHoleIndex, sdPars.length, sdConfig.roundType || 'AB')
     : '';
   const sdSummary = sdConfig && sdConfig.enabled ? evaluateSuddenDeathState() : null;
+  const holeHasScore = (idx) => Array.isArray(g.scores) && g.scores.some((arr) => Number(arr && arr[idx]) > 0);
 
   container.innerHTML = `
     <div class="play-layout">
@@ -2602,21 +2662,27 @@ function renderPlayView() {
       ` : ''}
     </div>
 
-    <div class="card" style="padding:12px; text-align:center;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <button class="btn btn-sm btn-sub" onclick="changeHole(-1)" ${currentHoleIndex === 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 이전홀</button>
-        <span style="font-size:1.15rem; font-weight:800; color:var(--dark); white-space:nowrap;">
-          ${getHoleDisplayName(currentHoleIndex, totalHolesCount, activeGame.roundType)} <span style="font-size:0.85rem; color:var(--gray);">(${currentHoleIndex + 1}/${totalHolesCount}홀)</span> <span style="font-size:0.95rem; color:var(--green);">(PAR ${par})</span>
-        </span>
-        <button class="btn btn-sm btn-sub" onclick="changeHole(1)" ${currentHoleIndex === totalHolesCount - 1 ? 'disabled style="opacity:0.4;"' : ''}>다음홀 ▶</button>
+    <div class="card hole-nav-card">
+      <div class="hole-nav-row">
+        <button class="hole-nav-btn" onclick="changeHole(-1)" aria-label="이전 홀" ${currentHoleIndex === 0 ? 'disabled' : ''}>◀ 이전홀</button>
+        <div class="hole-nav-center" aria-live="polite">
+          <span class="hole-nav-name">${getHoleDisplayName(currentHoleIndex, totalHolesCount, activeGame.roundType)}</span>
+          <span class="hole-nav-meta">${currentHoleIndex + 1}/${totalHolesCount}홀 · <span class="hole-nav-par">PAR ${par}</span></span>
+        </div>
+        <button class="hole-nav-btn" onclick="changeHole(1)" aria-label="다음 홀" ${currentHoleIndex === totalHolesCount - 1 ? 'disabled' : ''}>다음홀 ▶</button>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(9, 1fr); gap:4px; margin-top:8px;">
-        ${activeGame.pars.map((p, idx) => `
-          <button onclick="setHole(${idx})" style="padding:4px 0; font-size:0.72rem; font-weight:700; border-radius:6px; border:1px solid var(--border); background:${idx === currentHoleIndex ? 'var(--green)' : '#fff'}; color:${idx === currentHoleIndex ? '#fff' : 'var(--text)'}; cursor:pointer;">
-            ${getHoleShortName(idx, totalHolesCount, activeGame.roundType)}
-          </button>
-        `).join('')}
+      <div class="hole-grid">
+        ${activeGame.pars.map((p, idx) => {
+          const isCurrent = idx === currentHoleIndex;
+          const isScored = holeHasScore(idx);
+          const holeShort = getHoleShortName(idx, totalHolesCount, activeGame.roundType);
+          return `
+            <button class="hole-btn${isCurrent ? ' current' : ''}${isScored ? ' scored' : ''}" onclick="setHole(${idx})" aria-label="${holeShort} 홀${isCurrent ? ' (현재)' : ''}${isScored ? ' · 입력됨' : ''}" ${isCurrent ? 'aria-current="true"' : ''}>
+              ${holeShort}
+            </button>
+          `;
+        }).join('')}
       </div>
     </div>
 
