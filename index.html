@@ -708,7 +708,7 @@
     <h1>⛳ 파크골프 스코어보드</h1>
     <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
       <button class="btn btn-sm btn-gold" id="headerInstallBtn" onclick="triggerAppInstall()" style="padding:4px 8px; font-size:0.75rem; border-radius:12px; font-weight:800; white-space:nowrap;">📲 앱 설치</button>
-      <span id="headerSyncStatus" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px; white-space:nowrap;">🟢 실시간 연결</span>
+      <span id="headerSyncStatus" data-sync-state="online" style="font-size:0.75rem; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px; border:1px solid transparent; white-space:nowrap;">🟢 실시간 연결</span>
     </div>
   </header>
   <main class="main" id="mainContent"></main>
@@ -945,6 +945,108 @@ let myPresenceRef = null;
 let lastKnownPresence = {};
 let isSuddenDeathModalOpen = false;
 let currentSuddenDeathRoundIndex = 0;
+
+// ── 상단 실시간 연결 상태 배지 (오프라인 · 연결 중 · 실시간 연결) ──
+let isNetworkOnline = (typeof navigator === 'undefined') ? true : navigator.onLine !== false;
+let isFirebaseConnected = false;
+let isLocalOnlyMode = false;
+let firebaseDisconnectTimerId = null;
+let firebaseDisconnectElapsed = false;
+const FIREBASE_RECONNECT_GRACE_MS = 5000;
+
+function clearFirebaseDisconnectTimer() {
+  if (firebaseDisconnectTimerId) {
+    clearTimeout(firebaseDisconnectTimerId);
+    firebaseDisconnectTimerId = null;
+  }
+  firebaseDisconnectElapsed = false;
+}
+
+function startFirebaseDisconnectTimer() {
+  if (firebaseDisconnectTimerId || firebaseDisconnectElapsed) return;
+  firebaseDisconnectTimerId = setTimeout(() => {
+    firebaseDisconnectTimerId = null;
+    firebaseDisconnectElapsed = true;
+    updateHeaderSyncStatus();
+  }, FIREBASE_RECONNECT_GRACE_MS);
+}
+
+function updateHeaderSyncStatus() {
+  const statusEl = document.getElementById('headerSyncStatus');
+  if (!statusEl) return;
+  const code = (typeof activeGame !== 'undefined' && activeGame && activeGame.roomCode) ? activeGame.roomCode : null;
+  const suffix = code ? ` (${code})` : '';
+  let state, text;
+  if (!isNetworkOnline) {
+    state = 'offline';
+    text = '🔴 오프라인' + suffix;
+  } else if (db && !isFirebaseConnected) {
+    if (firebaseDisconnectElapsed) {
+      state = 'offline';
+      text = '🔴 오프라인' + suffix;
+    } else {
+      state = 'connecting';
+      text = '🟡 연결 중...' + suffix;
+    }
+  } else if (isLocalOnlyMode) {
+    state = 'local';
+    text = '🟡 로컬 모드' + suffix;
+  } else {
+    state = 'online';
+    text = '🟢 실시간 연결' + suffix;
+  }
+  if (statusEl.innerText !== text) statusEl.innerText = text;
+  if (statusEl.dataset.syncState !== state) statusEl.dataset.syncState = state;
+  if (state === 'offline') {
+    statusEl.style.background = '#dc2626';
+    statusEl.style.borderColor = 'rgba(255,255,255,0.6)';
+    statusEl.style.fontWeight = '800';
+  } else if (state === 'connecting' || state === 'local') {
+    statusEl.style.background = '#d97706';
+    statusEl.style.borderColor = 'rgba(255,255,255,0.45)';
+    statusEl.style.fontWeight = '800';
+  } else {
+    statusEl.style.background = 'rgba(255,255,255,0.2)';
+    statusEl.style.borderColor = 'transparent';
+    statusEl.style.fontWeight = '400';
+  }
+  statusEl.style.color = '#fff';
+}
+
+function initFirebaseConnectionTracking() {
+  if (!db) return;
+  try {
+    db.ref('.info/connected').on('value', (snap) => {
+      isFirebaseConnected = (snap.val() === true);
+      if (isFirebaseConnected) {
+        clearFirebaseDisconnectTimer();
+      } else if (isNetworkOnline) {
+        startFirebaseDisconnectTimer();
+      }
+      updateHeaderSyncStatus();
+    });
+  } catch (e) {}
+}
+
+window.addEventListener('online', () => {
+  isNetworkOnline = true;
+  if (db && !isFirebaseConnected) {
+    startFirebaseDisconnectTimer();
+  } else {
+    clearFirebaseDisconnectTimer();
+  }
+  updateHeaderSyncStatus();
+});
+
+window.addEventListener('offline', () => {
+  isNetworkOnline = false;
+  clearFirebaseDisconnectTimer();
+  updateHeaderSyncStatus();
+});
+
+initFirebaseConnectionTracking();
+if (isNetworkOnline && db && !isFirebaseConnected) startFirebaseDisconnectTimer();
+updateHeaderSyncStatus();
 
 let rawSteps = parseInt(localStorage.getItem('parkgolf_device_sensor_steps_v2') || '0', 10);
 let pacerSteps = (Number.isFinite(rawSteps) && rawSteps >= 0) ? rawSteps : 0;
@@ -1474,15 +1576,14 @@ function syncGameToFirebase(gameObj) {
   if (!db || !gameObj || !gameObj.roomCode) return;
   db.ref('rooms/' + gameObj.roomCode).set(gameObj).catch(err => {
     if (err && (err.code === 'PERMISSION_DENIED' || String(err).includes('permission_denied'))) {
-      const statusEl = document.getElementById('headerSyncStatus');
-      if (statusEl) statusEl.innerText = '🟡 로컬 모드';
+      isLocalOnlyMode = true;
+      updateHeaderSyncStatus();
     }
   });
 }
 
 function listenFirebaseRoom(code) {
   if (!db || !code) return;
-  const statusEl = document.getElementById('headerSyncStatus');
   db.ref('rooms/' + code).on('value', (snapshot) => {
     const data = snapshot.val();
     if (data && Array.isArray(data.groups) && Array.isArray(data.pars)) {
@@ -1510,7 +1611,8 @@ function listenFirebaseRoom(code) {
         if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
         alert("🎉 기록원 권한을 넘겨받았습니다!\n이제 타수를 직접 입력하실 수 있습니다.");
       }
-      if (statusEl) statusEl.innerText = '🟢 실시간 연결 (' + code + ')';
+      isLocalOnlyMode = false;
+      updateHeaderSyncStatus();
       if (currentView === 'play') {
         renderPlayView();
         if (isSuddenDeathModalOpen) {
@@ -4950,6 +5052,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const myName = (activeGame.groups && activeGame.groups[myIdentity.groupIndex] && activeGame.groups[myIdentity.groupIndex].players[myIdentity.playerIndex]) || '플레이어';
     initPresenceTracking(activeGame.roomCode, myIdentity.groupIndex, myIdentity.playerIndex, myName);
   }
+  updateHeaderSyncStatus();
   // 안드로이드·PC 등 별도 권한 팝업이 없는 기기에서는 만보기 센서를 자동으로 켜 둔다
   autoInitStepSensor();
   render();
