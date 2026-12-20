@@ -1416,6 +1416,20 @@ function ensureMotionSensorOnGesture() {
   }
 }
 
+function isIOSDevice() {
+  const ua = (navigator && navigator.userAgent) || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  // iPadOS 13+ 데스크톱 모드(MacIntel + 터치)도 아이폰·아이패드 계열로 판별
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+// 아이폰을 제외한 안드로이드·PC 등에서는 별도 권한 팝업 없이 센서를 자동으로 켜 둔다
+function autoInitStepSensor() {
+  if (typeof DeviceMotionEvent === 'undefined') return;
+  if (isIOSDevice() && typeof DeviceMotionEvent.requestPermission === 'function') return;
+  startMotionListener();
+}
+
 let lastAccelMag = 0;
 let lastStepTime = 0;
 function handleDeviceMotion(e) {
@@ -4936,9 +4950,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     initPresenceTracking(activeGame.roomCode, myIdentity.groupIndex, myIdentity.playerIndex, myName);
   }
   // 안드로이드·PC 등 별도 권한 팝업이 없는 기기에서는 만보기 센서를 자동으로 켜 둔다
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
-    startMotionListener();
-  }
+  autoInitStepSensor();
   render();
 });
 </script>
