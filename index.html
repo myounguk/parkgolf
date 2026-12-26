@@ -1068,16 +1068,25 @@ let coursesFromCloud = [];
 
 function sanitizeCourse(c) {
   if (!c || typeof c !== 'object') return c;
-  const is36 = c.totalHoles === 36 || (Array.isArray(c.pars) && c.pars.length === 36) || (c.courses && c.courses.CD);
+  const parsLen = Array.isArray(c.pars) ? c.pars.length : 0;
+  const is36 = c.totalHoles === 36 || parsLen === 36 || (c.courses && c.courses.CD);
+  const shortHoles = (parsLen === 9 || parsLen === 15)
+    ? parsLen
+    : ((c.totalHoles === 9 || c.totalHoles === 15) ? c.totalHoles : 0);
   if (is36) {
     c.totalHoles = 36;
     if (c.name) {
-      c.name = c.name.replace(/\s*\(18홀\)/g, '').replace(/\s*\(36홀\)/g, '').trim() + ' (36홀)';
+      c.name = c.name.replace(/\s*\(\d+홀\)/g, '').trim() + ' (36홀)';
+    }
+  } else if (shortHoles) {
+    c.totalHoles = shortHoles;
+    if (c.name) {
+      c.name = c.name.replace(/\s*\(\d+홀\)/g, '').trim() + ` (${shortHoles}홀)`;
     }
   } else {
     c.totalHoles = 18;
     if (c.name) {
-      c.name = c.name.replace(/\s*\(36홀\)/g, '').replace(/\s*\(18홀\)/g, '').trim() + ' (18홀)';
+      c.name = c.name.replace(/\s*\(\d+홀\)/g, '').trim() + ' (18홀)';
     }
   }
   return c;
@@ -1202,8 +1211,8 @@ function isMatchingRegion(course, selectedRegion) {
     '경기/인천': ['경기', '경기도', '인천', '인천광역시', '양평', '가평', '연천', '여주', '안산', '송도', '계양'],
     '경기': ['경기', '경기도', '양평', '가평', '연천', '여주', '안산'],
     '인천': ['인천', '인천광역시', '송도', '계양'],
-    '제주': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내'],
-    '제주도': ['제주', '제주도', '제주특별자치도', '서귀포', '미니내']
+    '제주': ['제주', '제주도', '제주특별자치도', '서귀포', '미리내'],
+    '제주도': ['제주', '제주도', '제주특별자치도', '서귀포', '미리내']
   };
 
   for (const [key, words] of Object.entries(regionKeywords)) {
@@ -1258,8 +1267,19 @@ async function deployCoursesToCloud() {
   }
 }
 
+function getRoundNameForPars(parsLength, roundType) {
+  if (parsLength === 9 || parsLength === 15) return `${parsLength}홀 코스`;
+  if (roundType === 'CD') return 'C·D 코스 (18홀)';
+  if (roundType === 'ALL36') return '36홀 풀코스 (A~D)';
+  return 'A·B 코스 (18홀)';
+}
+
 function getParsByCourseAndRound(course, roundType) {
   if (!course) return Array(18).fill(4);
+  // 9홀·15홀처럼 단일 라운드만 있는 구장은 코스 구분 없이 전체 PAR을 그대로 사용
+  if (Array.isArray(course.pars) && (course.pars.length === 9 || course.pars.length === 15) && !course.courses) {
+    return [...course.pars];
+  }
   if (course.courses) {
     if (roundType === 'AB' && course.courses.AB && Array.isArray(course.courses.AB.pars)) {
       return [...course.courses.AB.pars];
@@ -2032,8 +2052,8 @@ function startNewDraft(type) {
   const defaultCourse = all[0] || {
     id: 'mininae',
     region: '제주',
-    name: '제주시 미니내 파크골프장 (18홀)',
-    pars: [4, 4, 3, 4, 5, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 4, 3, 4]
+    name: '제주시 미리내 파크골프장 (18홀)',
+    pars: [4, 4, 3, 4, 5, 4, 3, 4, 3, 3, 4, 3, 3, 3, 3, 4, 3, 4]
   };
 
   currentRegion = '전체';
@@ -2047,7 +2067,7 @@ function startNewDraft(type) {
     courseId: defaultCourse.id,
     courseName: defaultCourse.name,
     roundType: defaultRoundType,
-    roundName: 'A·B 코스 (18홀)',
+    roundName: getRoundNameForPars(pars.length, defaultRoundType),
     pars: pars.slice(),
     groups: [
       {
@@ -2176,14 +2196,6 @@ function selectDraftRoundType(rtype) {
 
   draftConfig.roundType = rtype;
 
-  if (rtype === 'AB') {
-    draftConfig.roundName = 'A·B 코스 (18홀)';
-  } else if (rtype === 'CD') {
-    draftConfig.roundName = 'C·D 코스 (18홀)';
-  } else {
-    draftConfig.roundName = '36홀 풀코스 (A~D)';
-  }
-
   const course =
     getAllCourses().find(c => String(c.id) === String(draftConfig.courseId)) || {
       id: draftConfig.courseId,
@@ -2192,6 +2204,11 @@ function selectDraftRoundType(rtype) {
     };
 
   draftConfig.pars = getDraftSuddenDeathPars(course, rtype);
+
+  if (draftConfig.pars.length === 9 || draftConfig.pars.length === 15) {
+    draftConfig.roundType = 'AB';
+  }
+  draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType);
 
   const holeCount = draftConfig.pars.length;
 
@@ -2235,6 +2252,9 @@ function renderCreateView() {
   const sdConfig = suddenDeathState.config;
   const sdCourseOptions = suddenDeathState.courseOptions;
   const sdRoundType = sdConfig.roundType;
+  const draftIsShortCourse = Array.isArray(draftConfig.pars) && (draftConfig.pars.length === 9 || draftConfig.pars.length === 15);
+  const draftHoleCount = Array.isArray(draftConfig.pars) ? draftConfig.pars.length : 18;
+  const sdIsShortCourse = Array.isArray(sdConfig.pars) && (sdConfig.pars.length === 9 || sdConfig.pars.length === 15);
 
   container.innerHTML = `
     <div class="card view-create-card">
@@ -2289,6 +2309,15 @@ function renderCreateView() {
         </div>
 
         <div class="filter-tabs" style="margin-bottom:0;">
+          ${draftIsShortCourse ? `
+          <button
+            type="button"
+            class="filter-tab active"
+            onclick="selectDraftRoundType('AB')"
+          >
+            ${draftHoleCount}홀 코스 (1~${draftHoleCount}홀)
+          </button>
+          ` : `
           <button
             type="button"
             class="filter-tab ${draftConfig.roundType === 'AB' ? 'active' : ''}"
@@ -2312,6 +2341,7 @@ function renderCreateView() {
           >
             36홀 풀코스 (A~D)
           </button>
+          `}
         </div>
       </div>
 
@@ -2366,6 +2396,11 @@ function renderCreateView() {
             style="margin:4px 0 10px;"
             onchange="setDraftSuddenDeathRoundType(this.value)"
           >
+            ${sdIsShortCourse ? `
+            <option value="AB" selected>
+              ${sdConfig.pars.length}홀 코스 (1~${sdConfig.pars.length}홀)
+            </option>
+            ` : `
             <option value="AB" ${sdRoundType === 'AB' ? 'selected' : ''}>
               A·B 코스 (18홀)
             </option>
@@ -2375,6 +2410,7 @@ function renderCreateView() {
             <option value="ALL36" ${sdRoundType === 'ALL36' ? 'selected' : ''}>
               36홀 풀코스 (A~D)
             </option>
+            `}
           </select>
 
           <label style="font-size:0.82rem; font-weight:700;">
@@ -2600,6 +2636,10 @@ function selectDraftCourse(cid) {
     draftConfig.courseId = c.id;
     draftConfig.courseName = c.name;
     draftConfig.pars = getParsByCourseAndRound(c, draftConfig.roundType || 'AB');
+    if (draftConfig.pars.length === 9 || draftConfig.pars.length === 15) {
+      draftConfig.roundType = 'AB';
+    }
+    draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType || 'AB');
     const holeCount = draftConfig.pars.length;
     draftConfig.groups.forEach(g => {
       g.scores = g.players.map((_, pIdx) => {
@@ -3762,15 +3802,12 @@ async function applyCourseUpdate() {
   if (!course) return;
 
   const roomCode = activeGame.roomCode;
-  const roundType = updateRoundType || 'AB';
+  let roundType = updateRoundType || 'AB';
   const nextPars = getParsByCourseAndRound(course, roundType);
-
-  let roundName = 'A·B 코스 (18홀)';
-  if (roundType === 'CD') {
-    roundName = 'C·D 코스 (18홀)';
-  } else if (roundType === 'ALL36') {
-    roundName = '36홀 풀코스 (A~D)';
+  if (nextPars.length === 9 || nextPars.length === 15) {
+    roundType = 'AB';
   }
+  const roundName = getRoundNameForPars(nextPars.length, roundType);
 
   if (db && roomCode) {
     const roomRef = db.ref(`rooms/${roomCode}`);
@@ -4191,7 +4228,11 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
   if (sectionPars.length === 0) return '';
 
   const is36Holes = pars.length === 36;
-  const hasCumulativeTotal = sectionIndex === 1 || sectionIndex === 3;
+  const is9Holes = pars.length === 9;
+  const is15Holes = pars.length === 15;
+  const hasCumulativeTotal = is36Holes
+    ? (sectionIndex === 1 || sectionIndex === 3)
+    : (!is9Holes && sectionIndex === Math.max(0, Math.ceil(pars.length / 9) - 1));
   const cumulativeLabel =
     is36Holes && sectionIndex === 1 ? '전반18' : 'TOTAL';
 
@@ -4204,6 +4245,10 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
       'C코스 (OUT 19~27홀)',
       'D코스 (IN 28~36홀) 및 최종 36홀 종합'
     ];
+  } else if (is9Holes) {
+    sectionTitles = ['A코스 (1~9홀) 및 9홀 종합'];
+  } else if (is15Holes) {
+    sectionTitles = ['A코스 (OUT 1~9홀)', 'B코스 (IN 10~15홀) 및 15홀 종합'];
   } else if (roundType === 'CD') {
     sectionTitles = [
       '전반 C코스 (OUT)',
@@ -4238,7 +4283,7 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
             </th>
           `).join('')}
           <th style="width:36px; background:#d7ebd9;">
-            ${sectionIndex % 2 === 0 ? 'OUT' : 'IN'}
+            ${is9Holes ? 'TOTAL' : (sectionIndex % 2 === 0 ? 'OUT' : 'IN')}
           </th>
           ${hasCumulativeTotal ? `
             <th style="width:44px; background:#246738; color:#fff;">
@@ -4325,7 +4370,7 @@ function openHistoryScorecard(historyIndex, groupIndex) {
 
   const pars = Array.isArray(record.pars) ? record.pars : [];
 
-  if (pars.length !== 18 && pars.length !== 36) {
+  if (![9, 15, 18, 36].includes(pars.length)) {
     alert('저장된 기록에 홀별 PAR 정보가 없어 스코어카드를 표시할 수 없습니다.');
     return;
   }
@@ -4361,7 +4406,7 @@ function openHistoryScorecard(historyIndex, groupIndex) {
             </div>
           </div>
 
-          ${Array.from({ length: pars.length / 9 }, (_, sectionIndex) =>
+          ${Array.from({ length: Math.ceil(pars.length / 9) }, (_, sectionIndex) =>
             renderHistoryScorecardSection(
               group,
               pars,
@@ -4774,6 +4819,8 @@ function openScorecardPreviewModal() {
   const g = activeGame.groups[currentGroupIndex];
   const pars = activeGame.pars;
   const is36Holes = (pars.length === 36);
+  const is9Holes = (pars.length === 9);
+  const is15Holes = (pars.length === 15);
   const roundType = activeGame.roundType || 'AB';
 
   const sec1Pars = pars.slice(0, 9);
@@ -4818,14 +4865,14 @@ function openScorecardPreviewModal() {
           </div>
 
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:6px 0 3px;">
-            ${roundType === 'CD' ? '▶ 전반 C코스 (OUT)' : (is36Holes ? '▶ A코스 (OUT 1~9홀)' : '▶ 전반 A코스 (OUT)')}
+            ${is9Holes ? '▶ A코스 (1~9홀) 및 9홀 종합' : (roundType === 'CD' ? '▶ 전반 C코스 (OUT)' : (is36Holes ? '▶ A코스 (OUT 1~9홀)' : '▶ 전반 A코스 (OUT)'))}
           </div>
           <table class="score-table">
             <thead>
               <tr>
                 <th style="width:68px;">선수명</th>
                 ${sec1Pars.map((_, i) => `<th style="width:24px;">${getHoleShortName(i, pars.length, roundType)}</th>`).join('')}
-                <th style="width:36px; background:#d7ebd9;">OUT</th>
+                <th style="width:36px; background:#d7ebd9;">${is9Holes ? 'TOTAL' : 'OUT'}</th>
               </tr>
               <tr style="background:#f4f9f5; font-size:0.7rem; color:#444;">
                 <td style="font-weight:700;">PAR</td>
@@ -4856,8 +4903,9 @@ function openScorecardPreviewModal() {
             </tbody>
           </table>
 
+          ${sec2Pars.length > 0 ? `
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
-            ${roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합')}
+            ${is15Holes ? '▶ B코스 (IN 10~15홀) 및 15홀 종합' : (roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합'))}
           </div>
           <table class="score-table">
             <thead>
@@ -4898,6 +4946,7 @@ function openScorecardPreviewModal() {
               }).join('')}
             </tbody>
           </table>
+          ` : ''}
 
           ${is36Holes ? `
             <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">▶ C코스 (OUT 19~27홀)</div>
