@@ -1274,6 +1274,23 @@ function getRoundNameForPars(parsLength, roundType) {
   return 'A·B 코스 (18홀)';
 }
 
+// 구장 규모에 따라 실제로 선택할 수 있는 코스 구분을 반환
+// (9홀·15홀·일반 18홀은 단일 코스, C·D 코스가 있는 36홀 구장만 AB/CD/ALL36 지원)
+function getSupportedRoundTypes(course) {
+  if (!course) return ['AB', 'CD', 'ALL36'];
+  const parsLen = Array.isArray(course.pars) ? course.pars.length : 0;
+  const isShort = (parsLen === 9 || parsLen === 15) && !course.courses;
+  const is36 = course.totalHoles === 36 || parsLen === 36 || !!(course.courses && course.courses.CD);
+  if (isShort) return ['AB'];
+  if (is36) return ['AB', 'CD', 'ALL36'];
+  return ['AB'];
+}
+
+function normalizeRoundTypeForCourse(course, roundType) {
+  const supported = getSupportedRoundTypes(course);
+  return supported.includes(roundType) ? roundType : 'AB';
+}
+
 function getParsByCourseAndRound(course, roundType) {
   if (!course) return Array(18).fill(4);
   // 9홀·15홀처럼 단일 라운드만 있는 구장은 코스 구분 없이 전체 PAR을 그대로 사용
@@ -2164,9 +2181,10 @@ function ensureDraftSuddenDeathConfig() {
     courseOptions.unshift(course);
   }
 
-  const roundType = ['AB', 'CD', 'ALL36'].includes(config.roundType)
+  let roundType = ['AB', 'CD', 'ALL36'].includes(config.roundType)
     ? config.roundType
     : 'AB';
+  roundType = normalizeRoundTypeForCourse(course, roundType);
 
   config.enabled = config.enabled !== false;
   config.courseId = course.id;
@@ -2186,15 +2204,33 @@ function ensureDraftSuddenDeathConfig() {
 
   return {
     config,
+    course,
     courseOptions
   };
+}
+
+// 메인 구장이 바뀌면 서든데스 구장·코스·시작 홀을 같은 구장 기준으로 맞춘다.
+// (이후 사용자가 서든데스 구장을 직접 바꾸는 것은 그대로 허용)
+function syncDraftSuddenDeathWithCourse(course) {
+  if (!draftConfig || !course) return;
+  const existing =
+    draftConfig.suddenDeathConfig && typeof draftConfig.suddenDeathConfig === 'object'
+      ? draftConfig.suddenDeathConfig
+      : {};
+  const roundType = normalizeRoundTypeForCourse(course, draftConfig.roundType || 'AB');
+
+  existing.enabled = existing.enabled !== false;
+  existing.courseId = course.id;
+  existing.courseName = course.name || '구장';
+  existing.roundType = roundType;
+  existing.pars = getDraftSuddenDeathPars(course, roundType);
+  existing.startHoleIndex = 0;
+  draftConfig.suddenDeathConfig = existing;
 }
 
 function selectDraftRoundType(rtype) {
   if (!draftConfig) return;
   if (!['AB', 'CD', 'ALL36'].includes(rtype)) return;
-
-  draftConfig.roundType = rtype;
 
   const course =
     getAllCourses().find(c => String(c.id) === String(draftConfig.courseId)) || {
@@ -2203,11 +2239,8 @@ function selectDraftRoundType(rtype) {
       pars: draftConfig.pars
     };
 
-  draftConfig.pars = getDraftSuddenDeathPars(course, rtype);
-
-  if (draftConfig.pars.length === 9 || draftConfig.pars.length === 15) {
-    draftConfig.roundType = 'AB';
-  }
+  draftConfig.roundType = normalizeRoundTypeForCourse(course, rtype);
+  draftConfig.pars = getDraftSuddenDeathPars(course, draftConfig.roundType);
   draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType);
 
   const holeCount = draftConfig.pars.length;
@@ -2252,9 +2285,10 @@ function renderCreateView() {
   const sdConfig = suddenDeathState.config;
   const sdCourseOptions = suddenDeathState.courseOptions;
   const sdRoundType = sdConfig.roundType;
-  const draftIsShortCourse = Array.isArray(draftConfig.pars) && (draftConfig.pars.length === 9 || draftConfig.pars.length === 15);
+  const draftCourse = getAllCourses().find(c => String(c.id) === String(draftConfig.courseId)) || null;
+  const draftIsSingleRound = getSupportedRoundTypes(draftCourse).length === 1;
   const draftHoleCount = Array.isArray(draftConfig.pars) ? draftConfig.pars.length : 18;
-  const sdIsShortCourse = Array.isArray(sdConfig.pars) && (sdConfig.pars.length === 9 || sdConfig.pars.length === 15);
+  const sdIsSingleRound = getSupportedRoundTypes(suddenDeathState.course).length === 1;
 
   container.innerHTML = `
     <div class="card view-create-card">
@@ -2285,7 +2319,7 @@ function renderCreateView() {
       <select
         class="input"
         style="margin-bottom:12px;"
-        onchange="selectDraftCourse(this.value)"
+        onchange="selectDraftCourse(this.value); renderCreateView();"
       >
         ${availableCourses.map(course => `
           <option
@@ -2309,7 +2343,7 @@ function renderCreateView() {
         </div>
 
         <div class="filter-tabs" style="margin-bottom:0;">
-          ${draftIsShortCourse ? `
+          ${draftIsSingleRound ? `
           <button
             type="button"
             class="filter-tab active"
@@ -2396,7 +2430,7 @@ function renderCreateView() {
             style="margin:4px 0 10px;"
             onchange="setDraftSuddenDeathRoundType(this.value)"
           >
-            ${sdIsShortCourse ? `
+            ${sdIsSingleRound ? `
             <option value="AB" selected>
               ${sdConfig.pars.length}홀 코스 (1~${sdConfig.pars.length}홀)
             </option>
@@ -2573,12 +2607,12 @@ function setDraftSuddenDeathCourse(courseId) {
     return;
   }
 
+  const sdRoundType = normalizeRoundTypeForCourse(course, state.config.roundType || 'AB');
+
   state.config.courseId = course.id;
   state.config.courseName = course.name || '구장';
-  state.config.pars = getDraftSuddenDeathPars(
-    course,
-    state.config.roundType || 'AB'
-  );
+  state.config.roundType = sdRoundType;
+  state.config.pars = getDraftSuddenDeathPars(course, sdRoundType);
   state.config.startHoleIndex = 0;
 
   renderCreateView();
@@ -2597,8 +2631,10 @@ function setDraftSuddenDeathRoundType(roundType) {
     return;
   }
 
-  state.config.roundType = roundType;
-  state.config.pars = getDraftSuddenDeathPars(course, roundType);
+  const sdRoundType = normalizeRoundTypeForCourse(course, roundType);
+
+  state.config.roundType = sdRoundType;
+  state.config.pars = getDraftSuddenDeathPars(course, sdRoundType);
   state.config.startHoleIndex = 0;
 
   renderCreateView();
@@ -2631,15 +2667,13 @@ function filterCreateCourseRegion(r) {
 }
 
 function selectDraftCourse(cid) {
-  const c = getAllCourses().find(x => x.id === cid);
+  const c = getAllCourses().find(x => String(x.id) === String(cid));
   if (c && draftConfig) {
     draftConfig.courseId = c.id;
     draftConfig.courseName = c.name;
-    draftConfig.pars = getParsByCourseAndRound(c, draftConfig.roundType || 'AB');
-    if (draftConfig.pars.length === 9 || draftConfig.pars.length === 15) {
-      draftConfig.roundType = 'AB';
-    }
-    draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType || 'AB');
+    draftConfig.roundType = normalizeRoundTypeForCourse(c, draftConfig.roundType || 'AB');
+    draftConfig.pars = getParsByCourseAndRound(c, draftConfig.roundType);
+    draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType);
     const holeCount = draftConfig.pars.length;
     draftConfig.groups.forEach(g => {
       g.scores = g.players.map((_, pIdx) => {
@@ -2651,6 +2685,7 @@ function selectDraftCourse(cid) {
         return updated;
       });
     });
+    syncDraftSuddenDeathWithCourse(c);
   }
 }
 
