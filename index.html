@@ -1184,6 +1184,23 @@
       font-size: 1.02rem; padding: 13px 14px; font-weight: 700; border-width: 2px;
     }
     .bracket-summary { font-size: 0.86rem; color: var(--dark); font-weight: 700; margin: 2px 0 8px; }
+    /* 🚩 전체 조 한 번에 시작: 조 카드 위에 두는 고대비 큰 버튼 */
+    .bracket-bulk-start-wrap { margin: 0 0 12px; }
+    .bracket-bulk-start-btn {
+      width: 100%; min-height: 64px; padding: 12px 14px;
+      background: linear-gradient(135deg, #b91c1c 0%, #ea580c 100%);
+      color: #ffffff; border: 2.5px solid #7c2d12; border-radius: 14px;
+      font-size: 1.22rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2;
+      box-shadow: 0 3px 0 #7c2d12, 0 6px 14px rgba(124, 45, 18, 0.25);
+      cursor: pointer; touch-action: manipulation; word-break: keep-all;
+    }
+    .bracket-bulk-start-btn:active {
+      transform: translateY(2px); box-shadow: 0 1px 0 #7c2d12, 0 3px 8px rgba(124, 45, 18, 0.25);
+    }
+    .bracket-bulk-note {
+      font-size: 0.78rem; font-weight: 700; color: #7c2d12; margin-top: 6px;
+      text-align: center; line-height: 1.45; text-wrap: balance;
+    }
     .bracket-msg {
       background: var(--pale); border: 1.5px dashed var(--border); border-radius: 12px;
       padding: 16px 14px; font-size: 0.92rem; color: var(--dark); text-align: center; line-height: 1.5;
@@ -3928,7 +3945,9 @@ function renderPlayView() {
     : '';
   const sdSummary = sdConfig && sdConfig.enabled ? evaluateSuddenDeathState() : null;
   const holeHasScore = (idx) => Array.isArray(g.scores) && g.scores.some((arr) => Number(arr && arr[idx]) > 0);
-  const startInfo = activeGame.startInfo && typeof activeGame.startInfo === 'object' ? activeGame.startInfo : null;
+  // 일괄 시작한 대회는 조마다 자기 대진 정보(group.startInfo)를 들고 있다. 없으면 게임 공통 startInfo를 쓴다.
+  const groupStartInfo = g && g.startInfo && typeof g.startInfo === 'object' ? g.startInfo : null;
+  const startInfo = groupStartInfo || (activeGame.startInfo && typeof activeGame.startInfo === 'object' ? activeGame.startInfo : null);
   const shotgunInfo = resolveShotgun(activeGame, currentGroupIndex);
   const holePos = shotgunInfo ? Math.max(0, shotgunInfo.order.indexOf(currentHoleIndex)) : currentHoleIndex;
 
@@ -7084,8 +7103,18 @@ function renderBracketList() {
   const totalPlayers = data.groups.reduce((sum, g) => sum + g.players.length, 0);
   const summary = `<div class="bracket-summary">전체 <strong>${data.groups.length}개 조</strong> · <strong>${totalPlayers}명</strong>${q ? ` · 검색 결과 <strong>${matched.length}개 조</strong>` : ''}</div>`;
 
+  // 🚩 전체 조 한 번에 시작: 검색 필터와 상관없이 이 시트의 모든 조를 한 대회(한 방)로 시작한다.
+  const allCount = data.groups.length;
+  const bulkNote = q
+    ? `검색 중이어도 이 시트의 <strong>전체 ${allCount}개 조</strong>(${totalPlayers}명)를 한 번에 시작합니다`
+    : `한 번 누르면 ${totalPlayers}명 · ${allCount}개 조가 한 대회 방으로 열리고, 각 조는 자기 출발홀에서 시작합니다`;
+  const bulkHtml = `<div class="bracket-bulk-start-wrap">
+      <button type="button" class="btn bracket-bulk-start-btn" id="btnBracketStartAll" data-bracket-start-all onclick="startAllBracketGroups()">🚩 전체 ${allCount}개 조 한 번에 시작</button>
+      <div class="bracket-bulk-note">${bulkNote}</div>
+    </div>`;
+
   if (!matched.length) {
-    list.innerHTML = summary + `
+    list.innerHTML = summary + bulkHtml + `
       <div class="bracket-msg">
         🔍 '${escapeParkGolfRuleHtml(bracketSearch)}' 검색과 일치하는 조가 없습니다.
         <br><span class="bracket-msg-sub">이름·학반·조 번호 일부만 입력해 보세요.</span>
@@ -7094,7 +7123,7 @@ function renderBracketList() {
     return;
   }
 
-  list.innerHTML = summary + matched.map(({ g, idx }) => bracketGroupCardHtml(g, idx, totalHoles)).join('');
+  list.innerHTML = summary + bulkHtml + matched.map(({ g, idx }) => bracketGroupCardHtml(g, idx, totalHoles)).join('');
 }
 
 function startBracketGroup(idx) {
@@ -7204,6 +7233,127 @@ function startBracketGroup(idx) {
   }
   render();
   openMatchMode();
+}
+
+function bracketBulkGroupName(g) {
+  if (!g) return '조';
+  return g.block ? `${g.block} ${g.name}` : (g.name || '조');
+}
+
+// 대진표 조 1개를 게임 groups[] 항목으로 만든다. (일괄 시작 전용 · 조마다 출발홀·선수 독립)
+function bracketBuildGroupRecord(g, pars, roundType) {
+  const names = g.players.map(p => bracketClean(p.name)).filter(Boolean);
+  const recordNames = names.slice(0, 4);
+  const extraPlayers = names.slice(4);
+  const groupDisplayName = bracketBulkGroupName(g);
+  const holeLabels = bracketGroupHoleLabels(g);
+  const matchedLabels = holeLabels.filter(l => findBracketHoleIndex(l, pars.length, roundType) >= 0);
+  const unmatchedLabels = holeLabels.filter(l => !matchedLabels.includes(l));
+  const timeText = bracketNormTime(g.time);
+  let shotgunStart = matchedLabels.length
+    ? { labels: matchedLabels.slice(), text: matchedLabels.join(' → '), time: timeText || '' }
+    : null;
+  let sg = shotgunStart ? resolveShotgun({ pars: pars, roundType: roundType, groups: [{ shotgunStart: shotgunStart }] }, 0) : null;
+  if (!sg) shotgunStart = null;
+  const startHoleIndex = sg && sg.order.length ? sg.order[0] : 0;
+
+  const startInfo = {
+    source: 'excel',
+    fileName: bracketFileName,
+    sheetName: bracketActiveSheet,
+    groupName: groupDisplayName || '조',
+    departureHole: holeLabels.join(' → '),
+    departureTime: timeText || '',
+    startHoleIndex: startHoleIndex,
+    startHoleName: getHoleDisplayName(startHoleIndex, pars.length, roundType),
+    holeMatched: matchedLabels.length > 0,
+    shotgunApplied: !!shotgunStart,
+    shotgunText: shotgunStart ? shotgunStart.text : '',
+    unmatchedHoles: unmatchedLabels,
+    originalPlayerCount: names.length,
+    extraPlayers: extraPlayers
+  };
+
+  return {
+    name: groupDisplayName || '조',
+    recorderIndex: 0,
+    players: recordNames,
+    scores: recordNames.map(() => Array(pars.length).fill(0)),
+    shotgunStart: shotgunStart,
+    startInfo: startInfo
+  };
+}
+
+// 🚩 전체 N개 조 한 번에 시작: 시트의 모든 조를 하나의 대회(멀티 그룹 Firebase 방)로 연다.
+function startAllBracketGroups() {
+  const data = bracketSheetsData[bracketActiveSheet];
+  if (!data || !data.ok || !Array.isArray(data.groups)) return;
+  const groups = data.groups.filter(g => g && Array.isArray(g.players) && g.players.some(p => bracketClean(p.name)));
+  if (!groups.length) { showToast('대진표에 선수가 없습니다.'); return; }
+
+  const all = getAllCourses();
+  const course = all.find(c => String(c.id) === bracketSelectedCourseId) || all[0];
+  if (!course) { alert('등록된 구장이 없습니다.'); return; }
+  const roundType = normalizeRoundTypeForCourse(course, bracketSelectedRoundType);
+  const pars = getParsByCourseAndRound(course, roundType);
+  if (!Array.isArray(pars) || !pars.length) { alert('선택한 구장의 코스 정보를 읽을 수 없습니다.'); return; }
+
+  const n = groups.length;
+  if (activeGame && Array.isArray(activeGame.groups) && activeGame.groups.length) {
+    const curCourse = activeGame.courseName || '진행 중 라운드';
+    if (!confirm(`진행 중인 라운드(${curCourse})가 있습니다.\n\n대진표 ${n}개 조로 새로 시작하면 진행 중인 점수는 덮어써집니다. 계속할까요?`)) return;
+  }
+
+  const overGroups = groups
+    .map(g => ({ name: bracketBulkGroupName(g), count: g.players.map(p => bracketClean(p.name)).filter(Boolean).length }))
+    .filter(x => x.count > 4);
+  if (overGroups.length) {
+    const desc = overGroups.map(x => `${x.name}(${x.count}명)`).join(', ');
+    if (!confirm(`한 조는 최대 4명까지 기록합니다.\n\n4명이 넘는 조: ${desc}\n각 조 앞의 4명으로 시작합니다.\n\n계속할까요?`)) return;
+  }
+
+  ensureMotionSensorOnGesture();
+  const records = groups.map(g => bracketBuildGroupRecord(g, pars, roundType));
+  const totalPlayers = groups.reduce((sum, g) => sum + g.players.length, 0);
+
+  draftConfig = {
+    matchType: 'normal',
+    roomCode: gen4DigitCode(),
+    courseId: course.id,
+    courseName: course.name,
+    roundType: roundType,
+    roundName: getRoundNameForPars(pars.length, roundType),
+    pars: pars.slice(),
+    groups: records,
+    presence: {},
+    suddenDeathConfig: {
+      enabled: true,
+      courseId: course.id,
+      courseName: course.name,
+      roundType: roundType,
+      startHoleIndex: 0,
+      pars: pars.slice()
+    },
+    suddenDeathState: { rounds: [] }
+  };
+  // 게임 공통 startInfo는 1조 기준(기존 단일 시작과 호환) · 각 조는 자기 group.startInfo를 따로 가진다.
+  draftConfig.startInfo = Object.assign({}, records[0].startInfo, { totalGroups: n, totalPlayers: totalPlayers });
+
+  saveBracketCoursePref();
+  closeModal();
+  bracketWorkbook = null;
+  bracketSheetNames = [];
+  bracketSheetsData = {};
+  bracketActiveSheet = '';
+  bracketSearch = '';
+  bracketFileName = '';
+
+  finalizeCreateGame();
+  currentGroupIndex = 0;
+  currentHoleIndex = records[0].startInfo.startHoleIndex || 0;
+  render();
+  const firstShot = records[0].shotgunStart;
+  showToast(`🚩 전체 ${n}개 조 한 번에 시작 · ${records[0].name}${firstShot ? ' · 샷건 ' + firstShot.text : ''} — 조 탭으로 조를 바꿔요`);
 }
 
 // ══════════════════════════════════════════════════════════════
