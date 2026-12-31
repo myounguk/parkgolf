@@ -1284,6 +1284,156 @@
     @media (min-width: 768px) {
       .bracket-modal { max-width: min(92vw, 680px) !important; }
     }
+
+    /* ══════════════════════════════════════════════════════════
+       📸 종이 기록지 사진으로 가져오기 (Scorecard Photo Import)
+       큰 글씨 · 큰 터치 영역 (50·60대 눈높이)
+       ══════════════════════════════════════════════════════════ */
+    .ocr-entry {
+      width: 100%;
+      min-height: 62px;
+      margin: 2px 0 0;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+      color: #fff;
+      border: 2.5px solid #7c2d12;
+      border-radius: 14px;
+      font-size: 1.18rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 3px 0 #7c2d12, 0 6px 14px rgba(124, 45, 18, 0.22);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      font-family: inherit;
+    }
+    .ocr-entry:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7c2d12, 0 3px 8px rgba(124, 45, 18, 0.22);
+    }
+    .ocr-modal { max-width: 540px !important; padding: 16px !important; }
+    .ocr-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 2px solid var(--light); padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .ocr-head h3 {
+      color: var(--dark); font-size: 1.12rem; font-weight: 900;
+      display: flex; align-items: center; gap: 6px; text-wrap: balance;
+    }
+    .ocr-steps { display: flex; gap: 6px; margin-bottom: 12px; }
+    .ocr-step-pill {
+      flex: 1; text-align: center; padding: 7px 3px; border-radius: 9px;
+      background: #f1f5f9; color: #64748b; font-size: 0.78rem; font-weight: 800;
+      border: 1.5px solid #e2e8f0; white-space: nowrap;
+    }
+    .ocr-step-pill.active { background: var(--green); color: #fff; border-color: var(--dark); }
+    .ocr-step-pill.done { background: var(--light); color: var(--dark); border-color: var(--border); }
+    .ocr-btn {
+      width: 100%; min-height: 56px; margin-top: 10px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 14px; border: 2.5px solid var(--dark);
+      font-size: 1.08rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2;
+      cursor: pointer; touch-action: manipulation; font-family: inherit;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .ocr-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+    .ocr-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+    .ocr-btn-photo { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); color: #fff; border-color: #0f2557; cursor: pointer; }
+    .ocr-btn-go { background: linear-gradient(135deg, #166534 0%, #16a34a 100%); color: #fff; border-color: #14532d; }
+    .ocr-btn-save { background: linear-gradient(135deg, #166534 0%, #16a34a 100%); color: #fff; border-color: #14532d; margin-top: 14px; }
+    .ocr-btn-back { background: #fff; color: var(--gray); border-color: var(--border); box-shadow: none; font-size: 0.95rem; min-height: 48px; }
+    .ocr-hint { font-size: 0.82rem; color: var(--gray); line-height: 1.45; margin: 8px 2px 0; text-wrap: balance; }
+    .ocr-step-title { font-size: 1.18rem; font-weight: 900; color: var(--dark); margin: 10px 0 2px; text-wrap: balance; }
+    .ocr-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .ocr-empty-photo {
+      margin-top: 10px; padding: 18px 10px; border: 2px dashed var(--border); border-radius: 12px;
+      text-align: center; color: var(--gray); font-size: 0.86rem; line-height: 1.5; background: #fafcfa;
+    }
+    .ocr-preview { margin-top: 10px; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; background: #f8fafc; text-align: center; }
+    .ocr-preview img { display: block; width: 100%; max-height: 230px; object-fit: contain; }
+    .ocr-file-name { font-size: 0.76rem; color: var(--gray); text-align: center; margin-top: 4px; word-break: break-all; }
+    .ocr-loading {
+      margin-top: 10px; padding: 12px; border-radius: 12px; background: #eff6ff; border: 1.5px solid #93c5fd;
+      color: #1e3a8a; font-weight: 800; font-size: 0.95rem; text-align: center;
+      animation: ocrPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes ocrPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    .ocr-error {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1.5px solid #fca5a5;
+      color: #991b1b; font-weight: 700; font-size: 0.86rem; line-height: 1.45; text-wrap: balance;
+    }
+    .ocr-key-box { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #fcd34d; background: #fffbeb; }
+    .ocr-key-box.ocr-key-ok { border-color: var(--border); background: var(--pale); }
+    .ocr-key-title { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 900; color: #78350f; flex-wrap: wrap; }
+    .ocr-key-ok .ocr-key-title { color: var(--dark); }
+    .ocr-key-title span { font-size: 0.7rem; font-weight: 800; background: #dcfce7; color: #166534; padding: 1px 7px; border-radius: 10px; }
+    .ocr-key-toggle { margin-left: auto; background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 4px 9px; font-size: 0.76rem; font-weight: 800; color: var(--dark); cursor: pointer; }
+    .ocr-key-desc { font-size: 0.8rem; color: #78350f; line-height: 1.5; margin-top: 5px; text-wrap: balance; }
+    .ocr-key-form { display: flex; gap: 6px; margin-top: 8px; }
+    .ocr-key-form .ocr-input { flex: 1; min-width: 0; min-height: 46px; }
+    .ocr-key-save {
+      flex-shrink: 0; min-height: 46px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--dark);
+      background: var(--green); color: #fff; font-size: 0.95rem; font-weight: 900; cursor: pointer; font-family: inherit;
+    }
+    .ocr-key-note { font-size: 0.72rem; color: var(--gray); margin-top: 5px; }
+    .ocr-key-notice { font-size: 0.8rem; color: #92400e; font-weight: 800; margin-top: 6px; text-wrap: balance; }
+    .ocr-read-summary {
+      display: inline-block; font-size: 0.8rem; font-weight: 800; color: var(--dark);
+      background: var(--light); border-radius: 10px; padding: 5px 10px; margin-bottom: 2px;
+    }
+    .ocr-player-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .ocr-player-btn {
+      width: 100%; min-height: 72px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fff; border: 2.5px solid var(--green); border-radius: 14px; cursor: pointer; touch-action: manipulation;
+      box-shadow: 0 3px 0 #9bc4a6; transition: transform 0.08s ease, box-shadow 0.08s ease; font-family: inherit;
+    }
+    .ocr-player-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #9bc4a6; }
+    .ocr-player-name { font-size: 1.32rem; font-weight: 900; color: var(--dark); text-align: left; word-break: keep-all; }
+    .ocr-player-total { flex-shrink: 0; font-size: 1.02rem; font-weight: 900; color: #fff; background: var(--green); padding: 6px 12px; border-radius: 20px; white-space: nowrap; }
+    .ocr-who { font-size: 1.02rem; font-weight: 800; color: var(--dark); background: var(--light); border-radius: 10px; padding: 8px 12px; text-align: center; margin-bottom: 10px; text-wrap: balance; }
+    .ocr-who strong { font-size: 1.15rem; }
+    .ocr-label { display: block; font-size: 0.8rem; font-weight: 800; color: var(--dark); margin: 0 0 4px 2px; }
+    .ocr-input {
+      width: 100%; min-height: 48px; padding: 8px 12px; font-size: 1rem; font-weight: 700; color: var(--text);
+      border: 2px solid var(--border); border-radius: 10px; background: #fff; font-family: inherit;
+    }
+    .ocr-input:focus { outline: none; border-color: var(--green); }
+    .ocr-form-row { margin-bottom: 10px; }
+    .ocr-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .ocr-sub-title { font-size: 0.92rem; font-weight: 900; color: var(--dark); margin: 2px 0 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .ocr-sub-title span { font-size: 0.74rem; font-weight: 700; color: var(--gray); }
+    .ocr-hole-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 480px) { .ocr-hole-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .ocr-hole-cell { border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 6px 8px; background: var(--pale); }
+    .ocr-hole-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 800; color: var(--gray); margin-bottom: 4px; padding: 0 2px; }
+    .ocr-hole-head .ocr-hole-name { color: var(--dark); font-size: 0.88rem; font-weight: 900; }
+    .ocr-hole-ctrl { display: flex; align-items: center; gap: 4px; }
+    .ocr-step-btn {
+      flex-shrink: 0; width: 40px; height: 46px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: #fff; color: var(--dark); font-size: 1.35rem; font-weight: 900; line-height: 1;
+      cursor: pointer; touch-action: manipulation; font-family: inherit;
+    }
+    .ocr-step-btn:active { background: var(--light); }
+    .ocr-score-input {
+      flex: 1; min-width: 0; width: 100%; height: 46px; text-align: center; font-size: 1.32rem; font-weight: 900; color: var(--dark);
+      border: 2px solid var(--green); border-radius: 10px; background: #fff; font-family: inherit;
+      -moz-appearance: textfield;
+    }
+    .ocr-score-input::-webkit-outer-spin-button, .ocr-score-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ocr-score-input:focus { outline: none; background: #f0fdf4; }
+    .ocr-total-bar {
+      display: flex; justify-content: space-between; align-items: center; margin: 12px 0 2px; padding: 10px 14px;
+      background: var(--light); border: 2px solid var(--green); border-radius: 12px;
+      font-size: 1rem; font-weight: 900; color: var(--dark);
+    }
+    .ocr-total-bar strong { font-size: 1.5rem; color: var(--green); }
+    .ocr-total-sub { font-size: 0.8rem; font-weight: 700; color: var(--gray); }
   </style>
 </head>
 <body>
@@ -5419,6 +5569,8 @@ function renderHistoryView() {
       '<span>📈 내 라운드 기록 및 분석</span>' +
       '<button class="btn btn-sm btn-sub" onclick="currentView=\'home\'; render();" style="padding:4px 8px; font-size:0.75rem;">홈으로</button>' +
     '</div>' +
+    '<button type="button" class="ocr-entry" id="btnHistoryOcrImport" onclick="openScorecardImport()" aria-label="종이 기록지 사진으로 내 라운드 기록 가져오기">📸 기록지 사진으로 가져오기</button>' +
+    '<div style="font-size:0.8rem; color:var(--gray); text-align:center; margin:6px 0 12px; text-wrap:balance;">종이 기록지를 사진으로 찍으면 <strong>내 점수만</strong> 골라 기록장에 저장합니다.</div>' +
     '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:12px;">' +
       '<button class="btn btn-sm ' + (historyViewTab === 'analytics' ? 'btn-green' : 'btn-sub') + '" style="padding:9px; font-size:0.85rem; font-weight:800;" onclick="historyViewTab=\'analytics\'; renderHistoryView();">📊 실력 향상도 분석</button>' +
       '<button class="btn btn-sm ' + (historyViewTab === 'list' ? 'btn-green' : 'btn-sub') + '" style="padding:9px; font-size:0.85rem; font-weight:800;" onclick="historyViewTab=\'list\'; renderHistoryView();">📜 라운드 기록장 (' + historyList.length + '건)</button>' +
@@ -6916,6 +7068,641 @@ function startBracketGroup(idx) {
   }
   render();
   openMatchMode();
+}
+
+// ══════════════════════════════════════════════════════════════
+// 📸 종이 기록지 사진으로 가져오기 (Scorecard Photo Import)
+//   ① 사진 선택 → ② 내 이름 선택 → ③ 확인·수정 → 내 라운드 기록에만 저장
+//   · 선택한 본인 1명의 점수만 저장한다(동반자 기록은 저장하지 않음)
+//   · Gemini API 키는 localStorage(parkgolf_gemini_key) 또는
+//     Firebase RTDB config/geminiApiKey 에서 읽는다(코드에 키를 넣지 않음)
+// ══════════════════════════════════════════════════════════════
+const PG_OCR_HISTORY_KEY = 'parkgolf_my_history_records_v1';
+const PG_OCR_KEY_STORAGE = 'parkgolf_gemini_key';
+const PG_OCR_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
+const PG_OCR_MAX_SIDE = 1600;
+const PG_OCR_PROMPT = [
+  '너는 파크골프 종이 스코어카드(기록지) 사진을 읽어 주는 도우미야.',
+  '사진에 손으로 적힌 선수 이름과 홀별 타수를 읽어서 아래 JSON 형식 하나만 정확히 출력해.',
+  '',
+  '규칙:',
+  '1. courseName: 기록지에 적힌 구장 이름. 없으면 "".',
+  '2. date: 기록지에 적힌 날짜를 YYYY-MM-DD 형식으로. 없으면 "".',
+  '3. courseLabel: 코스 표시(A, B, C, D, A·B 등)가 있으면 그대로. 없으면 "".',
+  '4. pars: 각 홀의 PAR 배열(예: [3,4,3,...]). 기록지에 PAR가 없으면 파크골프 기본 PAR인 3으로 홀 수만큼 채워.',
+  '5. players: 기록지에 적힌 모든 선수. 각각 { "name": "이름", "scores": [홀별 타수...], "total": 합계 } 형식.',
+  '6. 숫자를 못 읽었거나 비어 있는 칸은 0으로 넣어.',
+  '7. 모든 선수의 scores 배열 길이는 pars 길이와 같아야 해.',
+  '8. 설명이나 코드 표시 없이 JSON 하나만 출력해.',
+  '',
+  '형식:',
+  '{"courseName":"","date":"","courseLabel":"","pars":[3,4,3],"players":[{"name":"홍길동","scores":[3,4,5],"total":64}]}'
+].join('\n');
+
+let scorecardImportState = null;
+let pgOcrCloudKeyState = { checked: false, key: '' };
+
+function pgOcrTodayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function pgOcrLocalKey() {
+  try { return String(localStorage.getItem(PG_OCR_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+}
+
+function pgOcrLookupCloudKey() {
+  return new Promise(function(resolve) {
+    try {
+      if (!db || typeof db.ref !== 'function') { resolve(''); return; }
+      let done = false;
+      const timer = setTimeout(function() { if (!done) { done = true; resolve(''); } }, 3000);
+      db.ref('config/geminiApiKey').once('value').then(function(snap) {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        const val = snap ? snap.val() : '';
+        resolve(typeof val === 'string' ? val.trim() : '');
+      }).catch(function() {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve('');
+      });
+    } catch (e) { resolve(''); }
+  });
+}
+
+function pgOcrClose() {
+  scorecardImportState = null;
+  closeModal();
+}
+
+function openScorecardImport() {
+  scorecardImportState = {
+    step: 1,
+    dataUrl: '',
+    fileName: '',
+    busy: false,
+    error: '',
+    showKeyForm: false,
+    keyNotice: '',
+    parsed: null,
+    selectedPlayerIndex: -1,
+    courseName: '',
+    date: pgOcrTodayIso(),
+    courseLabel: '',
+    pars: [],
+    scores: []
+  };
+  pgOcrCloudKeyState = { checked: false, key: '' };
+  pgOcrRenderModal();
+  if (!pgOcrLocalKey()) {
+    pgOcrLookupCloudKey().then(function(key) {
+      pgOcrCloudKeyState = { checked: true, key: key || '' };
+      if (scorecardImportState && scorecardImportState.step === 1) pgOcrUpdateKeyBox();
+    });
+  } else {
+    pgOcrCloudKeyState.checked = true;
+  }
+}
+
+function pgOcrStepsHtml(step) {
+  const labels = ['1 사진 선택', '2 내 이름', '3 확인·저장'];
+  return '<div class="ocr-steps">' + labels.map(function(label, i) {
+    const n = i + 1;
+    const cls = n === step ? 'active' : (n < step ? 'done' : '');
+    return '<div class="ocr-step-pill ' + cls + '">' + (n < step ? '✓ ' : '') + label + '</div>';
+  }).join('') + '</div>';
+}
+
+function pgOcrKeyBoxHtml() {
+  const st = scorecardImportState || {};
+  const localKey = pgOcrLocalKey();
+  const cloudKey = (pgOcrCloudKeyState && pgOcrCloudKeyState.key) || '';
+  const hasKey = !!(localKey || cloudKey);
+  const showForm = !hasKey || !!st.showKeyForm;
+  let html = '<div class="ocr-key-box' + (hasKey ? ' ocr-key-ok' : ' ocr-key-warn') + '" id="ocrKeyBoxInner">';
+  if (hasKey) {
+    html += '<div class="ocr-key-title">🔑 AI 키 설정됨 <span>' + (localKey ? '이 기기 키' : '공용 키') + '</span>' +
+      '<button type="button" class="ocr-key-toggle" id="ocrKeyToggleBtn" onclick="pgOcrToggleKeyForm()">' + (st.showKeyForm ? '닫기' : '키 변경') + '</button></div>';
+  } else {
+    html += '<div class="ocr-key-title">🔑 AI 키 설정이 필요합니다</div>' +
+      '<div class="ocr-key-desc">기록지 글씨를 읽으려면 구글 Gemini 무료 API 키가 필요해요. 아래 주소에서 무료로 발급받아 복사한 뒤 붙여넣어 주세요.<br/>' +
+      '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#1d4ed8; font-weight:800; word-break:break-all;">https://aistudio.google.com/apikey</a></div>';
+  }
+  if (showForm) {
+    html += '<div class="ocr-key-form">' +
+      '<input class="ocr-input" type="password" id="ocrKeyInput" autocomplete="off" placeholder="AIza... 붙여넣기" aria-label="Gemini AI 키 입력">' +
+      '<button class="ocr-key-save" id="ocrKeySaveBtn" type="button" onclick="pgOcrSaveKey()">저장</button>' +
+    '</div>' +
+    '<div class="ocr-key-note">키는 이 기기(브라우저)에만 저장되며 공개 저장소에 올라가지 않습니다.</div>';
+  }
+  if (st.keyNotice) html += '<div class="ocr-key-notice" id="ocrKeyNotice">' + escapeParkGolfRuleHtml(st.keyNotice) + '</div>';
+  html += '</div>';
+  return html;
+}
+
+function pgOcrUpdateKeyBox() {
+  const box = document.getElementById('ocrKeyBox');
+  if (box) box.innerHTML = pgOcrKeyBoxHtml();
+}
+
+function pgOcrToggleKeyForm() {
+  if (!scorecardImportState) return;
+  scorecardImportState.showKeyForm = !scorecardImportState.showKeyForm;
+  scorecardImportState.keyNotice = '';
+  pgOcrUpdateKeyBox();
+}
+
+function pgOcrSaveKey() {
+  if (!scorecardImportState) return;
+  const input = document.getElementById('ocrKeyInput');
+  const raw = input ? String(input.value || '') : '';
+  const key = raw.replace(/\s+/g, '');
+  if (key.length < 20) {
+    scorecardImportState.keyNotice = '⚠️ 키를 다시 확인해 주세요. aistudio.google.com/apikey 에서 받은 키 전체를 붙여넣어 주세요.';
+    pgOcrUpdateKeyBox();
+    return;
+  }
+  try { localStorage.setItem(PG_OCR_KEY_STORAGE, key); } catch (e) {}
+  scorecardImportState.showKeyForm = false;
+  scorecardImportState.keyNotice = '✅ AI 키를 저장했습니다. 이제 기록지 읽어 오기를 눌러 주세요.';
+  pgOcrUpdateKeyBox();
+}
+
+function pgOcrStep1Html() {
+  const st = scorecardImportState;
+  let html = '';
+  html += '<label class="ocr-btn ocr-btn-photo" for="ocrFileInput" id="ocrPhotoPickLabel" role="button" tabindex="0">📷 기록지 사진 찍기 · 사진에서 선택</label>';
+  html += '<input class="ocr-file-input" type="file" id="ocrFileInput" accept="image/*" onchange="pgOcrOnFileChange(this)">';
+  html += '<div class="ocr-hint">기록지 전체가 잘 보이게 찍어 주세요. 카메라로 바로 찍거나 사진 보관함에서 고를 수 있어요.</div>';
+  if (st.dataUrl) {
+    html += '<div class="ocr-preview"><img id="ocrPreviewImg" src="' + st.dataUrl + '" alt="기록지 미리보기 사진"></div>';
+    html += '<div class="ocr-file-name">' + escapeParkGolfRuleHtml(st.fileName || '선택한 사진') + '</div>';
+  } else {
+    html += '<div class="ocr-empty-photo">아직 사진이 없습니다.<br/>위 버튼을 눌러 기록지 사진을 골라 주세요.</div>';
+  }
+  if (st.busy) {
+    html += '<div class="ocr-loading" id="ocrLoading" role="status">⏳ 기록지를 읽고 있어요… 잠시만 기다려 주세요.</div>';
+  } else if (st.error) {
+    html += '<div class="ocr-error" id="ocrError" role="alert">' + escapeParkGolfRuleHtml(st.error) + '</div>';
+  }
+  html += '<button class="ocr-btn ocr-btn-go" id="ocrReadBtn" type="button" onclick="pgOcrStartRead()"' + ((!st.dataUrl || st.busy) ? ' disabled' : '') + '>' + (st.busy ? '읽는 중…' : '🔍 기록지 읽어 오기') + '</button>';
+  html += '<div id="ocrKeyBox">' + pgOcrKeyBoxHtml() + '</div>';
+  return html;
+}
+
+function pgOcrStep2Html() {
+  const st = scorecardImportState;
+  const parsed = st.parsed || { players: [], pars: [], courseName: '', date: '', courseLabel: '' };
+  const metaBits = [];
+  if (parsed.courseName) metaBits.push('⛳ ' + escapeParkGolfRuleHtml(parsed.courseName));
+  if (parsed.date) metaBits.push('📅 ' + escapeParkGolfRuleHtml(parsed.date));
+  metaBits.push(parsed.pars.length + '홀');
+  if (parsed.courseLabel) metaBits.push('코스 ' + escapeParkGolfRuleHtml(parsed.courseLabel));
+  let html = '';
+  html += '<div class="ocr-read-summary" id="ocrReadSummary">' + metaBits.join(' · ') + '</div>';
+  html += '<div class="ocr-step-title">내 이름을 눌러 주세요</div>';
+  html += '<div class="ocr-hint">본인 버튼 하나만 고르면 <strong>내 점수만</strong> 가져옵니다. 다른 동반자 기록은 저장되지 않아요.</div>';
+  html += '<div class="ocr-player-list">';
+  (parsed.players || []).forEach(function(p, idx) {
+    html += '<button type="button" class="ocr-player-btn" id="ocrPlayerBtn' + idx + '" data-player-idx="' + idx + '" onclick="pgOcrSelectPlayer(' + idx + ')">' +
+      '<span class="ocr-player-name">' + escapeParkGolfRuleHtml(p.name) + '</span>' +
+      '<span class="ocr-player-total">총 ' + (Number(p.total) || 0) + '타</span>' +
+    '</button>';
+  });
+  html += '</div>';
+  html += '<button type="button" class="ocr-btn ocr-btn-back" onclick="pgOcrBackToStep1()">↩ 다른 사진으로 다시 읽기</button>';
+  return html;
+}
+
+function pgOcrOverUnderText(diff) {
+  const n = Math.round(Number(diff) || 0);
+  if (n === 0) return '이븐파';
+  return n > 0 ? ('+' + n) : String(n);
+}
+
+function pgOcrStep3Html() {
+  const st = scorecardImportState;
+  const parsed = st.parsed || { players: [] };
+  const player = (parsed.players && parsed.players[st.selectedPlayerIndex]) || { name: '선수' };
+  const roundType = pgOcrRoundTypeFromLabel(st.courseLabel, st.pars.length);
+  let courses = [];
+  try { courses = getAllCourses() || []; } catch (e) { courses = []; }
+  const datalist = '<datalist id="ocrCourseList">' + courses.map(function(c) {
+    return '<option value="' + escapeParkGolfRuleHtml(c && c.name ? c.name : '') + '"></option>';
+  }).join('') + '</datalist>';
+
+  let holeCells = '';
+  for (let i = 0; i < st.pars.length; i++) {
+    const holeName = getHoleDisplayName(i, st.pars.length, roundType);
+    const val = Number(st.scores[i]) || 0;
+    holeCells += '<div class="ocr-hole-cell">' +
+      '<div class="ocr-hole-head"><span class="ocr-hole-name">' + holeName + '</span><span>PAR ' + st.pars[i] + '</span></div>' +
+      '<div class="ocr-hole-ctrl">' +
+        '<button type="button" class="ocr-step-btn" aria-label="' + holeName + ' 타수 줄이기" onclick="pgOcrAdjustScore(' + i + ', -1)">−</button>' +
+        '<input class="ocr-score-input" id="ocrScore' + i + '" data-hole-idx="' + i + '" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="30" value="' + (val > 0 ? val : '') + '" oninput="pgOcrSetScore(' + i + ', this.value)" aria-label="' + holeName + ' 타수">' +
+        '<button type="button" class="ocr-step-btn" aria-label="' + holeName + ' 타수 늘리기" onclick="pgOcrAdjustScore(' + i + ', 1)">+</button>' +
+      '</div>' +
+    '</div>';
+  }
+  const total = st.scores.reduce(function(a, b) { return a + (Number(b) || 0); }, 0);
+  const parTotal = st.pars.reduce(function(a, b) { return a + (Number(b) || 0); }, 0);
+  return '<div class="ocr-who">👤 <strong>' + escapeParkGolfRuleHtml(player.name) + '</strong> 님의 기록이에요</div>' +
+    '<div class="ocr-form-row"><label class="ocr-label" for="ocrCourseNameInput">구장명</label>' +
+      '<input class="ocr-input" id="ocrCourseNameInput" list="ocrCourseList" type="text" value="' + escapeParkGolfRuleHtml(st.courseName) + '" placeholder="예: 제주시 미리내 파크골프장" oninput="pgOcrSetField(\'courseName\', this.value)">' + datalist + '</div>' +
+    '<div class="ocr-form-grid">' +
+      '<div><label class="ocr-label" for="ocrDateInput">날짜</label>' +
+        '<input class="ocr-input" id="ocrDateInput" type="date" value="' + escapeParkGolfRuleHtml(st.date || pgOcrTodayIso()) + '" onchange="pgOcrSetField(\'date\', this.value)"></div>' +
+      '<div><label class="ocr-label" for="ocrCourseLabelInput">코스</label>' +
+        '<input class="ocr-input" id="ocrCourseLabelInput" type="text" maxlength="8" placeholder="예: A·B" value="' + escapeParkGolfRuleHtml(st.courseLabel) + '" oninput="pgOcrSetField(\'courseLabel\', this.value)"></div>' +
+    '</div>' +
+    '<div class="ocr-sub-title">홀별 타수 <span>잘못 읽힌 숫자만 고치면 됩니다</span></div>' +
+    '<div class="ocr-hole-grid" id="ocrHoleGrid">' + holeCells + '</div>' +
+    '<div class="ocr-total-bar"><span>합계</span><span><strong id="ocrTotal">' + total + '</strong>타 <span class="ocr-total-sub" id="ocrTotalSub">(PAR ' + parTotal + ' · ' + pgOcrOverUnderText(total - parTotal) + ')</span></span></div>' +
+    '<button type="button" class="ocr-btn ocr-btn-save" id="ocrSaveBtn" onclick="pgOcrSaveToHistory()">💾 내 라운드 기록에 저장</button>' +
+    '<button type="button" class="ocr-btn ocr-btn-back" onclick="pgOcrBackToStep2()">↩ 이름 다시 선택</button>';
+}
+
+function pgOcrRenderModal() {
+  const st = scorecardImportState;
+  if (!st) return;
+  const modal = document.getElementById('modalContainer');
+  if (!modal) return;
+  let body = '';
+  if (st.step === 1) body = pgOcrStep1Html();
+  else if (st.step === 2) body = pgOcrStep2Html();
+  else body = pgOcrStep3Html();
+  modal.style.display = 'flex';
+  modal.innerHTML = '<div class="modal-backdrop">' +
+    '<div class="modal-content ocr-modal" id="ocrImportModal" role="dialog" aria-modal="true" aria-label="기록지 사진으로 가져오기">' +
+      '<div class="ocr-head"><h3>📸 기록지 사진으로 가져오기</h3>' +
+        '<button type="button" class="btn btn-sm btn-sub" id="ocrCloseBtn" onclick="pgOcrClose()" aria-label="닫기">✕</button></div>' +
+      pgOcrStepsHtml(st.step) +
+      '<div class="ocr-body" id="ocrBody">' + body + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function pgOcrResizeImageFile(file) {
+  return new Promise(function(resolve, reject) {
+    const reader = new FileReader();
+    reader.onerror = function() { reject(new Error('file read error')); };
+    reader.onload = function() {
+      const src = String(reader.result || '');
+      const img = new Image();
+      img.onload = function() {
+        try {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) { reject(new Error('empty image')); return; }
+          const scale = Math.min(1, PG_OCR_MAX_SIDE / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale));
+          const ch = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function() { reject(new Error('image decode error')); };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function pgOcrOnFileChange(input) {
+  const file = input && input.files && input.files[0];
+  if (!file || !scorecardImportState) return;
+  scorecardImportState.error = '';
+  scorecardImportState.fileName = file.name || '기록지 사진';
+  if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '')) {
+    scorecardImportState.error = '사진 파일(jpg, png 등)만 올릴 수 있어요.';
+    pgOcrRenderModal();
+    return;
+  }
+  try {
+    const dataUrl = await pgOcrResizeImageFile(file);
+    scorecardImportState.dataUrl = dataUrl;
+  } catch (err) {
+    scorecardImportState.dataUrl = '';
+    scorecardImportState.error = '사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.';
+  }
+  pgOcrRenderModal();
+}
+
+async function pgOcrStartRead() {
+  const st = scorecardImportState;
+  if (!st || st.busy) return;
+  if (!st.dataUrl) {
+    st.error = '먼저 기록지 사진을 골라 주세요.';
+    pgOcrRenderModal();
+    return;
+  }
+  let key = pgOcrLocalKey() || (pgOcrCloudKeyState && pgOcrCloudKeyState.key) || '';
+  if (!key && !pgOcrCloudKeyState.checked) {
+    const cloudKey = await pgOcrLookupCloudKey();
+    pgOcrCloudKeyState = { checked: true, key: cloudKey || '' };
+    if (!scorecardImportState || scorecardImportState !== st) return;
+    key = pgOcrLocalKey() || cloudKey || '';
+  }
+  if (!key) {
+    st.showKeyForm = true;
+    st.keyNotice = '⚠️ 먼저 아래 🔑 AI 키 설정에서 무료 Gemini 키를 저장해 주세요.';
+    st.error = '';
+    pgOcrRenderModal();
+    return;
+  }
+  st.busy = true;
+  st.error = '';
+  pgOcrRenderModal();
+  try {
+    const raw = await pgOcrRequestGemini(st.dataUrl, key);
+    const parsed = pgOcrNormalizeResult(raw);
+    if (!scorecardImportState || scorecardImportState !== st) return;
+    st.parsed = parsed;
+    st.busy = false;
+    st.step = 2;
+    pgOcrRenderModal();
+  } catch (err) {
+    if (!scorecardImportState || scorecardImportState !== st) return;
+    st.busy = false;
+    st.error = pgOcrErrorMessage(err);
+    pgOcrRenderModal();
+  }
+}
+
+function pgOcrErrorMessage(err) {
+  const code = err && err.code;
+  const status = err && err.status;
+  if (code === 'badkey') return '🔑 AI 키가 올바르지 않아요. 아래 🔑 AI 키 설정에서 키를 다시 확인해 주세요.';
+  if (code === 'quota' || status === 429) return '오늘의 무료 사용 한도를 넘었어요. 잠시 후 다시 시도해 주세요.';
+  if (code === 'network') return '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+  if (code === 'empty' || code === 'parse' || code === 'normalize') return (err.message || '기록지를 읽지 못했어요. 사진을 다시 찍어 주세요.');
+  return '기록지를 읽지 못했어요. 사진이 잘 보이는지 확인하고 다시 시도해 주세요.';
+}
+
+async function pgOcrRequestGemini(dataUrl, key) {
+  const base64 = String(dataUrl).split(',')[1] || '';
+  if (!base64) throw Object.assign(new Error('사진 데이터를 읽지 못했어요.'), { code: 'normalize' });
+  const body = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: PG_OCR_PROMPT },
+        { inlineData: { mimeType: 'image/jpeg', data: base64 } }
+      ]
+    }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+  };
+  let lastErr = null;
+  for (let i = 0; i < PG_OCR_MODELS.length; i++) {
+    const model = PG_OCR_MODELS[i];
+    let response;
+    try {
+      response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    } catch (netErr) {
+      throw Object.assign(new Error('네트워크 연결을 확인해 주세요.'), { code: 'network' });
+    }
+    if (response.ok) {
+      const data = await response.json();
+      const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      const text = parts.map(function(p) { return p && p.text ? p.text : ''; }).join('').trim();
+      if (!text) throw Object.assign(new Error('기록지를 읽지 못했어요. 사진을 다시 찍어 주세요.'), { code: 'empty' });
+      let cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+      const s = cleaned.indexOf('{');
+      const e = cleaned.lastIndexOf('}');
+      if (s >= 0 && e > s) cleaned = cleaned.slice(s, e + 1);
+      try { return JSON.parse(cleaned); }
+      catch (pe) { throw Object.assign(new Error('읽은 내용을 정리하지 못했어요. 다시 시도해 주세요.'), { code: 'parse' }); }
+    }
+    let text = '';
+    try { text = await response.text(); } catch (e) {}
+    const err = Object.assign(new Error('Gemini 오류 ' + response.status), { status: response.status, body: text });
+    const missingModel = response.status === 404 || /not\s*found|not\s*supported|does not exist|is not found for API version/i.test(text);
+    lastErr = err;
+    if (missingModel) continue;
+    if (response.status === 400 && /API_KEY_INVALID|API key not valid/i.test(text)) { err.code = 'badkey'; throw err; }
+    if (response.status === 401 || response.status === 403) { err.code = 'badkey'; throw err; }
+    if (response.status === 429) { err.code = 'quota'; throw err; }
+    throw err;
+  }
+  throw lastErr || new Error('Gemini 모델을 사용할 수 없어요.');
+}
+
+function pgOcrToInt(v) {
+  if (typeof v === 'number' && isFinite(v)) return Math.round(v);
+  const digits = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+  return digits ? (parseInt(digits, 10) || 0) : 0;
+}
+
+function pgOcrRoundTypeFromLabel(label, holeCount) {
+  const s = String(label || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (holeCount === 36 || /ABCD/.test(s)) return 'ALL36';
+  if (s.indexOf('C') >= 0 && s.indexOf('D') >= 0) return 'CD';
+  if (s.indexOf('A') >= 0 && s.indexOf('C') >= 0) return 'AC';
+  return 'AB';
+}
+
+function pgOcrFindCourseByName(name) {
+  const target = normalizeCourseName(name || '');
+  if (!target) return null;
+  let all = [];
+  try { all = getAllCourses() || []; } catch (e) { all = []; }
+  const exact = all.find(function(c) { return c && normalizeCourseName(c.name) === target; });
+  if (exact) return exact;
+  return all.find(function(c) {
+    const n = normalizeCourseName(c && c.name);
+    return n && (n.indexOf(target) >= 0 || target.indexOf(n) >= 0);
+  }) || null;
+}
+
+function pgOcrNormalizeResult(raw) {
+  let obj = raw;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch (e) { obj = null; }
+  }
+  if (!obj || typeof obj !== 'object') {
+    throw Object.assign(new Error('기록지에서 점수를 찾지 못했어요. 사진을 다시 찍어 주세요.'), { code: 'normalize' });
+  }
+  const rawPlayers = Array.isArray(obj.players) ? obj.players : [];
+  const players = [];
+  rawPlayers.forEach(function(p, idx) {
+    if (!p || typeof p !== 'object') return;
+    const name = String(p.name || p.playerName || ('선수' + (idx + 1))).trim() || ('선수' + (idx + 1));
+    const rawScores = Array.isArray(p.scores) ? p.scores : [];
+    const scores = rawScores.map(pgOcrToInt).map(function(n) { return n > 0 && n <= 30 ? n : 0; });
+    if (!scores.length || !scores.some(function(n) { return n > 0; })) return;
+    players.push({ name: name, scores: scores });
+  });
+  if (!players.length) {
+    throw Object.assign(new Error('기록지에서 선수 점수를 찾지 못했어요. 사진을 다시 찍어 주세요.'), { code: 'normalize' });
+  }
+
+  let maxHoles = 0;
+  players.forEach(function(p) { maxHoles = Math.max(maxHoles, p.scores.length); });
+  const standards = [9, 15, 18, 36];
+  const target = standards.filter(function(n) { return n >= maxHoles; })[0] || 36;
+  const courseLabel = String(obj.courseLabel || '').trim().slice(0, 12);
+  const roundType = pgOcrRoundTypeFromLabel(courseLabel, target);
+
+  let pars = Array.isArray(obj.pars) ? obj.pars.map(pgOcrToInt).map(function(n) { return n >= 1 && n <= 7 ? n : 0; }) : [];
+  pars = pars.slice(0, target);
+  if (!pars.some(function(n) { return n > 0; })) {
+    const course = pgOcrFindCourseByName(obj.courseName);
+    if (course) {
+      const coursePars = getParsByCourseAndRound(course, roundType) || [];
+      pars = coursePars.slice(0, target);
+    }
+  }
+  while (pars.length < target) pars.push(3);
+  pars = pars.map(function(n) { return n > 0 ? n : 3; });
+
+  players.forEach(function(p) {
+    p.scores = p.scores.slice(0, target);
+    while (p.scores.length < target) p.scores.push(0);
+    p.total = p.scores.reduce(function(a, b) { return a + (Number(b) || 0); }, 0);
+  });
+
+  const courseName = String(obj.courseName || '').trim();
+  let date = String(obj.date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const m = date.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    date = m ? (m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0')) : '';
+  }
+  return { courseName: courseName, date: date, courseLabel: courseLabel, pars: pars, players: players };
+}
+
+function pgOcrSelectPlayer(idx) {
+  const st = scorecardImportState;
+  if (!st || !st.parsed || !st.parsed.players || !st.parsed.players[idx]) return;
+  const p = st.parsed.players[idx];
+  st.selectedPlayerIndex = idx;
+  st.courseName = st.parsed.courseName || '';
+  st.date = st.parsed.date || pgOcrTodayIso();
+  st.courseLabel = st.parsed.courseLabel || '';
+  st.pars = st.parsed.pars.slice();
+  st.scores = p.scores.slice();
+  st.step = 3;
+  pgOcrRenderModal();
+}
+
+function pgOcrBackToStep1() {
+  const st = scorecardImportState;
+  if (!st) return;
+  st.step = 1;
+  st.error = '';
+  pgOcrRenderModal();
+}
+
+function pgOcrBackToStep2() {
+  const st = scorecardImportState;
+  if (!st) return;
+  st.step = 2;
+  pgOcrRenderModal();
+}
+
+function pgOcrSetField(field, value) {
+  if (!scorecardImportState) return;
+  if (field === 'courseName' || field === 'date' || field === 'courseLabel') {
+    scorecardImportState[field] = String(value == null ? '' : value);
+  }
+}
+
+function pgOcrSetScore(idx, value) {
+  const st = scorecardImportState;
+  if (!st || idx < 0 || idx >= st.scores.length) return;
+  const digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+  let n = digits ? parseInt(digits, 10) : 0;
+  if (n > 30) n = 30;
+  st.scores[idx] = n;
+  pgOcrRefreshTotal();
+}
+
+function pgOcrAdjustScore(idx, delta) {
+  const st = scorecardImportState;
+  if (!st || idx < 0 || idx >= st.scores.length) return;
+  const cur = Number(st.scores[idx]) || 0;
+  const next = Math.max(0, Math.min(30, cur + delta));
+  st.scores[idx] = next;
+  const input = document.getElementById('ocrScore' + idx);
+  if (input) input.value = next > 0 ? String(next) : '';
+  pgOcrRefreshTotal();
+}
+
+function pgOcrRefreshTotal() {
+  const st = scorecardImportState;
+  if (!st) return;
+  const total = st.scores.reduce(function(a, b) { return a + (Number(b) || 0); }, 0);
+  const parTotal = st.pars.reduce(function(a, b) { return a + (Number(b) || 0); }, 0);
+  const tEl = document.getElementById('ocrTotal');
+  const sEl = document.getElementById('ocrTotalSub');
+  if (tEl) tEl.textContent = String(total);
+  if (sEl) sEl.textContent = '(PAR ' + parTotal + ' · ' + pgOcrOverUnderText(total - parTotal) + ')';
+}
+
+function pgOcrFormatDateKo(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return new Date().toLocaleDateString('ko-KR');
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('ko-KR');
+}
+
+function pgOcrSaveToHistory() {
+  const st = scorecardImportState;
+  if (!st || st.step !== 3 || !st.parsed) return;
+  const player = st.parsed.players[st.selectedPlayerIndex];
+  if (!player) return;
+  const pars = st.pars.map(function(p) { return Number(p) > 0 ? Number(p) : 3; });
+  const scores = st.scores.map(function(s) { const n = Number(s) || 0; return n > 0 ? n : 0; });
+  const total = scores.reduce(function(a, b) { return a + b; }, 0);
+  if (total <= 0) {
+    showToast('점수를 한 칸 이상 입력해 주세요.');
+    return;
+  }
+  const holeCount = pars.length;
+  const roundType = pgOcrRoundTypeFromLabel(st.courseLabel, holeCount);
+  const courseName = String(st.courseName || '').trim() || '파크골프장';
+  const dateIso = /^\d{4}-\d{2}-\d{2}$/.test(st.date || '') ? st.date : pgOcrTodayIso();
+  const myName = String(player.name || '').trim() || '본인';
+  const record = {
+    date: pgOcrFormatDateKo(dateIso),
+    timestamp: Date.now(),
+    courseName: courseName,
+    roundName: getRoundNameForPars(holeCount, roundType),
+    roundType: roundType,
+    groups: [
+      {
+        name: '기록지 가져오기',
+        recorderIndex: 0,
+        players: [myName],
+        scores: [scores]
+      }
+    ],
+    pars: pars,
+    myGroupIndex: 0,
+    myPlayerIndex: 0,
+    myPlayerName: myName,
+    source: 'paper-photo'
+  };
+  let historyList = [];
+  try { historyList = JSON.parse(localStorage.getItem(PG_OCR_HISTORY_KEY) || '[]'); } catch (e) { historyList = []; }
+  if (!Array.isArray(historyList)) historyList = [];
+  historyList.unshift(record);
+  localStorage.setItem(PG_OCR_HISTORY_KEY, JSON.stringify(historyList));
+
+  scorecardImportState = null;
+  closeModal();
+  historyViewTab = 'list';
+  currentView = 'history';
+  renderHistoryView();
+  showToast('✅ 내 라운드 기록에 저장했어요! (' + courseName + ' · ' + total + '타)');
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
