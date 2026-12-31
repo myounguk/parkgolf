@@ -700,6 +700,413 @@
       }
       #groupListContainer > div { margin-bottom: 0 !important; }
     }
+
+    /* ══════════════════════════════════════════════════════════
+       ⛳ 경기모드 (Match Mode) — 가로 고정 · 큰 글씨 · 장갑용 큰 버튼
+       ══════════════════════════════════════════════════════════ */
+    .match-mode-entry {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 72px;
+      margin: 0 0 12px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #ffd54f 0%, #f4c430 55%, #e6b400 100%);
+      color: #142b18;
+      border: 3px solid #174728;
+      border-radius: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 0 #174728, 0 8px 18px rgba(23, 71, 40, 0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .match-mode-entry:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #174728, 0 3px 8px rgba(23, 71, 40, 0.25);
+    }
+    .mm-entry-main {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .mm-entry-sub {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #2f4a33;
+      letter-spacing: -0.02em;
+    }
+
+    .mm-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 900;
+      display: none;
+      background: #f7fbf6;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+    }
+    .mm-overlay.mm-open { display: block; }
+    body.mm-active { overflow: hidden; }
+
+    /* 경기모드 무대(stage) — cq 단위가 실제(회전 후) 가로 화면 크기를 기준으로 하도록 컨테이너 지정 */
+    .mm-stage {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #f7fbf6 0%, #edf6ee 100%);
+      color: #10261a;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      container-type: size;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    /* 세로 화면에서 90° 회전해 진짜 가로처럼 쓰는 레이아웃 */
+    .mm-overlay.mm-rotated .mm-stage {
+      top: 0;
+      left: 100vw;
+      width: 100vh;
+      width: 100dvh;
+      height: 100vw;
+      height: 100dvw;
+      transform: rotate(90deg);
+      transform-origin: top left;
+      /* 회전 시: 무대 좌측=폰 상단(노치), 우측=폰 하단(홈바) */
+      padding: env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) env(safe-area-inset-top, 0px);
+    }
+
+    .mm-top {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+      min-height: clamp(40px, 10.5cqh, 60px);
+      padding: 3px 8px;
+      background: linear-gradient(135deg, #174728 0%, #246738 100%);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      z-index: 2;
+    }
+    .mm-top-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .mm-course {
+      font-size: 12px;
+      font-size: clamp(12px, 3.6cqh, 18px);
+      font-weight: 800;
+      color: #d7efd9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 0 1 auto;
+      max-width: 30cqw;
+      max-width: clamp(96px, 30cqw, 320px);
+    }
+    .mm-hole {
+      font-size: 24px;
+      font-size: clamp(20px, 7cqh, 36px);
+      font-weight: 900;
+      color: #ffd54f;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .mm-par {
+      font-size: 16px;
+      font-size: clamp(15px, 4.4cqh, 24px);
+      font-weight: 900;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 8px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .mm-dist {
+      font-size: 13px;
+      font-size: clamp(13px, 3.6cqh, 19px);
+      font-weight: 800;
+      color: #d7efd9;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .mm-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .mm-top-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      height: clamp(32px, 8.6cqh, 50px);
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 13px;
+      font-size: clamp(13px, 3.6cqh, 19px);
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .mm-top-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .mm-top-btn.mm-exit {
+      background: #fff;
+      color: #b91c1c;
+      border-color: #fff;
+      font-weight: 900;
+    }
+    .mm-top-btn.mm-exit:active { background: #fee2e2; }
+
+    .mm-players {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px 6px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .mm-row {
+      flex: 1 1 0;
+      width: 100%;
+      max-width: 960px;
+      min-height: 66px;
+      max-height: 112px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      align-items: center;
+      column-gap: 6px;
+      padding: 1px 6px;
+      background: #fff;
+      border: 2px solid #cfe3d4;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      box-sizing: border-box;
+    }
+    .mm-row.mm-row-readonly { grid-template-columns: minmax(0, 1fr) auto; }
+    .mm-row.mm-me {
+      border-color: #246738;
+      background: #f0f9f2;
+      box-shadow: inset 6px 0 0 #246738, 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .mm-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      padding-left: 4px;
+    }
+    .mm-name {
+      font-size: 22px;
+      font-size: clamp(19px, 5.8cqh, 34px);
+      font-weight: 900;
+      color: #10261a;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mm-me-tag {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: #246738;
+      color: #fff;
+      font-size: 0.55em;
+      font-weight: 900;
+      vertical-align: middle;
+    }
+    .mm-sub {
+      font-size: 13px;
+      font-size: clamp(13px, 3.7cqh, 20px);
+      font-weight: 800;
+      color: #4b5563;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    .mm-sub .mm-diff { color: #174728; font-weight: 900; }
+
+    /* 장갑 착용 대응 초대형 −/+ 버튼 (최소 60px 높이 · 64px 폭 이상) */
+    .mm-step {
+      align-self: stretch;
+      width: 62px;
+      width: clamp(64px, 17cqh, 100px);
+      min-width: 64px;
+      min-height: 60px;
+      max-height: 104px;
+      margin: 0;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #174728;
+      border-radius: 14px;
+      font-size: 34px;
+      font-size: clamp(30px, 9cqh, 52px);
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      box-shadow: 0 3px 0 rgba(23, 71, 40, 0.35);
+      transition: transform 0.07s ease, filter 0.07s ease;
+    }
+    .mm-minus { background: #fff; color: #174728; }
+    .mm-plus { background: #246738; color: #fff; border-color: #123a20; }
+    .mm-step:active {
+      transform: scale(0.94);
+      filter: brightness(0.92);
+    }
+    .mm-step:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .mm-score {
+      min-width: 52px;
+      min-width: clamp(52px, 14cqh, 104px);
+      text-align: center;
+      font-size: 36px;
+      font-size: clamp(34px, 10.5cqh, 68px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #10261a;
+    }
+    .mm-score.mm-zero { color: #7c8a80; }
+
+    .mm-bottom {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 56px;
+      height: clamp(56px, 15.5cqh, 88px);
+      padding: 3px 8px;
+      background: #174728;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .mm-nav-btn {
+      flex: 1 1 0;
+      max-width: 340px;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 2.5px solid #ffd54f;
+      background: #ffd54f;
+      color: #142b18;
+      font-size: 17px;
+      font-size: clamp(16px, 4.8cqh, 26px);
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+      transition: transform 0.07s ease, filter 0.07s ease;
+    }
+    .mm-nav-btn:active:not(:disabled) {
+      transform: scale(0.97);
+      filter: brightness(0.93);
+    }
+    .mm-nav-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+      box-shadow: none;
+    }
+    .mm-progress {
+      flex: 0 0 auto;
+      min-width: 80px;
+      text-align: center;
+      color: #fff;
+      font-weight: 900;
+      white-space: nowrap;
+      font-size: 16px;
+      font-size: clamp(15px, 4.6cqh, 24px);
+      font-variant-numeric: tabular-nums;
+    }
+    .mm-progress strong { color: #ffd54f; }
+
+    /* 세로 화면 그대로(회전해제) 볼 때: 좁은 폭에서도 이름·버튼이 겹치지 않게 2줄 배치 */
+    .mm-overlay.mm-portrait-natural .mm-top {
+      flex-wrap: wrap;
+      row-gap: 4px;
+      padding: 5px 8px;
+    }
+    .mm-overlay.mm-portrait-natural .mm-top-actions { margin-left: auto; }
+    .mm-overlay.mm-portrait-natural .mm-course { max-width: 56cqw; max-width: clamp(120px, 56cqw, 320px); }
+    .mm-overlay.mm-portrait-natural .mm-row {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      row-gap: 2px;
+      max-height: 156px;
+      padding: 4px 8px;
+    }
+    .mm-overlay.mm-portrait-natural .mm-info {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding-left: 4px;
+    }
+    .mm-overlay.mm-portrait-natural .mm-minus { grid-column: 1; grid-row: 2; }
+    .mm-overlay.mm-portrait-natural .mm-score { grid-column: 2; grid-row: 2; }
+    .mm-overlay.mm-portrait-natural .mm-plus { grid-column: 3; grid-row: 2; }
+    .mm-overlay.mm-portrait-natural .mm-step {
+      justify-self: stretch;
+      width: auto;
+      max-height: 96px;
+    }
+    .mm-overlay.mm-portrait-natural .mm-row-readonly {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .mm-overlay.mm-portrait-natural .mm-row-readonly .mm-score {
+      grid-column: 1;
+      grid-row: 2;
+      text-align: left;
+      padding-left: 4px;
+    }
   </style>
 </head>
 <body>
@@ -729,6 +1136,11 @@
 </div>
 <div id="modalContainer" style="display:none;"></div>
 <div id="toastNotification" class="toast-popup"></div>
+
+<!-- ⛳ 경기모드 전체화면 오버레이 (내용은 renderMatchMode()가 그림) -->
+<div id="matchModeOverlay" class="mm-overlay" role="dialog" aria-modal="true" aria-label="경기모드">
+  <div class="mm-stage" id="matchModeStage"></div>
+</div>
 
 <script>
 let deferredPrompt = null;
@@ -931,6 +1343,7 @@ try {
 } catch (e) {}
 
 let currentView = 'home';
+let lastRenderedView = null;
 let activeGame = null;
 let currentGroupIndex = 0;
 let currentHoleIndex = 0;
@@ -1662,6 +2075,11 @@ function listenFirebaseRoom(code) {
 
 function render() {
   try {
+    // 화면(뷰)이 바뀌면 맨 위부터 보이도록 스크롤을 되돌린다 (예: 새 라운드 시작 직후 경기모드 버튼이 바로 보이게)
+    if (lastRenderedView !== currentView) {
+      lastRenderedView = currentView;
+      window.scrollTo(0, 0);
+    }
     if (currentView === 'home') renderHomeView();
     else if (currentView === 'create') renderCreateView();
     else if (currentView === 'join') renderJoinView();
@@ -2933,6 +3351,10 @@ function renderPlayView() {
   const holeHasScore = (idx) => Array.isArray(g.scores) && g.scores.some((arr) => Number(arr && arr[idx]) > 0);
 
   container.innerHTML = `
+    <button type="button" class="match-mode-entry" id="btnMatchMode" onclick="openMatchMode()" aria-label="경기모드 열기 — 가로 고정, 큰 글씨, 장갑용 큰 버튼">
+      <span class="mm-entry-main">⛳ 경기모드</span>
+      <span class="mm-entry-sub">가로 고정 · 큰 글씨 · 장갑용 큰 버튼</span>
+    </button>
     <div class="play-layout">
     <div class="play-side">
     <div class="card" style="padding:12px; margin-bottom:10px;">
@@ -3071,6 +3493,9 @@ function renderPlayView() {
     </div>
     </div>
   `;
+
+  // 경기모드가 열려 있으면 점수·홀 변경에 맞춰 경기모드 화면도 함께 갱신
+  if (matchModeOpen) renderMatchMode();
 }
 
 /**
@@ -3721,7 +4146,7 @@ async function adjustScore(pIdx, delta) {
 
     saveActiveGameLocally();
     renderPlayView();
-    return;
+    return true;
   }
 
   try {
@@ -3736,9 +4161,11 @@ async function adjustScore(pIdx, delta) {
 
       return Math.max(0, currentScore + amount);
     });
+    return true;
   } catch (err) {
     console.error('점수 저장 실패:', err);
     showToast('점수 저장에 실패했습니다. 연결 상태를 확인해 주세요.');
+    return false;
   }
 }
 
@@ -5110,6 +5537,229 @@ function downloadDataUrl(url, filename) {
   a.click();
   document.body.removeChild(a);
   alert("스코어카드 이미지가 성공적으로 저장되었습니다!");
+}
+
+/* ══════════════════════════════════════════════════════════
+   ⛳ 경기모드 (Match Mode)
+   - 가로 고정: 지원 기기에서 screen.orientation.lock('landscape') 시도,
+     세로 화면에서도 CSS 90° 회전 레이아웃으로 진짜 가로처럼 사용
+   - 타수 변경·홀 이동은 기존 adjustScore() / changeHole()을 그대로 사용
+   ══════════════════════════════════════════════════════════ */
+let matchModeOpen = false;
+let matchModeRotateLocked = true; // true = 가로 고정(세로 화면이면 90° 회전)
+
+function tryLockMatchModeLandscape() {
+  try {
+    if (!matchModeRotateLocked) return;
+    if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.lock === 'function') {
+      const result = screen.orientation.lock('landscape');
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function releaseMatchModeOrientation() {
+  try {
+    if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.unlock === 'function') {
+      screen.orientation.unlock();
+    }
+  } catch (e) {}
+}
+
+function isMatchModePortrait() {
+  return window.innerHeight > window.innerWidth;
+}
+
+function updateMatchModeOrientation() {
+  const overlay = document.getElementById('matchModeOverlay');
+  if (!overlay) return;
+  const portrait = isMatchModePortrait();
+  const rotated = matchModeOpen && matchModeRotateLocked && portrait;
+  overlay.classList.toggle('mm-rotated', rotated);
+  overlay.classList.toggle('mm-portrait-natural', matchModeOpen && !rotated && portrait);
+}
+
+function openMatchMode() {
+  if (!activeGame || currentView !== 'play') return;
+  const overlay = document.getElementById('matchModeOverlay');
+  if (!overlay) return;
+  matchModeOpen = true;
+  matchModeRotateLocked = true;
+  document.body.classList.add('mm-active');
+  overlay.classList.add('mm-open');
+  updateMatchModeOrientation();
+  renderMatchMode();
+  tryLockMatchModeLandscape();
+}
+
+function closeMatchMode() {
+  if (!matchModeOpen) return;
+  matchModeOpen = false;
+  const overlay = document.getElementById('matchModeOverlay');
+  if (overlay) overlay.classList.remove('mm-open', 'mm-rotated', 'mm-portrait-natural');
+  document.body.classList.remove('mm-active');
+  releaseMatchModeOrientation();
+  matchModeRotateLocked = true;
+  if (currentView === 'play') renderPlayView();
+  else render();
+}
+
+function toggleMatchModeRotation() {
+  matchModeRotateLocked = !matchModeRotateLocked;
+  if (matchModeRotateLocked) tryLockMatchModeLandscape();
+  else releaseMatchModeOrientation();
+  updateMatchModeOrientation();
+  renderMatchMode();
+}
+
+window.addEventListener('resize', () => {
+  if (matchModeOpen) updateMatchModeOrientation();
+});
+window.addEventListener('orientationchange', () => {
+  if (!matchModeOpen) return;
+  setTimeout(() => {
+    if (matchModeOpen) updateMatchModeOrientation();
+  }, 150);
+});
+
+// 경기모드에서 타수 ± : 기존 adjustScore()를 그대로 호출하되,
+// Firebase 왕복을 기다리지 않고 큰 숫자가 즉시 반응하도록 화면 상태를 먼저 반영한다.
+function matchAdjustScore(pIdx, delta) {
+  if (!activeGame) return;
+  if (!evaluateMyRole()) {
+    showToast('이 조의 기록원만 점수를 입력할 수 있습니다.');
+    return;
+  }
+  const group = activeGame.groups && activeGame.groups[currentGroupIndex];
+  const row = group && group.scores && group.scores[pIdx];
+  if (!row) return;
+  const holeIdx = currentHoleIndex;
+  const before = Number(row[holeIdx]) || 0;
+  let optimistic = false;
+  if (db) {
+    row[holeIdx] = Math.max(0, before + Number(delta));
+    optimistic = true;
+    renderMatchMode();
+  }
+  try {
+    const result = adjustScore(pIdx, delta);
+    if (result && typeof result.then === 'function') {
+      result.then((ok) => {
+        if (ok === false && optimistic) {
+          row[holeIdx] = before;
+        }
+        if (matchModeOpen) renderMatchMode();
+      }).catch(() => {
+        if (optimistic) row[holeIdx] = before;
+        if (matchModeOpen) renderMatchMode();
+      });
+    } else if (matchModeOpen) {
+      renderMatchMode();
+    }
+  } catch (e) {
+    if (optimistic) row[holeIdx] = before;
+    if (matchModeOpen) renderMatchMode();
+  }
+}
+
+// 거리 데이터가 있는 구장·게임이면 현재 홀 거리 텍스트를 반환 (없으면 빈 문자열)
+function getMatchModeDistanceText() {
+  if (!activeGame) return '';
+  const sources = [activeGame.holeDistances, activeGame.distances, activeGame.holeMeters];
+  for (let s = 0; s < sources.length; s++) {
+    const arr = sources[s];
+    if (!Array.isArray(arr)) continue;
+    const raw = arr[currentHoleIndex];
+    const num = Number(raw);
+    if (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(num) && num > 0) {
+      return num + 'm';
+    }
+  }
+  return '';
+}
+
+function formatMatchParDiff(diff) {
+  if (!Number.isFinite(diff) || diff === 0) return '±0';
+  return diff > 0 ? '+' + diff : String(diff);
+}
+
+function renderMatchMode() {
+  if (!matchModeOpen || !activeGame) return;
+  const stage = document.getElementById('matchModeStage');
+  if (!stage) return;
+  const totalHoles = Array.isArray(activeGame.pars) ? activeGame.pars.length : 0;
+  const group = activeGame.groups && activeGame.groups[currentGroupIndex];
+  if (!totalHoles || !group) return;
+  const holeIdx = Math.max(0, Math.min(Number(currentHoleIndex) || 0, totalHoles - 1));
+  const par = Number(activeGame.pars[holeIdx]) || 0;
+  const roundType = activeGame.roundType || 'AB';
+  const holeName = getHoleDisplayName(holeIdx, totalHoles, roundType);
+  const distText = getMatchModeDistanceText();
+  const canEdit = evaluateMyRole();
+  const courseName = activeGame.courseName || '파크골프장';
+  const players = Array.isArray(group.players) ? group.players : [];
+  const groupScores = Array.isArray(group.scores) ? group.scores : [];
+  const myGroupIdx = Number(myIdentity.groupIndex);
+  const myPlayerIdx = Number(myIdentity.playerIndex);
+  const isSpectator = myIdentity.role === 'spectator';
+
+  const rowsHtml = players.map((rawName, pIdx) => {
+    const name = String(rawName || ('선수 ' + (pIdx + 1)));
+    const safeName = escapeParkGolfRuleHtml(name);
+    const arr = Array.isArray(groupScores[pIdx]) ? groupScores[pIdx] : [];
+    const score = Number(arr[holeIdx]) || 0;
+    let total = 0;
+    let parPlayed = 0;
+    for (let h = 0; h < totalHoles; h++) {
+      const v = Number(arr[h]);
+      if (Number.isFinite(v) && v > 0) {
+        total += v;
+        parPlayed += Number(activeGame.pars[h]) || 0;
+      }
+    }
+    const isMe = !isSpectator && myGroupIdx === Number(currentGroupIndex) && myPlayerIdx === pIdx;
+    return `
+      <div class="mm-row${isMe ? ' mm-me' : ''}${canEdit ? '' : ' mm-row-readonly'}" data-pidx="${pIdx}">
+        <div class="mm-info">
+          <div class="mm-name">${safeName}${isMe ? '<span class="mm-me-tag">나</span>' : ''}</div>
+          <div class="mm-sub">합계 ${total}타 · <span class="mm-diff">${formatMatchParDiff(total - parPlayed)}</span></div>
+        </div>
+        ${canEdit ? `
+          <button type="button" class="mm-step mm-minus" data-action="minus" data-pidx="${pIdx}" onclick="matchAdjustScore(${pIdx}, -1)" aria-label="${safeName} 타수 빼기">−</button>
+          <div class="mm-score${score === 0 ? ' mm-zero' : ''}" data-score="${pIdx}">${score}</div>
+          <button type="button" class="mm-step mm-plus" data-action="plus" data-pidx="${pIdx}" onclick="matchAdjustScore(${pIdx}, 1)" aria-label="${safeName} 타수 더하기">+</button>
+        ` : `
+          <div class="mm-score${score === 0 ? ' mm-zero' : ''}" data-score="${pIdx}">${score}</div>
+        `}
+      </div>
+    `;
+  }).join('');
+
+  const prevDisabled = holeIdx <= 0;
+  const nextDisabled = holeIdx >= totalHoles - 1;
+  const rotateLabel = matchModeRotateLocked ? '🔄 회전해제' : '🔄 가로고정';
+  const rotatePressed = matchModeRotateLocked ? 'true' : 'false';
+
+  stage.innerHTML = `
+    <div class="mm-top">
+      <div class="mm-top-info">
+        <span class="mm-course">${escapeParkGolfRuleHtml(courseName)}</span>
+        <span class="mm-hole" data-hole-name>${escapeParkGolfRuleHtml(holeName)}</span>
+        <span class="mm-par">PAR ${par}</span>
+        ${distText ? `<span class="mm-dist">${escapeParkGolfRuleHtml(distText)}</span>` : ''}
+      </div>
+      <div class="mm-top-actions">
+        <button type="button" class="mm-top-btn mm-rotate" aria-pressed="${rotatePressed}" onclick="toggleMatchModeRotation()">${rotateLabel}</button>
+        <button type="button" class="mm-top-btn mm-exit" onclick="closeMatchMode()">✕ 나가기</button>
+      </div>
+    </div>
+    <div class="mm-players">${rowsHtml}</div>
+    <div class="mm-bottom">
+      <button type="button" class="mm-nav-btn mm-prev" onclick="changeHole(-1)" aria-label="이전 홀" ${prevDisabled ? 'disabled' : ''}>◀ 이전 홀</button>
+      <div class="mm-progress" data-progress><strong>${holeIdx + 1}</strong> / ${totalHoles}</div>
+      <button type="button" class="mm-nav-btn mm-next" onclick="changeHole(1)" aria-label="다음 홀" ${nextDisabled ? 'disabled' : ''}>다음 홀 ▶</button>
+    </div>
+  `;
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
