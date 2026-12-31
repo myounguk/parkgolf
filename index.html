@@ -36,6 +36,8 @@
 
   <!-- html2canvas for High Quality Retina Capture -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- 📋 엑셀 대진표 불러오기: SheetJS 로컬 번들(무료 · 서버/API 키 없음 · 오프라인 동작) -->
+  <script src="vendor/xlsx.full.min.js"></script>
   <style>
     :root {
       --green: #246738;
@@ -1107,6 +1109,181 @@
       text-align: left;
       padding-left: 4px;
     }
+
+    /* ══════════════════════════════════════════════════════════
+       📋 엑셀 대진표 불러오기 (Bracket Import) — 큰 글씨 · 고대비
+       ══════════════════════════════════════════════════════════ */
+    .bracket-entry {
+      width: 100%;
+      min-height: 58px;
+      margin-top: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #fff;
+      border: 2.5px solid #0f2557;
+      border-radius: 14px;
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 3px 0 #0f2557, 0 6px 14px rgba(15, 37, 87, 0.22);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .bracket-entry:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f2557, 0 3px 8px rgba(15, 37, 87, 0.22);
+    }
+
+    .bracket-modal { max-width: 540px !important; }
+    .bracket-modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 2px solid var(--light); padding-bottom: 8px; margin-bottom: 12px;
+    }
+    .bracket-modal-head h3 {
+      color: var(--dark); font-size: 1.15rem; font-weight: 900;
+      display: flex; align-items: center; gap: 6px; text-wrap: balance;
+    }
+    .bracket-label {
+      display: block; font-size: 0.85rem; font-weight: 800; color: var(--dark); margin-bottom: 4px;
+    }
+    .bracket-course-box {
+      background: var(--pale); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px;
+    }
+    .bracket-course-select { padding: 10px 12px; font-weight: 700; font-size: 0.95rem; }
+    .bracket-round-single { font-size: 0.85rem; font-weight: 800; color: var(--dark); margin-top: 6px; }
+    .bracket-hint { font-size: 0.76rem; color: var(--gray); line-height: 1.45; margin-top: 6px; }
+    .bracket-dropzone {
+      border: 2.5px dashed #6fb985; border-radius: 14px; padding: 12px;
+      text-align: center; background: #f6fbf7; margin-bottom: 12px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .bracket-dropzone.drag-over { background: #e0f3e5; border-color: var(--green); }
+    .bracket-file-input {
+      position: absolute; left: 0; top: 0; width: 1px; height: 1px;
+      opacity: 0; pointer-events: none; overflow: hidden;
+    }
+    .bracket-file-btn { min-height: 56px; font-size: 1.05rem; font-weight: 900; }
+    .bracket-drop-note { font-size: 0.78rem; font-weight: 600; color: var(--gray); margin-top: 7px; }
+    .bracket-file-line { font-size: 0.85rem; color: var(--dark); margin-bottom: 8px; word-break: break-all; }
+    .bracket-sheet-tabs { margin-bottom: 8px; }
+    .bracket-sheet-tabs .filter-tab {
+      font-size: 0.92rem; font-weight: 800; padding: 9px 14px;
+      border-radius: 12px; min-height: 42px; border-width: 1.5px; color: var(--dark);
+    }
+    .bracket-sheet-tabs .filter-tab.active { color: #fff; }
+    .bracket-search-wrap { margin-bottom: 10px; }
+    .bracket-search-input {
+      font-size: 1.02rem; padding: 13px 14px; font-weight: 700; border-width: 2px;
+    }
+    .bracket-summary { font-size: 0.86rem; color: var(--dark); font-weight: 700; margin: 2px 0 8px; }
+    .bracket-msg {
+      background: var(--pale); border: 1.5px dashed var(--border); border-radius: 12px;
+      padding: 16px 14px; font-size: 0.92rem; color: var(--dark); text-align: center; line-height: 1.5;
+    }
+    .bracket-msg-error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .bracket-msg-sub { display: inline-block; margin-top: 6px; font-size: 0.78rem; color: var(--gray); font-weight: 600; }
+    .bracket-card {
+      border: 2px solid var(--border); border-radius: 14px; padding: 12px 13px;
+      margin-bottom: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    .bracket-card-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 6px; margin-bottom: 8px;
+    }
+    .bracket-group-name {
+      font-size: 1.5rem; font-weight: 900; color: var(--dark); line-height: 1.1; letter-spacing: -0.02em;
+    }
+    .bracket-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bracket-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;
+      border-radius: 10px; font-size: 0.92rem; font-weight: 800;
+    }
+    .bracket-chip strong { font-size: 1.08rem; font-weight: 900; }
+    .bracket-chip-hole { background: #dbeafe; color: #1e3a8a; border: 1.5px solid #93c5fd; }
+    .bracket-chip-time { background: #fef3c7; color: #78350f; border: 1.5px solid #fcd34d; }
+    .bracket-hole-note { margin-bottom: 8px; font-size: 0.8rem; font-weight: 800; }
+    .bracket-hole-ok { color: #166534; }
+    .bracket-hole-warn { color: #b45309; }
+    .bracket-players {
+      list-style: none; margin: 0 0 10px; padding: 0;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .bracket-player {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      background: var(--pale); border: 1px solid var(--border); border-radius: 9px;
+      font-size: 1.05rem; font-weight: 800; color: #10261a;
+    }
+    .bracket-player-no {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #fff;
+      font-size: 0.8rem; font-weight: 900; flex-shrink: 0;
+    }
+    .bracket-player-name { flex: 1 1 auto; min-width: 0; word-break: break-all; }
+    .bracket-player-class {
+      font-size: 0.76rem; font-weight: 800; color: #4b5563; background: #fff;
+      border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; white-space: nowrap; flex-shrink: 0;
+    }
+    .bracket-player-extra {
+      font-size: 0.72rem; font-weight: 800; color: #b91c1c; background: #fee2e2;
+      border: 1px solid #fca5a5; border-radius: 8px; padding: 2px 6px; white-space: nowrap; flex-shrink: 0;
+    }
+    .bracket-warn {
+      background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; border-radius: 8px;
+      padding: 8px 10px; font-size: 0.8rem; font-weight: 800; margin-bottom: 10px; line-height: 1.45;
+    }
+    .bracket-start-btn {
+      min-height: 54px; font-size: 1.1rem; font-weight: 900; letter-spacing: -0.01em;
+    }
+    .bracket-info-banner {
+      background: #eef4ff; border: 1.5px solid #93c5fd; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .bib-main { font-size: 0.98rem; font-weight: 800; color: #1e3a8a; line-height: 1.35; }
+    .bib-main strong { font-size: 1.08rem; font-weight: 900; }
+    .bib-sub { font-size: 0.76rem; font-weight: 700; color: #475569; margin-top: 3px; line-height: 1.45; }
+    .bracket-block-tag {
+      display: inline-block; margin-right: 6px; padding: 3px 8px; border-radius: 8px;
+      background: #1e3a8a; color: #fff; font-size: 0.82rem; font-weight: 800;
+      vertical-align: middle; letter-spacing: -0.01em; white-space: nowrap;
+    }
+    /* 경기모드 상단 샷건 출발 배지 */
+    .mm-shotgun {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 8px;
+      background: #ffd54f; color: #4a3800; border: 1.5px solid #fff;
+      font-size: 12px; font-size: clamp(11px, 3.1cqh, 17px); font-weight: 900;
+      white-space: nowrap; flex: 0 0 auto; letter-spacing: -0.02em;
+    }
+    /* 수동 조 편성: 조별 출발홀 드롭다운 */
+    .group-head-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .group-head-name { color: var(--dark); text-wrap: balance; }
+    .group-head-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
+    .group-start-hole-wrap {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 5px 3px 8px; border-radius: 9px;
+      background: #fff; border: 1.5px solid var(--border);
+    }
+    .group-start-hole-label { font-size: 0.76rem; font-weight: 800; color: var(--gray); white-space: nowrap; }
+    .group-start-hole-select {
+      border: none; background: transparent; padding: 5px 2px;
+      font-size: 0.88rem; font-weight: 800; color: var(--dark);
+      max-width: 118px; cursor: pointer; outline: none;
+      font-family: inherit;
+    }
+    @media (min-width: 768px) {
+      .bracket-modal { max-width: min(92vw, 680px) !important; }
+    }
   </style>
 </head>
 <body>
@@ -1682,6 +1859,7 @@ async function deployCoursesToCloud() {
 
 function getRoundNameForPars(parsLength, roundType) {
   if (parsLength === 9 || parsLength === 15) return `${parsLength}홀 코스`;
+  if (roundType === 'AC') return 'A·C 코스 (18홀)';
   if (roundType === 'CD') return 'C·D 코스 (18홀)';
   if (roundType === 'ALL36') return '36홀 풀코스 (A~D)';
   return 'A·B 코스 (18홀)';
@@ -1701,7 +1879,23 @@ function getSupportedRoundTypes(course) {
 
 function normalizeRoundTypeForCourse(course, roundType) {
   const supported = getSupportedRoundTypes(course);
+  // A·C 코스(전국대회 샷건 대진표 양식): C·D 코스가 있는 36홀 구장에서만 사용
+  if (roundType === 'AC' && supported.includes('ALL36')) return 'AC';
   return supported.includes(roundType) ? roundType : 'AB';
+}
+
+// A·C 코스(전반 A코스 9홀 + 후반 C코스 9홀) PAR 배열
+function getACCoursePars(course) {
+  if (!course) return null;
+  if (course.courses && course.courses.AB && course.courses.CD
+      && Array.isArray(course.courses.AB.pars) && Array.isArray(course.courses.CD.pars)
+      && course.courses.AB.pars.length >= 9 && course.courses.CD.pars.length >= 9) {
+    return [...course.courses.AB.pars.slice(0, 9), ...course.courses.CD.pars.slice(0, 9)];
+  }
+  if (Array.isArray(course.pars) && course.pars.length === 36) {
+    return [...course.pars.slice(0, 9), ...course.pars.slice(18, 27)];
+  }
+  return null;
 }
 
 function getParsByCourseAndRound(course, roundType) {
@@ -1709,6 +1903,10 @@ function getParsByCourseAndRound(course, roundType) {
   // 9홀·15홀처럼 단일 라운드만 있는 구장은 코스 구분 없이 전체 PAR을 그대로 사용
   if (Array.isArray(course.pars) && (course.pars.length === 9 || course.pars.length === 15) && !course.courses) {
     return [...course.pars];
+  }
+  if (roundType === 'AC') {
+    const acPars = getACCoursePars(course);
+    if (acPars) return acPars;
   }
   if (course.courses) {
     if (roundType === 'AB' && course.courses.AB && Array.isArray(course.courses.AB.pars)) {
@@ -1740,7 +1938,10 @@ function getParsByCourseAndRound(course, roundType) {
 }
 
 function getHoleDisplayName(holeIndex, totalHoles, roundType) {
-  if (roundType === 'CD') {
+  if (roundType === 'AC') {
+    if (holeIndex < 9) return `A-${holeIndex + 1}`;
+    return `C-${holeIndex - 8}`;
+  } else if (roundType === 'CD') {
     if (holeIndex < 9) return `C-${holeIndex + 1}`;
     return `D-${holeIndex - 8}`;
   } else if (roundType === 'ALL36' || totalHoles === 36) {
@@ -1755,7 +1956,10 @@ function getHoleDisplayName(holeIndex, totalHoles, roundType) {
 }
 
 function getHoleShortName(holeIndex, totalHoles, roundType) {
-  if (roundType === 'CD') {
+  if (roundType === 'AC') {
+    if (holeIndex < 9) return `A${holeIndex + 1}`;
+    return `C${holeIndex - 8}`;
+  } else if (roundType === 'CD') {
     if (holeIndex < 9) return `C${holeIndex + 1}`;
     return `D${holeIndex - 8}`;
   } else if (roundType === 'ALL36' || totalHoles === 36) {
@@ -1771,6 +1975,67 @@ function getHoleShortName(holeIndex, totalHoles, roundType) {
 
 function gen4DigitCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+// ── 샷건 출발(Shotgun Start) 홀 순환 ─────────────────────────
+// 대진표의 출발홀(예: B4, A-4 → C-4, A-1-1 → C-1-1)이 지정된 조는
+// 해당 코스 9홀을 시작 홀부터 한 바퀴 순환하고(예: A-4→A-5…A-9→A-1→A-2→A-3),
+// 후반 출발홀이 있으면 그 코스도 같은 방식으로 순환한다.
+// 출발홀이 없는 일반 라운드는 기존 1→2→…→18 그대로.
+function parseShotgunHoleToken(raw) {
+  const m = String(raw == null ? '' : raw).toUpperCase().replace(/\s+/g, '').match(/^([A-Z])-?(\d{1,2})(?:-(\d{1,2}))?$/);
+  if (!m) return null;
+  const hole = parseInt(m[2], 10);
+  if (!(hole >= 1 && hole <= 9)) return null;
+  return { course: m[1], hole: hole, group: m[3] ? parseInt(m[3], 10) : null };
+}
+
+function resolveShotgun(game, groupIndex) {
+  if (!game) return null;
+  const gi = Number.isInteger(Number(groupIndex)) ? Number(groupIndex) : 0;
+  const group = game.groups && game.groups[gi];
+  const sg = (group && group.shotgunStart) || game.shotgunStart;
+  if (!sg) return null;
+  const labels = Array.isArray(sg.labels)
+    ? sg.labels.map(s => String(s || '').trim()).filter(Boolean)
+    : [];
+  if (!labels.length) return null;
+  const totalHoles = Array.isArray(game.pars) ? game.pars.length : 0;
+  if (!totalHoles) return null;
+  const roundType = game.roundType || 'AB';
+  const labelToIndex = {};
+  for (let i = 0; i < totalHoles; i++) {
+    labelToIndex[getHoleDisplayName(i, totalHoles, roundType).toUpperCase()] = i;
+  }
+  const order = [];
+  const used = new Set();
+  labels.map(parseShotgunHoleToken).filter(Boolean).forEach(p => {
+    let any = false;
+    for (let n = 1; n <= 9; n++) {
+      if (labelToIndex[p.course + '-' + n] !== undefined) { any = true; break; }
+    }
+    if (!any) return;
+    for (let k = 0; k < 9; k++) {
+      const num = ((p.hole - 1 + k) % 9) + 1;
+      const idx = labelToIndex[p.course + '-' + num];
+      if (idx === undefined || used.has(idx)) continue;
+      used.add(idx);
+      order.push(idx);
+    }
+  });
+  if (!order.length) return null;
+  // 나머지 홀은 자연 순서대로 덧붙임 (예: 단일 출발홀 지정 시 다른 코스 9홀)
+  for (let i = 0; i < totalHoles; i++) {
+    if (!used.has(i)) { used.add(i); order.push(i); }
+  }
+  return { labels: labels, text: sg.text || labels.join(' → '), order: order };
+}
+
+function getGameHolePosition(game, groupIndex, holeIndex) {
+  const sg = resolveShotgun(game, groupIndex);
+  if (!sg) return holeIndex;
+  const pos = sg.order.indexOf(holeIndex);
+  return pos >= 0 ? pos : holeIndex;
 }
 
 function saveActiveGameLocally() {
@@ -2177,7 +2442,10 @@ function renderHomeView() {
           👥 단체 대회<br/><span style="font-size:0.75rem; font-weight:normal;">(다수 조 편성)</span>
         </button>
       </div>
-      <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:4px;">
+      <button class="bracket-entry" id="btnBracketImport" type="button" onclick="openBracketModal()" aria-label="엑셀 대진표 불러오기 — 엑셀 파일에서 조별 출발홀·출발시간·선수 명단을 불러와 바로 경기 시작">
+        📋 엑셀 대진표 불러오기
+      </button>
+      <button class="btn btn-outline" onclick="currentView='join'; render();" style="margin-top:10px;">
         🔢 4자리 방 번호로 입장
       </button>
     </div>
@@ -2599,7 +2867,7 @@ function ensureDraftSuddenDeathConfig() {
     courseOptions.unshift(course);
   }
 
-  let roundType = ['AB', 'CD', 'ALL36'].includes(config.roundType)
+  let roundType = ['AB', 'AC', 'CD', 'ALL36'].includes(config.roundType)
     ? config.roundType
     : 'AB';
   roundType = normalizeRoundTypeForCourse(course, roundType);
@@ -2894,15 +3162,32 @@ function renderCreateView() {
       <div id="groupListContainer">
         ${draftConfig.groups.map((group, groupIndex) => `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="color:var(--dark); text-wrap:balance;">
+            <div class="group-head-row">
+              <strong class="group-head-name">
                 ${escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`)}
                 (선수 3~4명)
               </strong>
 
-              ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1
-                ? `<button class="btn btn-sm btn-red" onclick="removeGroup(${groupIndex})">삭제</button>`
-                : ''}
+              <div class="group-head-tools">
+                <label class="group-start-hole-wrap" title="이 조가 출발할 홀입니다. 고르면 그 홀부터 샷건으로 9홀을 순환합니다.">
+                  <span class="group-start-hole-label">출발홀</span>
+                  <select
+                    class="group-start-hole-select"
+                    data-group-start-hole="${groupIndex}"
+                    onchange="setDraftGroupStartHole(${groupIndex}, this.value)"
+                    aria-label="${escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`)} 출발홀 선택"
+                  >
+                    <option value="" ${!group.startHole ? 'selected' : ''}>1번 홀(순차)</option>
+                    ${(draftConfig.pars || []).map((_, hi) => {
+                      const holeLabel = getHoleDisplayName(hi, draftHoleCount, draftConfig.roundType);
+                      return `<option value="${escapeParkGolfRuleHtml(holeLabel)}" ${group.startHole === holeLabel ? 'selected' : ''}>${escapeParkGolfRuleHtml(holeLabel)}</option>`;
+                    }).join('')}
+                  </select>
+                </label>
+                ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1
+                  ? `<button class="btn btn-sm btn-red" onclick="removeGroup(${groupIndex})">삭제</button>`
+                  : ''}
+              </div>
             </div>
 
             ${group.players.map((playerName, playerIndex) => `
@@ -3154,11 +3439,33 @@ function updatePlayerName(gIdx, pIdx, val) {
   draftConfig.groups[gIdx].players[pIdx] = val.trim() || ('선수 ' + (pIdx + 1));
 }
 
+// 수동 조 편성 화면: 조별 출발홀 선택(빈 값 = 1번 홀부터 순차)
+function setDraftGroupStartHole(gIdx, value) {
+  if (!draftConfig || !draftConfig.groups[gIdx]) return;
+  draftConfig.groups[gIdx].startHole = value || '';
+}
+
 function finalizeCreateGame() {
   ensureMotionSensorOnGesture();
   if (!draftConfig) return;
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
+  // 수동 조 편성 화면에서 고른 조별 출발홀(샷건)을 게임에 반영
+  if (Array.isArray(activeGame.groups)) {
+    activeGame.groups.forEach(grp => {
+      if (!grp || typeof grp !== 'object') return;
+      const startLabel = typeof grp.startHole === 'string' ? grp.startHole.trim() : '';
+      if (startLabel) {
+        const order = resolveShotgun({
+          pars: activeGame.pars,
+          roundType: activeGame.roundType,
+          groups: [{ shotgunStart: { labels: [startLabel], text: startLabel } }]
+        }, 0);
+        if (order) grp.shotgunStart = { labels: [startLabel], text: startLabel };
+      }
+      delete grp.startHole;
+    });
+  }
   if (!activeGame.suddenDeathState) {
     activeGame.suddenDeathState = { rounds: [] };
   }
@@ -3168,7 +3475,8 @@ function finalizeCreateGame() {
     playerIndex: 0
   };
   currentGroupIndex = 0;
-  currentHoleIndex = 0;
+  const firstShotgun = resolveShotgun(activeGame, 0);
+  currentHoleIndex = firstShotgun ? firstShotgun.order[0] : 0;
   saveActiveGameLocally();
   syncGameToFirebase(activeGame);
   listenFirebaseRoom(activeGame.roomCode);
@@ -3349,12 +3657,38 @@ function renderPlayView() {
     : '';
   const sdSummary = sdConfig && sdConfig.enabled ? evaluateSuddenDeathState() : null;
   const holeHasScore = (idx) => Array.isArray(g.scores) && g.scores.some((arr) => Number(arr && arr[idx]) > 0);
+  const startInfo = activeGame.startInfo && typeof activeGame.startInfo === 'object' ? activeGame.startInfo : null;
+  const shotgunInfo = resolveShotgun(activeGame, currentGroupIndex);
+  const holePos = shotgunInfo ? Math.max(0, shotgunInfo.order.indexOf(currentHoleIndex)) : currentHoleIndex;
+
+  let startBannerHtml = '';
+  if (startInfo || shotgunInfo) {
+    const mainBits = [];
+    if (startInfo) {
+      mainBits.push('📋 <strong>' + escapeParkGolfRuleHtml(startInfo.groupName || '대진표 조') + '</strong>');
+      if (startInfo.departureHole) mainBits.push('출발홀 <strong>' + escapeParkGolfRuleHtml(startInfo.departureHole) + '</strong>');
+      if (startInfo.departureTime) mainBits.push('출발시간 <strong>' + escapeParkGolfRuleHtml(startInfo.departureTime) + '</strong>');
+    } else {
+      mainBits.push('⛳ <strong>' + escapeParkGolfRuleHtml(g.name || '우리 조') + '</strong>');
+      mainBits.push('출발홀 <strong>' + escapeParkGolfRuleHtml(shotgunInfo.text) + '</strong>');
+    }
+    const subMain = shotgunInfo
+      ? '샷건 출발: ' + escapeParkGolfRuleHtml(shotgunInfo.text) + ' — 출발홀부터 홀 순환'
+      : (startInfo.holeMatched
+          ? escapeParkGolfRuleHtml(startInfo.startHoleName || '') + ' 홀에서 시작'
+          : (startInfo.departureHole ? '출발홀 ' + escapeParkGolfRuleHtml(startInfo.departureHole) + '을(를) 코스에서 찾지 못해 1홀부터 시작' : '1홀부터 시작'));
+    const subBits = [subMain];
+    if (startInfo) subBits.push('엑셀 대진표에서 불러옴');
+    if (startInfo && startInfo.extraPlayers && startInfo.extraPlayers.length) subBits.push('기록 제외: ' + escapeParkGolfRuleHtml(startInfo.extraPlayers.join(', ')));
+    startBannerHtml = '<div class="bracket-info-banner" id="bracketStartInfoBanner"><div class="bib-main">' + mainBits.join(' · ') + '</div><div class="bib-sub">' + subBits.join(' · ') + '</div></div>';
+  }
 
   container.innerHTML = `
     <button type="button" class="match-mode-entry" id="btnMatchMode" onclick="openMatchMode()" aria-label="경기모드 열기 — 가로 고정, 큰 글씨, 장갑용 큰 버튼">
       <span class="mm-entry-main">⛳ 경기모드</span>
       <span class="mm-entry-sub">가로 고정 · 큰 글씨 · 장갑용 큰 버튼</span>
     </button>
+    ${startBannerHtml}
     <div class="play-layout">
     <div class="play-side">
     <div class="card" style="padding:12px; margin-bottom:10px;">
@@ -3406,12 +3740,12 @@ function renderPlayView() {
 
     <div class="card hole-nav-card">
       <div class="hole-nav-row">
-        <button class="hole-nav-btn" onclick="changeHole(-1)" aria-label="이전 홀" ${currentHoleIndex === 0 ? 'disabled' : ''}>◀ 이전홀</button>
+        <button class="hole-nav-btn" onclick="changeHole(-1)" aria-label="이전 홀" ${holePos <= 0 ? 'disabled' : ''}>◀ 이전홀</button>
         <div class="hole-nav-center" aria-live="polite">
           <span class="hole-nav-name">${getHoleDisplayName(currentHoleIndex, totalHolesCount, activeGame.roundType)}</span>
-          <span class="hole-nav-meta">${currentHoleIndex + 1}/${totalHolesCount}홀 · <span class="hole-nav-par">PAR ${par}</span></span>
+          <span class="hole-nav-meta">${holePos + 1}/${totalHolesCount}홀 · <span class="hole-nav-par">PAR ${par}</span></span>
         </div>
-        <button class="hole-nav-btn" onclick="changeHole(1)" aria-label="다음 홀" ${currentHoleIndex === totalHolesCount - 1 ? 'disabled' : ''}>다음홀 ▶</button>
+        <button class="hole-nav-btn" onclick="changeHole(1)" aria-label="다음 홀" ${holePos >= totalHolesCount - 1 ? 'disabled' : ''}>다음홀 ▶</button>
       </div>
 
       <div class="hole-grid">
@@ -4088,10 +4422,30 @@ function openGameStandingsModal() {
 
 function switchGroup(idx) {
   currentGroupIndex = idx;
+  // 샷건 출발 조로 바꾸면 그 조의 출발홀로 이동
+  const sg = resolveShotgun(activeGame, currentGroupIndex);
+  if (sg && sg.order.length) currentHoleIndex = sg.order[0];
   renderPlayView();
 }
 
 function changeHole(delta) {
+  if (!activeGame) return;
+  // 샷건 출발 조는 출발홀부터 코스 9홀을 한 바퀴 순환(후반 출발홀이 있으면 그 코스도 순환)
+  const shotgun = resolveShotgun(activeGame, currentGroupIndex);
+  if (shotgun) {
+    const pos = shotgun.order.indexOf(currentHoleIndex);
+    if (pos < 0) {
+      currentHoleIndex = shotgun.order[0];
+      renderPlayView();
+      return;
+    }
+    const nextPos = pos + Number(delta);
+    if (nextPos >= 0 && nextPos < shotgun.order.length) {
+      currentHoleIndex = shotgun.order[nextPos];
+      renderPlayView();
+    }
+    return;
+  }
   const next = currentHoleIndex + delta;
   if (next >= 0 && next < activeGame.pars.length) {
     currentHoleIndex = next;
@@ -4711,6 +5065,11 @@ function renderHistoryScorecardSection(group, pars, sectionIndex, roundType) {
     sectionTitles = ['A코스 (1~9홀) 및 9홀 종합'];
   } else if (is15Holes) {
     sectionTitles = ['A코스 (OUT 1~9홀)', 'B코스 (IN 10~15홀) 및 15홀 종합'];
+  } else if (roundType === 'AC') {
+    sectionTitles = [
+      '전반 A코스 (OUT)',
+      '후반 C코스 (IN) 및 18홀 종합'
+    ];
   } else if (roundType === 'CD') {
     sectionTitles = [
       '전반 C코스 (OUT)',
@@ -4840,9 +5199,11 @@ function openHistoryScorecard(historyIndex, groupIndex) {
   const roundType =
     pars.length === 36
       ? 'ALL36'
-      : record.roundType === 'CD'
-        ? 'CD'
-        : 'AB';
+      : record.roundType === 'AC'
+        ? 'AC'
+        : record.roundType === 'CD'
+          ? 'CD'
+          : 'AB';
 
   const modal = document.getElementById('modalContainer');
   modal.style.display = 'flex';
@@ -5367,7 +5728,7 @@ function openScorecardPreviewModal() {
 
           ${sec2Pars.length > 0 ? `
           <div style="font-weight:700; font-size:0.82rem; color:var(--dark); margin:10px 0 3px;">
-            ${is15Holes ? '▶ B코스 (IN 10~15홀) 및 15홀 종합' : (roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합'))}
+            ${is15Holes ? '▶ B코스 (IN 10~15홀) 및 15홀 종합' : (roundType === 'CD' ? '▶ 후반 D코스 (IN) 및 18홀 종합' : (roundType === 'AC' ? '▶ 후반 C코스 (IN) 및 18홀 종합' : (is36Holes ? '▶ B코스 (IN 10~18홀)' : '▶ 후반 B코스 (IN) 및 18홀 종합')))}
           </div>
           <table class="score-table">
             <thead>
@@ -5735,8 +6096,10 @@ function renderMatchMode() {
     `;
   }).join('');
 
-  const prevDisabled = holeIdx <= 0;
-  const nextDisabled = holeIdx >= totalHoles - 1;
+  const shotgunInfo = resolveShotgun(activeGame, currentGroupIndex);
+  const holePos = shotgunInfo ? Math.max(0, shotgunInfo.order.indexOf(holeIdx)) : holeIdx;
+  const prevDisabled = holePos <= 0;
+  const nextDisabled = holePos >= totalHoles - 1;
   const rotateLabel = matchModeRotateLocked ? '🔄 회전해제' : '🔄 가로고정';
   const rotatePressed = matchModeRotateLocked ? 'true' : 'false';
 
@@ -5747,6 +6110,7 @@ function renderMatchMode() {
         <span class="mm-hole" data-hole-name>${escapeParkGolfRuleHtml(holeName)}</span>
         <span class="mm-par">PAR ${par}</span>
         ${distText ? `<span class="mm-dist">${escapeParkGolfRuleHtml(distText)}</span>` : ''}
+        ${shotgunInfo ? `<span class="mm-shotgun" data-shotgun-badge>샷건 ${escapeParkGolfRuleHtml(shotgunInfo.text)}</span>` : ''}
       </div>
       <div class="mm-top-actions">
         <button type="button" class="mm-top-btn mm-rotate" aria-pressed="${rotatePressed}" onclick="toggleMatchModeRotation()">${rotateLabel}</button>
@@ -5756,10 +6120,802 @@ function renderMatchMode() {
     <div class="mm-players">${rowsHtml}</div>
     <div class="mm-bottom">
       <button type="button" class="mm-nav-btn mm-prev" onclick="changeHole(-1)" aria-label="이전 홀" ${prevDisabled ? 'disabled' : ''}>◀ 이전 홀</button>
-      <div class="mm-progress" data-progress><strong>${holeIdx + 1}</strong> / ${totalHoles}</div>
+      <div class="mm-progress" data-progress><strong>${holePos + 1}</strong> / ${totalHoles}</div>
       <button type="button" class="mm-nav-btn mm-next" onclick="changeHole(1)" aria-label="다음 홀" ${nextDisabled ? 'disabled' : ''}>다음 홀 ▶</button>
     </div>
   `;
+}
+
+// ==========================================================
+// 📋 엑셀 대진표 불러오기 (SheetJS 로컬 번들 · 100% 무료 · 서버/API 키 없음)
+//   - 헤더 행 자동 탐색(1행이 아니어도 됨)
+//   - 병합 셀(조별·출발홀·출발시간) forward-fill
+//   - 조 카드 · 시트 탭 · 실시간 검색 · "이 조로 경기 시작" → 선수 세팅 + 출발홀 이동 + 경기모드 진입
+// ==========================================================
+let bracketWorkbook = null;
+let bracketSheetNames = [];
+let bracketActiveSheet = '';
+let bracketSheetsData = {};
+let bracketSearch = '';
+let bracketFileName = '';
+let bracketLoadError = '';
+let bracketSelectedCourseId = '';
+let bracketSelectedRoundType = 'AB';
+
+function bracketClean(value) {
+  return String(value == null ? '' : value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function bracketSearchKey(value) {
+  return bracketClean(value).toLowerCase().replace(/[\s_\-()\[\].]/g, '');
+}
+
+function bracketNormTime(value) {
+  const s = bracketClean(value);
+  if (!s) return '';
+  let m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (m) return m[1].padStart(2, '0') + ':' + m[2];
+  if (/^0?\.\d+$/.test(s)) {
+    const num = parseFloat(s);
+    if (num > 0 && num < 1) {
+      const mins = Math.round(num * 24 * 60);
+      return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    }
+  }
+  if (/^\d{3,4}$/.test(s)) {
+    const n = s.padStart(4, '0');
+    return n.slice(0, 2) + ':' + n.slice(2);
+  }
+  return s;
+}
+
+function bracketNormHoleLabel(value) {
+  return String(value == null ? '' : value).toUpperCase().replace(/[\s\-_]/g, '').replace(/^([A-Z])0+(\d)/, '$1$2');
+}
+
+function findBracketHoleIndex(label, totalHoles, roundType) {
+  const raw = String(label == null ? '' : label).trim();
+  if (!raw) return -1;
+  const parsed = parseShotgunHoleToken(raw);
+  let target;
+  if (parsed) {
+    target = parsed.course + '-' + parsed.hole;
+  } else {
+    let t = bracketNormHoleLabel(raw);
+    if (/^\d+$/.test(t)) t = 'A' + t;
+    target = t;
+  }
+  for (let h = 0; h < totalHoles; h++) {
+    if (bracketNormHoleLabel(getHoleDisplayName(h, totalHoles, roundType)) === bracketNormHoleLabel(target)) return h;
+  }
+  return -1;
+}
+
+function bracketClassifyHeader(raw) {
+  const k = String(raw == null ? '' : raw).toLowerCase().replace(/\s+/g, '');
+  if (!k) return '';
+  if (k.includes('성명') || k.includes('이름') || k.includes('선수') || k.includes('성함')) return 'name';
+  if (k.includes('학반') || k.includes('소속') || k.includes('부서') || k.includes('학교') || k.includes('클럽') || k.includes('팀') || k === '반') return 'class';
+  if (k.includes('시간') || k.includes('티오프') || k.includes('시각') || k === '출발' || k.includes('teetime') || k.includes('time')) return 'time';
+  if (k.includes('홀') || k.includes('hole')) return 'hole';
+  if (k.includes('조') || k.includes('그룹') || k.includes('group')) return 'group';
+  return '';
+}
+
+function bracketIsNameHeader(raw) {
+  const nk = String(raw == null ? '' : raw).replace(/\s+/g, '');
+  return ['성명', '이름', '선수', '선수명', '성함', '성명(이름)', '성명(한글)', '선수이름'].includes(nk);
+}
+
+function bracketRawCell(v) {
+  return String(v == null ? '' : v).replace(/\u00a0/g, ' ').replace(/\r/g, '');
+}
+
+function bracketIsHoleToken(tok, allowPlainNumber) {
+  const t = String(tok == null ? '' : tok).trim();
+  if (!t) return false;
+  if (/^[A-Za-z]\s*-?\s*\d{1,2}(\s*-\s*\d{1,2})?$/.test(t)) return true;
+  if (allowPlainNumber && /^\d{1,2}$/.test(t)) return true;
+  return false;
+}
+
+function bracketIsGroupToken(tok) {
+  const t = String(tok == null ? '' : tok).trim();
+  if (!t) return false;
+  if (/조|그룹|팀|team|group/i.test(t)) return true;
+  if (/^\d{1,3}$/.test(t)) return true;
+  return false;
+}
+
+function bracketFormatHoleToken(tok) {
+  return String(tok == null ? '' : tok).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z])0+(\d)/, '$1$2');
+}
+
+// 조 칸(또는 출발홀 칸)의 문자열을 토큰으로 나눈다. 줄바꿈으로 여러 줄이 들어 있을 수 있음
+// 예) '1조\nA-1-1\nC-1-1' → ['1조', 'A-1-1', 'C-1-1']
+function bracketCellTokens(v) {
+  const out = [];
+  bracketRawCell(v).split('\n').forEach(line => {
+    const t = line.replace(/[ \t]+/g, ' ').trim();
+    if (!t) return;
+    if (bracketIsHoleToken(t, false) || bracketIsGroupToken(t)) { out.push(t); return; }
+    t.split(' ').forEach(part => { if (part) out.push(part); });
+  });
+  return out;
+}
+
+function bracketIsSummaryRow(groupRaw, nameRaw) {
+  const g = bracketClean(groupRaw);
+  const n = bracketClean(nameRaw);
+  if (g && /^(합\s*계|소\s*계|총\s*계)/.test(g)) return true;
+  if (n && /^(합\s*계|소\s*계|총\s*계|계|total|sum)$/i.test(n.replace(/\s+/g, ''))) return true;
+  if (n && /^\d+\s*명$/.test(n)) return true;
+  return false;
+}
+
+function bracketColumnRange(cols) {
+  const list = ['group', 'name', 'class', 'hole', 'time']
+    .map(k => cols[k])
+    .filter(c => typeof c === 'number' && c >= 0);
+  if (!list.length) return null;
+  return { min: Math.min.apply(null, list), max: Math.max.apply(null, list) };
+}
+
+// 시트 어디서나(1행이 아니어도, 좌·우로 여러 테이블이 나란히 있어도) '조/성명/소속' 헤더 블록을 모두 찾는다
+function bracketFindBlocks(rows) {
+  const limit = Math.min(rows.length, 80);
+  const blocks = [];
+  const seen = new Set();
+  for (let r = 0; r < limit; r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < row.length; c++) {
+      if (bracketClassifyHeader(row[c]) !== 'name') continue;
+      const cols = { name: c, group: -1, hole: -1, time: -1, class: -1 };
+      const consider = (idx) => {
+        const k = bracketClassifyHeader(row[idx]);
+        if (k && k !== 'name' && cols[k] === -1) cols[k] = idx;
+      };
+      for (let l = c - 1; l >= Math.max(0, c - 4); l--) consider(l);
+      for (let rr = c + 1; rr < Math.min(row.length, c + 5); rr++) consider(rr);
+      const matched = ['group', 'hole', 'time', 'class'].filter(k => cols[k] >= 0).length;
+      if (!matched) continue;
+      const key = r + ':' + c;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      blocks.push({ headerRow: r, cols });
+    }
+  }
+  return blocks;
+}
+
+// 블록 위(1~3행 위)의 '그룹' 제목을 찾는다 (예: 1그룹(남), 2그룹(남))
+function bracketFindBlockTitle(rows, block) {
+  const range = bracketColumnRange(block.cols);
+  if (!range) return '';
+  for (let r = block.headerRow - 1; r >= Math.max(0, block.headerRow - 3); r--) {
+    const row = rows[r] || [];
+    for (let c = range.min; c <= range.max + 1; c++) {
+      const t = bracketClean(row[c]);
+      if (t && /그룹/.test(t)) return t;
+    }
+  }
+  return '';
+}
+
+function bracketParseBlock(rows, block, endRow) {
+  const cols = block.cols;
+  const blockCols = ['group', 'name', 'class', 'hole', 'time'].map(k => cols[k]).filter(c => c >= 0);
+  const blockTitle = bracketFindBlockTitle(rows, block);
+  const groups = [];
+  let cur = null;
+  let blankStreak = 0;
+  let lastClass = '';
+
+  const newGroup = (name) => {
+    cur = { name: name || '', block: blockTitle, holes: [], time: '', players: [] };
+    lastClass = '';
+    groups.push(cur);
+  };
+  const addHole = (grp, tok) => {
+    if (!grp || !tok) return;
+    const h = bracketFormatHoleToken(tok);
+    if (h && !grp.holes.includes(h)) grp.holes.push(h);
+  };
+
+  for (let r = block.headerRow + 1; r < endRow && r < rows.length; r++) {
+    const row = rows[r] || [];
+    const anyVal = blockCols.some(c => bracketClean(row[c]) !== '');
+    if (!anyVal) {
+      blankStreak++;
+      if (blankStreak >= 3) break;
+      continue;
+    }
+    blankStreak = 0;
+
+    const nameRaw = cols.name >= 0 ? bracketClean(row[cols.name]) : '';
+    const groupRaw = cols.group >= 0 ? bracketRawCell(row[cols.group]).trim() : '';
+    const classRaw = cols.class >= 0 ? bracketClean(row[cols.class]) : '';
+    const holeRaw = cols.hole >= 0 ? bracketRawCell(row[cols.hole]).trim() : '';
+    const timeRaw = cols.time >= 0 ? bracketClean(row[cols.time]) : '';
+
+    // 반복 헤더 행
+    if (nameRaw && bracketIsNameHeader(nameRaw)) continue;
+    if (groupRaw && /^(조|조별|그룹|팀)$/.test(bracketClean(groupRaw).replace(/\s+/g, '')) && !/\d/.test(groupRaw)) continue;
+
+    // 합계·소계 행은 걸러냄
+    if (bracketIsSummaryRow(groupRaw, nameRaw)) continue;
+
+    // 조 칸 처리: 조 이름(새 조) · 출발홀 토큰(예: A-1-1, C-4, B4) 이 줄바꿈으로 함께 들어올 수 있음
+    if (groupRaw) {
+      bracketCellTokens(groupRaw).forEach(tok => {
+        if (bracketIsHoleToken(tok, false)) {
+          if (cur) addHole(cur, tok);
+        } else if (bracketIsGroupToken(tok)) {
+          newGroup(bracketClean(tok));
+        } else if (!cur) {
+          newGroup(bracketClean(tok));
+        }
+      });
+    }
+
+    // 별도 출발홀 칸 (대학 단체전 양식: 출발홀 B4 등)
+    if (holeRaw) {
+      bracketCellTokens(holeRaw).forEach(tok => {
+        if (bracketIsHoleToken(tok, true) && cur) addHole(cur, tok);
+      });
+    }
+
+    if (timeRaw && cur) cur.time = bracketNormTime(timeRaw);
+
+    if (classRaw) lastClass = classRaw;
+
+    if (nameRaw) {
+      if (!cur) newGroup('');
+      cur.players.push({ name: nameRaw, klass: classRaw || lastClass || '' });
+    }
+  }
+
+  return groups;
+}
+
+function bracketParseRows(rows) {
+  let hasAnyValue = false;
+  for (let r = 0; r < rows.length && !hasAnyValue; r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < row.length; c++) {
+      if (bracketClean(row[c])) { hasAnyValue = true; break; }
+    }
+  }
+  if (!hasAnyValue) return { ok: false, error: '이 시트는 비어 있습니다.' };
+
+  const blocks = bracketFindBlocks(rows);
+  if (!blocks.length) {
+    return { ok: false, error: '대진표 헤더(조별·출발홀·출발시간·성명 등)를 찾지 못했습니다.' };
+  }
+
+  const groups = [];
+  blocks.forEach((block, bi) => {
+    const range = bracketColumnRange(block.cols);
+    let endRow = rows.length;
+    blocks.forEach((other, oi) => {
+      if (oi === bi || other.headerRow <= block.headerRow) return;
+      const otherRange = bracketColumnRange(other.cols);
+      if (!range || !otherRange) return;
+      const overlap = !(otherRange.max < range.min || otherRange.min > range.max);
+      if (overlap && other.headerRow < endRow) endRow = other.headerRow;
+    });
+    bracketParseBlock(rows, block, endRow).forEach(g => groups.push(g));
+  });
+
+  const withPlayers = groups.filter(g => g.players && g.players.length > 0);
+  if (!withPlayers.length) {
+    return { ok: false, error: '헤더는 찾았지만 선수 명단을 찾지 못했습니다.' };
+  }
+  withPlayers.forEach((g, idx) => {
+    if (!g.name) g.name = (idx + 1) + '조';
+  });
+  return { ok: true, groups: withPlayers, headerRow: blocks[0].headerRow + 1, blockCount: blocks.length };
+}
+
+function bracketSheetLabel(name) {
+  let s = String(name || '')
+    .replace(/^대진표[_\s-]*조\s*편성[_\s-]*/, '')
+    .replace(/^조\s*편성[_\s-]*/, '');
+  s = s.replace(/[()]/g, '').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  return s || String(name || '시트');
+}
+
+function bracketIsSupportedFile(name) {
+  return /\.(xlsx|xls|csv)$/i.test(String(name || ''));
+}
+
+function saveBracketCoursePref() {
+  try {
+    localStorage.setItem('parkgolf_bracket_course_v1', JSON.stringify({
+      courseId: bracketSelectedCourseId,
+      roundType: bracketSelectedRoundType
+    }));
+  } catch (e) {}
+}
+
+function bracketRoundTypeSelectHtml(course, roundType) {
+  const supported = getSupportedRoundTypes(course);
+  if (supported.length <= 1) {
+    const pars = getParsByCourseAndRound(course, 'AB');
+    return `<div class="bracket-round-single">코스: ${pars.length}홀 (A-1 ~ ${pars.length > 9 ? 'B-' : 'A-'}${pars.length > 9 ? pars.length - 9 : pars.length})</div>`;
+  }
+  return `
+    <label for="bracketRoundSelect" class="bracket-label" style="margin-top:8px;">라운드 코스</label>
+    <select id="bracketRoundSelect" class="input bracket-course-select" onchange="onBracketRoundChange(this.value)">
+      <option value="AB" ${roundType === 'AB' ? 'selected' : ''}>A·B 코스 (18홀 · A-1~B-9)</option>
+      <option value="AC" ${roundType === 'AC' ? 'selected' : ''}>A·C 코스 (18홀 · A-1~C-9 · 전국대회 샷건)</option>
+      <option value="CD" ${roundType === 'CD' ? 'selected' : ''}>C·D 코스 (18홀 · C-1~D-9)</option>
+      <option value="ALL36" ${roundType === 'ALL36' ? 'selected' : ''}>36홀 풀코스 (A-1~D-9)</option>
+    </select>
+  `;
+}
+
+// 시트의 출발홀 문자(A/B/C/D)로 라운드 코스를 자동 추천 (피닉스배 전국대회: A코스+C코스 → AC)
+function bracketSuggestRoundTypeForSheet(sheetName, course) {
+  const data = bracketSheetsData[sheetName];
+  if (!data || !data.ok || !course) return null;
+  const letters = new Set();
+  data.groups.forEach(g => bracketGroupHoleLabels(g).forEach(h => {
+    const p = parseShotgunHoleToken(h);
+    if (p) letters.add(p.course);
+  }));
+  if (!letters.size) return null;
+  const hasA = letters.has('A'), hasB = letters.has('B'), hasC = letters.has('C'), hasD = letters.has('D');
+  if (hasC && !hasD && !hasB) return hasA ? 'AC' : 'CD';
+  if ((hasC || hasD) && !hasA && !hasB) return 'CD';
+  return null;
+}
+
+function applyBracketSuggestedRoundType() {
+  const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
+  if (!course) return;
+  const suggested = bracketSuggestRoundTypeForSheet(bracketActiveSheet, course);
+  if (!suggested) return;
+  if (normalizeRoundTypeForCourse(course, suggested) !== suggested) return;
+  if (bracketSelectedRoundType === suggested) return;
+  bracketSelectedRoundType = suggested;
+  const wrap = document.getElementById('bracketRoundWrap');
+  if (wrap) wrap.innerHTML = bracketRoundTypeSelectHtml(course, bracketSelectedRoundType);
+  saveBracketCoursePref();
+}
+
+function openBracketModal() {
+  const modal = document.getElementById('modalContainer');
+  if (!modal) return;
+  bracketWorkbook = null;
+  bracketSheetNames = [];
+  bracketActiveSheet = '';
+  bracketSheetsData = {};
+  bracketSearch = '';
+  bracketFileName = '';
+  bracketLoadError = '';
+
+  const all = getAllCourses();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('parkgolf_bracket_course_v1') || 'null'); } catch (e) { saved = null; }
+  const preferredCourseId = (draftConfig && draftConfig.courseId) || (activeGame && activeGame.courseId) || (saved && saved.courseId) || (all[0] && all[0].id) || '';
+  bracketSelectedCourseId = String(preferredCourseId);
+  if (!all.some(c => String(c.id) === bracketSelectedCourseId)) {
+    bracketSelectedCourseId = String((all[0] && all[0].id) || '');
+  }
+  const course = all.find(c => String(c.id) === bracketSelectedCourseId) || null;
+  bracketSelectedRoundType = normalizeRoundTypeForCourse(course, (draftConfig && draftConfig.roundType) || (saved && saved.roundType) || 'AB');
+
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-content bracket-modal" role="dialog" aria-modal="true" aria-label="엑셀 대진표 불러오기">
+        <div class="bracket-modal-head">
+          <h3>📋 엑셀 대진표 불러오기</h3>
+          <button type="button" class="btn btn-sm btn-sub" onclick="closeModal()" aria-label="닫기">✕</button>
+        </div>
+
+        <div class="bracket-course-box">
+          <label for="bracketCourseSelect" class="bracket-label">⛳ 경기할 구장·코스</label>
+          <select id="bracketCourseSelect" class="input bracket-course-select" onchange="onBracketCourseChange(this.value)">
+            ${all.map(c => `
+              <option value="${escapeParkGolfRuleHtml(String(c.id))}" ${String(c.id) === bracketSelectedCourseId ? 'selected' : ''}>
+                ${escapeParkGolfRuleHtml(c.name || '구장')} (${escapeParkGolfRuleHtml(c.region || '기타')})
+              </option>
+            `).join('')}
+          </select>
+          <div id="bracketRoundWrap">${bracketRoundTypeSelectHtml(course, bracketSelectedRoundType)}</div>
+          <p class="bracket-hint">대진표의 출발홀(예: B4, A-4 → C-4)이 선택한 코스의 홀과 같으면 그 홀부터 샷건으로 9홀씩 순환합니다.</p>
+        </div>
+
+        <div id="bracketFileBox" class="bracket-dropzone">
+          <input type="file" id="bracketFileInput" class="bracket-file-input" accept=".xlsx,.xls,.csv" onchange="onBracketFileSelected(this)" />
+          <button type="button" class="btn btn-green bracket-file-btn" onclick="var el=document.getElementById('bracketFileInput'); if(el) el.click();">📂 엑셀 파일 선택 (.xlsx · .xls · .csv)</button>
+          <div class="bracket-drop-note">여기에 파일을 끌어다 놓아도 됩니다 · 아이폰은 파일 앱에서 선택</div>
+        </div>
+
+        <div id="bracketArea"></div>
+      </div>
+    </div>
+  `;
+
+  const dz = document.getElementById('bracketFileBox');
+  if (dz) {
+    ['dragenter', 'dragover'].forEach(ev => {
+      dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add('drag-over'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.remove('drag-over'); });
+    });
+    dz.addEventListener('drop', e => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) handleBracketFile(files[0]);
+    });
+  }
+  renderBracketArea();
+}
+
+function onBracketCourseChange(cid) {
+  bracketSelectedCourseId = String(cid);
+  const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
+  bracketSelectedRoundType = normalizeRoundTypeForCourse(course, bracketSelectedRoundType);
+  const wrap = document.getElementById('bracketRoundWrap');
+  if (wrap) wrap.innerHTML = bracketRoundTypeSelectHtml(course, bracketSelectedRoundType);
+  saveBracketCoursePref();
+  applyBracketSuggestedRoundType();
+  renderBracketList();
+}
+
+function onBracketRoundChange(value) {
+  if (!['AB', 'AC', 'CD', 'ALL36'].includes(value)) return;
+  bracketSelectedRoundType = value;
+  saveBracketCoursePref();
+  renderBracketList();
+}
+
+function onBracketFileSelected(input) {
+  const file = input && input.files && input.files[0];
+  if (file) handleBracketFile(file);
+  if (input) input.value = '';
+}
+
+function onBracketSearchInput(value) {
+  bracketSearch = value || '';
+  renderBracketList();
+}
+
+function selectBracketSheet(name) {
+  if (!bracketSheetNames.includes(name)) return;
+  bracketActiveSheet = name;
+  bracketSearch = '';
+  applyBracketSuggestedRoundType();
+  renderBracketArea();
+  const searchEl = document.getElementById('bracketSearchInput');
+  if (searchEl) searchEl.value = '';
+}
+
+async function handleBracketFile(file) {
+  if (!file) return;
+  bracketLoadError = '';
+  bracketFileName = file.name || '대진표';
+  bracketWorkbook = null;
+  bracketSheetNames = [];
+  bracketActiveSheet = '';
+  bracketSheetsData = {};
+  bracketSearch = '';
+
+  if (!bracketIsSupportedFile(bracketFileName)) {
+    bracketLoadError = '엑셀 파일(.xlsx, .xls) 또는 .csv 파일만 불러올 수 있습니다.';
+    renderBracketArea();
+    return;
+  }
+  if (typeof XLSX === 'undefined') {
+    bracketLoadError = '엑셀 읽기 기능을 불러오지 못했습니다. 인터넷 연결 후 새로고침해 주세요.';
+    renderBracketArea();
+    return;
+  }
+
+  try {
+    const buf = await file.arrayBuffer();
+    let workbook;
+    if (/\.csv$/i.test(bracketFileName)) {
+      let text;
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e1) {
+        try { text = new TextDecoder('euc-kr').decode(buf); }
+        catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+      }
+      text = String(text || '').replace(/^\uFEFF/, '');
+      workbook = XLSX.read(text, { type: 'string' });
+    } else {
+      workbook = XLSX.read(buf, { type: 'array' });
+    }
+
+    if (!workbook || !Array.isArray(workbook.SheetNames) || workbook.SheetNames.length === 0) {
+      bracketLoadError = '엑셀 파일 안에 시트가 없습니다.';
+      renderBracketArea();
+      return;
+    }
+
+    bracketWorkbook = workbook;
+    bracketSheetNames = workbook.SheetNames.slice();
+    bracketSheetNames.forEach(name => {
+      try {
+        const ws = workbook.Sheets[name];
+        if (!ws) { bracketSheetsData[name] = { ok: false, error: '빈 시트입니다.' }; return; }
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: true });
+        bracketSheetsData[name] = bracketParseRows(rows);
+      } catch (err) {
+        console.warn('대진표 시트를 읽지 못했습니다:', name, err);
+        bracketSheetsData[name] = { ok: false, error: '이 시트를 읽는 중 문제가 발생했습니다.' };
+      }
+    });
+    bracketActiveSheet = bracketSheetNames.find(n => bracketSheetsData[n] && bracketSheetsData[n].ok) || bracketSheetNames[0];
+    applyBracketSuggestedRoundType();
+    renderBracketArea();
+  } catch (err) {
+    console.error('엑셀 파일 열기 실패:', err);
+    bracketWorkbook = null;
+    bracketSheetNames = [];
+    bracketSheetsData = {};
+    bracketActiveSheet = '';
+    bracketLoadError = '엑셀 파일을 열 수 없습니다. 파일이 손상되었거나 지원하지 않는 형식입니다.';
+    renderBracketArea();
+  }
+}
+
+function renderBracketArea() {
+  const area = document.getElementById('bracketArea');
+  if (!area) return;
+
+  if (bracketLoadError) {
+    area.innerHTML = `<div class="bracket-msg bracket-msg-error">⚠️ ${escapeParkGolfRuleHtml(bracketLoadError)}</div>`;
+    return;
+  }
+
+  if (!bracketWorkbook || !bracketSheetNames.length) {
+    area.innerHTML = `
+      <div class="bracket-msg">
+        📋 파일을 선택하면 조별 대진표가 여기에 표시됩니다.
+        <br><span class="bracket-msg-sub">대학 단체전 양식(조별·출발홀·출발시간·학반·성명)과 전국대회 양식(1조\nA-1-1\nC-1-1처럼 조 칸에 출발홀이 함께 있는 표, 좌·우 여러 그룹 표) 모두 읽습니다.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const tabsHtml = bracketSheetNames.length > 1 ? `
+    <div class="filter-tabs bracket-sheet-tabs" role="tablist" aria-label="시트 선택">
+      ${bracketSheetNames.map(n => {
+        const d = bracketSheetsData[n];
+        const ok = d && d.ok;
+        return `<button type="button" role="tab" aria-selected="${n === bracketActiveSheet ? 'true' : 'false'}" class="filter-tab ${n === bracketActiveSheet ? 'active' : ''}" data-sheet="${escapeParkGolfRuleHtml(n)}" onclick="selectBracketSheet(this.dataset.sheet)" title="${escapeParkGolfRuleHtml(n)}">${escapeParkGolfRuleHtml(bracketSheetLabel(n))}${ok ? '' : ' ⚠️'}</button>`;
+      }).join('')}
+    </div>
+  ` : '';
+
+  area.innerHTML = `
+    <div class="bracket-file-line">📄 <strong>${escapeParkGolfRuleHtml(bracketFileName)}</strong>${bracketSheetNames.length > 1 ? ` · 시트 ${bracketSheetNames.length}개` : ''}</div>
+    ${tabsHtml}
+    <div class="bracket-search-wrap">
+      <input type="search" id="bracketSearchInput" class="input bracket-search-input" placeholder="🔍 이름 · 학반 · 조 번호 검색" value="${escapeParkGolfRuleHtml(bracketSearch)}" oninput="onBracketSearchInput(this.value)" autocomplete="off" enterkeyhint="search" />
+    </div>
+    <div id="bracketList"></div>
+  `;
+  renderBracketList();
+}
+
+function bracketGroupHoleLabels(g) {
+  if (!g) return [];
+  if (Array.isArray(g.holes)) return g.holes.map(h => String(h || '').trim()).filter(Boolean);
+  if (g.hole) return [String(g.hole).trim()].filter(Boolean);
+  return [];
+}
+
+// 현재 선택한 구장·라운드 코스 기준으로 샷건 순환 안내 문구를 만든다
+function bracketShotgunPreviewNote(g, totalHoles, roundType) {
+  const labels = bracketGroupHoleLabels(g);
+  if (!labels.length) return '';
+  const matched = labels.filter(l => findBracketHoleIndex(l, totalHoles, roundType) >= 0);
+  const missing = labels.filter(l => !matched.includes(l));
+  if (!matched.length) {
+    return `<span class="bracket-hole-warn">⚠️ 선택한 코스에서 ${escapeParkGolfRuleHtml(labels.join(', '))} 홀을 찾지 못해 1홀부터 순차 진행합니다</span>`;
+  }
+  const parts = matched.map(l => {
+    const p = parseShotgunHoleToken(l);
+    return p ? `${escapeParkGolfRuleHtml(l)} 홀부터 ${escapeParkGolfRuleHtml(p.course)}코스 9홀` : escapeParkGolfRuleHtml(l);
+  });
+  const tail = (matched.length === 1 && totalHoles > 9) ? ' 순환 후 나머지 홀 순차' : ' 순환';
+  const okText = `→ 샷건 시작: ${parts.join(' → ')}${tail}`;
+  const warn = missing.length ? ` <span class="bracket-hole-warn">(⚠️ ${escapeParkGolfRuleHtml(missing.join(', '))} 못 찾음)</span>` : '';
+  return `<span class="bracket-hole-ok">${okText}</span>${warn}`;
+}
+
+function bracketGroupCardHtml(g, idx, totalHoles) {
+  const holes = bracketGroupHoleLabels(g);
+  const time = g.time || '';
+  const holeNote = bracketShotgunPreviewNote(g, totalHoles, bracketSelectedRoundType);
+  const extraCount = Math.max(0, g.players.length - 4);
+  return `
+    <div class="bracket-card" data-bracket-group="${idx}">
+      <div class="bracket-card-head">
+        <span class="bracket-group-name">${g.block ? `<span class="bracket-block-tag">${escapeParkGolfRuleHtml(g.block)}</span>` : ''}${escapeParkGolfRuleHtml(g.name)}</span>
+        <span class="bracket-chips">
+          ${holes.length ? `<span class="bracket-chip bracket-chip-hole">출발홀 ${holes.map(h => `<strong>${escapeParkGolfRuleHtml(h)}</strong>`).join(' → ')}</span>` : ''}
+          ${time ? `<span class="bracket-chip bracket-chip-time">출발시간 <strong>${escapeParkGolfRuleHtml(time)}</strong></span>` : ''}
+        </span>
+      </div>
+      ${holeNote ? `<div class="bracket-hole-note">${holeNote}</div>` : ''}
+      <ul class="bracket-players">
+        ${g.players.map((p, pi) => `
+          <li class="bracket-player">
+            <span class="bracket-player-no">${pi + 1}</span>
+            <span class="bracket-player-name">${escapeParkGolfRuleHtml(p.name)}</span>
+            ${p.klass ? `<span class="bracket-player-class">${escapeParkGolfRuleHtml(p.klass)}</span>` : ''}
+            ${pi >= 4 ? '<span class="bracket-player-extra">기록 제외</span>' : ''}
+          </li>
+        `).join('')}
+      </ul>
+      ${extraCount > 0 ? `<div class="bracket-warn">이 조는 ${g.players.length}명입니다. 앱은 한 조 최대 4명까지 기록하므로 앞의 4명으로 시작합니다.</div>` : ''}
+      <button type="button" class="btn btn-green bracket-start-btn" data-bracket-start="${idx}" onclick="startBracketGroup(${idx})">이 조로 경기 시작 ⛳</button>
+    </div>
+  `;
+}
+
+function renderBracketList() {
+  const list = document.getElementById('bracketList');
+  if (!list) return;
+  const data = bracketSheetsData[bracketActiveSheet];
+  if (!data) { list.innerHTML = ''; return; }
+
+  if (!data.ok) {
+    list.innerHTML = `
+      <div class="bracket-msg bracket-msg-error">
+        ⚠️ ${escapeParkGolfRuleHtml(data.error || '이 시트에서는 대진표를 읽지 못했습니다.')}
+        <br><span class="bracket-msg-sub">다른 시트 탭을 눌러 보거나, 조별·출발홀·출발시간·성명 열이 있는 시트를 선택해 주세요.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
+  const pars = getParsByCourseAndRound(course, bracketSelectedRoundType);
+  const totalHoles = Array.isArray(pars) ? pars.length : 18;
+  const q = bracketSearchKey(bracketSearch);
+  const matched = [];
+  data.groups.forEach((g, idx) => {
+    if (!q) { matched.push({ g, idx }); return; }
+    const holes = bracketGroupHoleLabels(g);
+    const hit = bracketSearchKey(g.name).includes(q)
+      || bracketSearchKey(g.block).includes(q)
+      || holes.some(h => bracketSearchKey(h).includes(q))
+      || bracketSearchKey(g.time).includes(q)
+      || g.players.some(p => bracketSearchKey(p.name).includes(q) || bracketSearchKey(p.klass).includes(q));
+    if (hit) matched.push({ g, idx });
+  });
+
+  const totalPlayers = data.groups.reduce((sum, g) => sum + g.players.length, 0);
+  const summary = `<div class="bracket-summary">전체 <strong>${data.groups.length}개 조</strong> · <strong>${totalPlayers}명</strong>${q ? ` · 검색 결과 <strong>${matched.length}개 조</strong>` : ''}</div>`;
+
+  if (!matched.length) {
+    list.innerHTML = summary + `
+      <div class="bracket-msg">
+        🔍 '${escapeParkGolfRuleHtml(bracketSearch)}' 검색과 일치하는 조가 없습니다.
+        <br><span class="bracket-msg-sub">이름·학반·조 번호 일부만 입력해 보세요.</span>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = summary + matched.map(({ g, idx }) => bracketGroupCardHtml(g, idx, totalHoles)).join('');
+}
+
+function startBracketGroup(idx) {
+  const data = bracketSheetsData[bracketActiveSheet];
+  if (!data || !data.ok || !data.groups[idx]) return;
+  const g = data.groups[idx];
+  const names = g.players.map(p => bracketClean(p.name)).filter(Boolean);
+  if (!names.length) { showToast('이 조에는 선수가 없습니다.'); return; }
+
+  const all = getAllCourses();
+  const course = all.find(c => String(c.id) === bracketSelectedCourseId) || all[0];
+  if (!course) { alert('등록된 구장이 없습니다.'); return; }
+  const roundType = normalizeRoundTypeForCourse(course, bracketSelectedRoundType);
+  const pars = getParsByCourseAndRound(course, roundType);
+  if (!Array.isArray(pars) || !pars.length) { alert('선택한 구장의 코스 정보를 읽을 수 없습니다.'); return; }
+
+  const groupDisplayName = g.block ? `${g.block} ${g.name}` : g.name;
+
+  if (activeGame && Array.isArray(activeGame.groups) && activeGame.groups.length) {
+    const curCourse = activeGame.courseName || '진행 중 라운드';
+    if (!confirm(`진행 중인 라운드(${curCourse})가 있습니다.\n\n${groupDisplayName} 대진으로 새로 시작하면 진행 중인 점수는 덮어써집니다. 계속할까요?`)) return;
+  }
+
+  let recordNames = names.slice();
+  let extraPlayers = [];
+  if (recordNames.length > 4) {
+    extraPlayers = recordNames.slice(4);
+    if (!confirm(`${groupDisplayName}은(는) ${recordNames.length}명입니다.\n파크골프 한 조는 최대 4명까지 기록하므로 앞의 4명(${recordNames.slice(0, 4).join(', ')})으로 시작합니다.\n\n계속할까요?`)) return;
+    recordNames = recordNames.slice(0, 4);
+  }
+
+  ensureMotionSensorOnGesture();
+
+  const holeLabels = bracketGroupHoleLabels(g);
+  const matchedLabels = holeLabels.filter(l => findBracketHoleIndex(l, pars.length, roundType) >= 0);
+  const unmatchedLabels = holeLabels.filter(l => !matchedLabels.includes(l));
+  const shotgunStart = matchedLabels.length ? { labels: matchedLabels.slice(), text: matchedLabels.join(' → ') } : null;
+  const timeText = bracketNormTime(g.time);
+
+  draftConfig = {
+    matchType: 'normal',
+    roomCode: gen4DigitCode(),
+    courseId: course.id,
+    courseName: course.name,
+    roundType: roundType,
+    roundName: getRoundNameForPars(pars.length, roundType),
+    pars: pars.slice(),
+    groups: [
+      {
+        name: groupDisplayName || '1조',
+        recorderIndex: 0,
+        players: recordNames,
+        scores: recordNames.map(() => Array(pars.length).fill(0)),
+        shotgunStart: shotgunStart
+      }
+    ],
+    presence: {},
+    suddenDeathConfig: {
+      enabled: true,
+      courseId: course.id,
+      courseName: course.name,
+      roundType: roundType,
+      startHoleIndex: 0,
+      pars: pars.slice()
+    },
+    suddenDeathState: { rounds: [] }
+  };
+
+  const sg = resolveShotgun(draftConfig, 0);
+  const safeStartHole = sg ? sg.order[0] : 0;
+  const holeName = getHoleDisplayName(safeStartHole, pars.length, roundType);
+
+  draftConfig.startInfo = {
+    source: 'excel',
+    fileName: bracketFileName,
+    sheetName: bracketActiveSheet,
+    groupName: groupDisplayName || '1조',
+    departureHole: holeLabels.join(' → '),
+    departureTime: timeText || '',
+    startHoleIndex: safeStartHole,
+    startHoleName: holeName,
+    holeMatched: matchedLabels.length > 0,
+    shotgunApplied: !!shotgunStart,
+    shotgunText: shotgunStart ? shotgunStart.text : '',
+    unmatchedHoles: unmatchedLabels,
+    originalPlayerCount: names.length,
+    extraPlayers: extraPlayers
+  };
+
+  saveBracketCoursePref();
+  closeModal();
+  bracketWorkbook = null;
+  bracketSheetNames = [];
+  bracketSheetsData = {};
+  bracketActiveSheet = '';
+  bracketSearch = '';
+  bracketFileName = '';
+
+  finalizeCreateGame();
+  currentHoleIndex = safeStartHole;
+  if (shotgunStart) {
+    showToast(`⛳ ${groupDisplayName} · 샷건 ${shotgunStart.text} · ${timeText || '출발'} — 경기모드 시작`);
+  } else if (holeLabels.length) {
+    showToast(`⛳ ${groupDisplayName} · ${holeLabels.join(', ')} 홀을 코스에서 찾지 못해 1홀부터 시작합니다`);
+  } else {
+    showToast(`⛳ ${groupDisplayName} — 경기모드 시작`);
+  }
+  render();
+  openMatchMode();
 }
 
 window.addEventListener('DOMContentLoaded', async () => {

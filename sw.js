@@ -1,5 +1,5 @@
 // sw.js - Service Worker for PWA
-const CACHE_NAME = 'parkgolf-v29';
+const CACHE_NAME = 'parkgolf-v30';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS_TO_CACHE = [
   './courses.json',
   './golf-icon-192.png',
   './golf-icon-512.png',
-  './park.png'
+  './park.png',
+  './vendor/xlsx.full.min.js'
 ];
 
 self.addEventListener('install', (e) => {
