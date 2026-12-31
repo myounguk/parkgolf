@@ -1281,6 +1281,30 @@
       max-width: 118px; cursor: pointer; outline: none;
       font-family: inherit;
     }
+    /* 36홀 풀코스: 오전(A·B 18홀)·오후(C·D 18홀) 2줄 출발홀 */
+    .group-start-lines {
+      display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px;
+    }
+    .group-start-line {
+      display: flex; align-items: center; gap: 8px;
+      padding: 3px 8px 3px 10px; border-radius: 10px;
+      background: #fff; border: 1.5px solid var(--border);
+      cursor: pointer;
+    }
+    .group-start-line-label {
+      display: inline-flex; align-items: baseline; gap: 4px;
+      font-size: 0.84rem; font-weight: 800; color: var(--dark);
+      white-space: nowrap; flex: 0 0 auto;
+    }
+    .group-start-line-sub {
+      font-size: 0.72rem; font-weight: 700; color: var(--gray);
+    }
+    .group-start-line-select {
+      flex: 1 1 auto; min-width: 0; width: 100%;
+      border: none; background: transparent; padding: 7px 2px;
+      font-size: 0.95rem; font-weight: 800; color: var(--dark);
+      cursor: pointer; outline: none; font-family: inherit;
+    }
     @media (min-width: 768px) {
       .bracket-modal { max-width: min(92vw, 680px) !important; }
     }
@@ -2131,6 +2155,9 @@ function gen4DigitCode() {
 // 대진표의 출발홀(예: B4, A-4 → C-4, A-1-1 → C-1-1)이 지정된 조는
 // 해당 코스 9홀을 시작 홀부터 한 바퀴 순환하고(예: A-4→A-5…A-9→A-1→A-2→A-3),
 // 후반 출발홀이 있으면 그 코스도 같은 방식으로 순환한다.
+// 36홀 풀코스(A·B 오전 18홀 + C·D 오후 18홀)는 오전 구간(A·B)과 오후 구간(C·D)을
+// 따로 편성한다. 오전 출발홀이 A-4면 A코스 9홀 순환 → B코스 9홀, 오후 출발홀이
+// C-4면 C코스 9홀 순환 → D코스 9홀. (홀 타수는 A-1~D-9 제자리 인덱스에 그대로 저장)
 // 출발홀이 없는 일반 라운드는 기존 1→2→…→18 그대로.
 function parseShotgunHoleToken(raw) {
   const m = String(raw == null ? '' : raw).toUpperCase().replace(/\s+/g, '').match(/^([A-Z])-?(\d{1,2})(?:-(\d{1,2}))?$/);
@@ -2159,20 +2186,40 @@ function resolveShotgun(game, groupIndex) {
   }
   const order = [];
   const used = new Set();
-  labels.map(parseShotgunHoleToken).filter(Boolean).forEach(p => {
-    let any = false;
+  const courseExists = (course) => {
     for (let n = 1; n <= 9; n++) {
-      if (labelToIndex[p.course + '-' + n] !== undefined) { any = true; break; }
+      if (labelToIndex[course + '-' + n] !== undefined) return true;
     }
-    if (!any) return;
+    return false;
+  };
+  // 코스 9홀을 시작 홀부터 한 바퀴 순환 (예: A-4 → A-5…A-9 → A-1…A-3)
+  const rotateCourse = (course, startHole) => {
     for (let k = 0; k < 9; k++) {
-      const num = ((p.hole - 1 + k) % 9) + 1;
-      const idx = labelToIndex[p.course + '-' + num];
+      const num = ((startHole - 1 + k) % 9) + 1;
+      const idx = labelToIndex[course + '-' + num];
       if (idx === undefined || used.has(idx)) continue;
       used.add(idx);
       order.push(idx);
     }
-  });
+  };
+  const parsed = labels.map(parseShotgunHoleToken).filter(p => p && courseExists(p.course));
+
+  if (roundType === 'ALL36' && totalHoles === 36) {
+    // 36홀 풀코스: 오전(A·B 18홀) → 오후(C·D 18홀) 구간별로 편성
+    [['A', 'B'], ['C', 'D']].forEach(pair => {
+      const first = pair[0], second = pair[1];
+      const label = parsed.find(p => p.course === first || p.course === second);
+      if (label) {
+        rotateCourse(label.course, label.hole);
+        rotateCourse(label.course === first ? second : first, 1);
+      } else {
+        rotateCourse(first, 1);
+        rotateCourse(second, 1);
+      }
+    });
+  } else {
+    parsed.forEach(p => rotateCourse(p.course, p.hole));
+  }
   if (!order.length) return null;
   // 나머지 홀은 자연 순서대로 덧붙임 (예: 단일 출발홀 지정 시 다른 코스 9홀)
   for (let i = 0; i < totalHoles; i++) {
@@ -3064,6 +3111,28 @@ function syncDraftSuddenDeathWithCourse(course) {
   draftConfig.suddenDeathConfig = existing;
 }
 
+// 라운드 코스에 없는 출발홀 선택을 비운다
+// (ALL36 → AB/CD: 오후 출발홀 제거, 18홀 → ALL36: A/B 출발홀은 오전 출발로 유지)
+function sanitizeDraftGroupStartHoles() {
+  if (!draftConfig) return;
+  const holeCount = Array.isArray(draftConfig.pars) ? draftConfig.pars.length : 0;
+  const roundType = draftConfig.roundType || 'AB';
+  const valid = new Set();
+  for (let hi = 0; hi < holeCount; hi++) {
+    valid.add(getHoleDisplayName(hi, holeCount, roundType));
+  }
+  const isFull36 = roundType === 'ALL36' && holeCount === 36;
+  draftConfig.groups.forEach(group => {
+    if (!group) return;
+    if (group.startHole && (!valid.has(group.startHole) || (isFull36 && /^[CD]-/.test(group.startHole)))) {
+      group.startHole = '';
+    }
+    if (group.startHolePm && (!isFull36 || !valid.has(group.startHolePm) || /^[AB]-/.test(group.startHolePm))) {
+      group.startHolePm = '';
+    }
+  });
+}
+
 function selectDraftRoundType(rtype) {
   if (!draftConfig) return;
   if (!['AB', 'CD', 'ALL36'].includes(rtype)) return;
@@ -3081,8 +3150,11 @@ function selectDraftRoundType(rtype) {
 
   const holeCount = draftConfig.pars.length;
 
-  draftConfig.groups.forEach(group => {
-    group.scores = group.players.map((_, playerIndex) => {
+  // 라운드 코스가 바뀌면 그 코스에 없는 출발홀 선택은 비운다
+  // (ALL36 → AB/CD: 오후 출발홀 제거, 18홀 → ALL36: A/B 출발홀은 오전 출발로 유지)
+  sanitizeDraftGroupStartHoles();
+
+  draftConfig.groups.forEach(group => {    group.scores = group.players.map((_, playerIndex) => {
       const oldScores =
         group.scores && Array.isArray(group.scores[playerIndex])
           ? group.scores[playerIndex]
@@ -3310,22 +3382,27 @@ function renderCreateView() {
       </div>
 
       <div id="groupListContainer">
-        ${draftConfig.groups.map((group, groupIndex) => `
+        ${draftConfig.groups.map((group, groupIndex) => {
+          const isFull36 = draftConfig.roundType === 'ALL36' && draftHoleCount === 36;
+          const amHoleLabels = isFull36 ? Array.from({ length: 18 }, (_, hi) => getHoleDisplayName(hi, 36, 'ALL36')) : [];
+          const pmHoleLabels = isFull36 ? Array.from({ length: 18 }, (_, hi) => getHoleDisplayName(hi + 18, 36, 'ALL36')) : [];
+          const groupLabel = escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`);
+          return `
           <div style="background:var(--pale); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
             <div class="group-head-row">
               <strong class="group-head-name">
-                ${escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`)}
+                ${groupLabel}
                 (선수 3~4명)
               </strong>
 
               <div class="group-head-tools">
-                <label class="group-start-hole-wrap" title="이 조가 출발할 홀입니다. 고르면 그 홀부터 샷건으로 9홀을 순환합니다.">
+                ${isFull36 ? '' : `<label class="group-start-hole-wrap" title="이 조가 출발할 홀입니다. 고르면 그 홀부터 샷건으로 9홀을 순환합니다.">
                   <span class="group-start-hole-label">출발홀</span>
                   <select
                     class="group-start-hole-select"
                     data-group-start-hole="${groupIndex}"
                     onchange="setDraftGroupStartHole(${groupIndex}, this.value)"
-                    aria-label="${escapeParkGolfRuleHtml(group.name || `${groupIndex + 1}조`)} 출발홀 선택"
+                    aria-label="${groupLabel} 출발홀 선택"
                   >
                     <option value="" ${!group.startHole ? 'selected' : ''}>1번 홀(순차)</option>
                     ${(draftConfig.pars || []).map((_, hi) => {
@@ -3333,12 +3410,41 @@ function renderCreateView() {
                       return `<option value="${escapeParkGolfRuleHtml(holeLabel)}" ${group.startHole === holeLabel ? 'selected' : ''}>${escapeParkGolfRuleHtml(holeLabel)}</option>`;
                     }).join('')}
                   </select>
-                </label>
+                </label>`}
                 ${draftConfig.matchType === 'team' && draftConfig.groups.length > 1
                   ? `<button class="btn btn-sm btn-red" onclick="removeGroup(${groupIndex})">삭제</button>`
                   : ''}
               </div>
             </div>
+
+            ${isFull36 ? `
+            <div class="group-start-lines">
+              <label class="group-start-line" title="오전 A·B 18홀 출발홀입니다. 고르면 그 홀부터 9홀을 순환한 뒤 같은 구간의 다른 코스 9홀로 이어집니다.">
+                <span class="group-start-line-label">오전 출발<span class="group-start-line-sub">A·B 18홀</span></span>
+                <select
+                  class="group-start-line-select"
+                  data-group-start-hole-am="${groupIndex}"
+                  onchange="setDraftGroupStartHole(${groupIndex}, this.value)"
+                  aria-label="${groupLabel} 오전 출발홀 선택 (A·B 18홀)"
+                >
+                  <option value="" ${!group.startHole ? 'selected' : ''}>순차 (A-1)</option>
+                  ${amHoleLabels.map(holeLabel => `<option value="${escapeParkGolfRuleHtml(holeLabel)}" ${group.startHole === holeLabel ? 'selected' : ''}>${escapeParkGolfRuleHtml(holeLabel)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="group-start-line" title="오후 C·D 18홀 출발홀입니다. 고르면 그 홀부터 9홀을 순환한 뒤 같은 구간의 다른 코스 9홀로 이어집니다.">
+                <span class="group-start-line-label">오후 출발<span class="group-start-line-sub">C·D 18홀</span></span>
+                <select
+                  class="group-start-line-select"
+                  data-group-start-hole-pm="${groupIndex}"
+                  onchange="setDraftGroupStartHolePm(${groupIndex}, this.value)"
+                  aria-label="${groupLabel} 오후 출발홀 선택 (C·D 18홀)"
+                >
+                  <option value="" ${!group.startHolePm ? 'selected' : ''}>순차 (C-1)</option>
+                  ${pmHoleLabels.map(holeLabel => `<option value="${escapeParkGolfRuleHtml(holeLabel)}" ${group.startHolePm === holeLabel ? 'selected' : ''}>${escapeParkGolfRuleHtml(holeLabel)}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            ` : ''}
 
             ${group.players.map((playerName, playerIndex) => `
               <div style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
@@ -3381,7 +3487,8 @@ function renderCreateView() {
               `
               : ''}
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
 
       ${draftConfig.matchType === 'team'
@@ -3527,6 +3634,7 @@ function selectDraftCourse(cid) {
     draftConfig.roundType = normalizeRoundTypeForCourse(c, draftConfig.roundType || 'AB');
     draftConfig.pars = getParsByCourseAndRound(c, draftConfig.roundType);
     draftConfig.roundName = getRoundNameForPars(draftConfig.pars.length, draftConfig.roundType);
+    sanitizeDraftGroupStartHoles();
     const holeCount = draftConfig.pars.length;
     draftConfig.groups.forEach(g => {
       g.scores = g.players.map((_, pIdx) => {
@@ -3595,25 +3703,38 @@ function setDraftGroupStartHole(gIdx, value) {
   draftConfig.groups[gIdx].startHole = value || '';
 }
 
+// 36홀 풀코스: 오후(C·D 18홀) 출발홀 선택(빈 값 = C-1부터 순차)
+function setDraftGroupStartHolePm(gIdx, value) {
+  if (!draftConfig || !draftConfig.groups[gIdx]) return;
+  draftConfig.groups[gIdx].startHolePm = value || '';
+}
+
 function finalizeCreateGame() {
   ensureMotionSensorOnGesture();
   if (!draftConfig) return;
   activeGame = JSON.parse(JSON.stringify(draftConfig));
   activeGame.presence = {};
   // 수동 조 편성 화면에서 고른 조별 출발홀(샷건)을 게임에 반영
+  // (36홀 풀코스는 오전 startHole + 오후 startHolePm 두 줄을 함께 샷건 출발홀로 넘긴다)
   if (Array.isArray(activeGame.groups)) {
     activeGame.groups.forEach(grp => {
       if (!grp || typeof grp !== 'object') return;
       const startLabel = typeof grp.startHole === 'string' ? grp.startHole.trim() : '';
-      if (startLabel) {
+      const pmLabel = typeof grp.startHolePm === 'string' ? grp.startHolePm.trim() : '';
+      const labels = [];
+      if (startLabel) labels.push(startLabel);
+      if (pmLabel && activeGame.roundType === 'ALL36') labels.push(pmLabel);
+      if (labels.length) {
+        const shotgun = { labels: labels.slice(), text: labels.join(' → ') };
         const order = resolveShotgun({
           pars: activeGame.pars,
           roundType: activeGame.roundType,
-          groups: [{ shotgunStart: { labels: [startLabel], text: startLabel } }]
+          groups: [{ shotgunStart: shotgun }]
         }, 0);
-        if (order) grp.shotgunStart = { labels: [startLabel], text: startLabel };
+        if (order) grp.shotgunStart = shotgun;
       }
       delete grp.startHole;
+      delete grp.startHolePm;
     });
   }
   if (!activeGame.suddenDeathState) {
@@ -6626,6 +6747,9 @@ function bracketSuggestRoundTypeForSheet(sheetName, course) {
 function applyBracketSuggestedRoundType() {
   const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
   if (!course) return;
+  // 36홀 풀코스는 사용자가 고른 그대로 유지한다.
+  // (A-4 & C-4 대진표: 오전 A·B 18홀 / 오후 C·D 18홀 36홀로 진행, 18홀 A·C로 바꾸지 않음)
+  if (bracketSelectedRoundType === 'ALL36') return;
   const suggested = bracketSuggestRoundTypeForSheet(bracketActiveSheet, course);
   if (!suggested) return;
   if (normalizeRoundTypeForCourse(course, suggested) !== suggested) return;
@@ -6677,7 +6801,7 @@ function openBracketModal() {
             `).join('')}
           </select>
           <div id="bracketRoundWrap">${bracketRoundTypeSelectHtml(course, bracketSelectedRoundType)}</div>
-          <p class="bracket-hint">대진표의 출발홀(예: B4, A-4 → C-4)이 선택한 코스의 홀과 같으면 그 홀부터 샷건으로 9홀씩 순환합니다.</p>
+          <p class="bracket-hint">대진표의 출발홀(예: B4, A-4 → C-4)이 선택한 코스의 홀과 같으면 그 홀부터 샷건으로 9홀씩 순환합니다.<br>36홀 풀코스를 고르면 A-4는 오전(A·B 18홀), C-4는 오후(C·D 18홀) 출발로 순환합니다.</p>
         </div>
 
         <div id="bracketFileBox" class="bracket-dropzone">
@@ -6872,13 +6996,25 @@ function bracketShotgunPreviewNote(g, totalHoles, roundType) {
   if (!matched.length) {
     return `<span class="bracket-hole-warn">⚠️ 선택한 코스에서 ${escapeParkGolfRuleHtml(labels.join(', '))} 홀을 찾지 못해 1홀부터 순차 진행합니다</span>`;
   }
+  const warn = missing.length ? ` <span class="bracket-hole-warn">(⚠️ ${escapeParkGolfRuleHtml(missing.join(', '))} 못 찾음)</span>` : '';
+  if (roundType === 'ALL36' && totalHoles === 36) {
+    const parsed = matched.map(parseShotgunHoleToken).filter(Boolean);
+    const am = parsed.find(p => p.course === 'A' || p.course === 'B');
+    const pm = parsed.find(p => p.course === 'C' || p.course === 'D');
+    const amText = am
+      ? `오전 ${am.course}-${am.hole}부터 ${am.course}코스 9홀 → ${am.course === 'A' ? 'B' : 'A'}코스 9홀`
+      : '오전 A·B 순차 (A-1)';
+    const pmText = pm
+      ? `오후 ${pm.course}-${pm.hole}부터 ${pm.course}코스 9홀 → ${pm.course === 'C' ? 'D' : 'C'}코스 9홀`
+      : '오후 C·D 순차 (C-1)';
+    return `<span class="bracket-hole-ok">→ 샷건 시작: ${escapeParkGolfRuleHtml(amText)} · ${escapeParkGolfRuleHtml(pmText)}</span>${warn}`;
+  }
   const parts = matched.map(l => {
     const p = parseShotgunHoleToken(l);
     return p ? `${escapeParkGolfRuleHtml(l)} 홀부터 ${escapeParkGolfRuleHtml(p.course)}코스 9홀` : escapeParkGolfRuleHtml(l);
   });
   const tail = (matched.length === 1 && totalHoles > 9) ? ' 순환 후 나머지 홀 순차' : ' 순환';
   const okText = `→ 샷건 시작: ${parts.join(' → ')}${tail}`;
-  const warn = missing.length ? ` <span class="bracket-hole-warn">(⚠️ ${escapeParkGolfRuleHtml(missing.join(', '))} 못 찾음)</span>` : '';
   return `<span class="bracket-hole-ok">${okText}</span>${warn}`;
 }
 
