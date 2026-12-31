@@ -1139,6 +1139,21 @@
       transform: translateY(2px);
       box-shadow: 0 1px 0 #0f2557, 0 3px 8px rgba(15, 37, 87, 0.22);
     }
+    /* 📋 단체 대회 만들기 화면 안: 엑셀 대진표로 조 채우기 */
+    .bracket-entry-fill {
+      margin-top: 0;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      border-color: #115e59;
+      box-shadow: 0 3px 0 #115e59, 0 6px 14px rgba(17, 94, 89, 0.22);
+    }
+    .bracket-entry-fill:active {
+      box-shadow: 0 1px 0 #115e59, 0 3px 8px rgba(17, 94, 89, 0.22);
+    }
+    .bracket-fill-note {
+      font-size: 0.78rem; color: var(--gray); font-weight: 700;
+      line-height: 1.45; margin: 0 0 12px; text-align: center; text-wrap: balance;
+    }
 
     .bracket-modal { max-width: 540px !important; }
     .bracket-modal-head {
@@ -3397,6 +3412,19 @@ function renderCreateView() {
           </p>
         </div>
       </div>
+
+      <button
+        type="button"
+        class="bracket-entry bracket-entry-fill"
+        id="btnBracketFillDraft"
+        onclick="openBracketModal('fillDraft')"
+        aria-label="엑셀 대진표로 조 채우기 — 엑셀 대진표의 조별 선수와 출발홀을 아래 조 목록에 자동으로 채웁니다"
+      >
+        📋 엑셀 대진표로 조 채우기
+      </button>
+      <p class="bracket-fill-note">
+        엑셀 대진표의 조별 선수·출발홀을 아래 조 목록에 채웁니다. 위에서 고른 구장·코스·서든데스 설정은 그대로 유지됩니다.
+      </p>
 
       <div id="groupListContainer">
         ${draftConfig.groups.map((group, groupIndex) => {
@@ -6433,6 +6461,9 @@ let bracketFileName = '';
 let bracketLoadError = '';
 let bracketSelectedCourseId = '';
 let bracketSelectedRoundType = 'AB';
+// 'start' = 홈 화면에서 연 대진표(조별 바로 시작 / 전체 조 한 번에 시작)
+// 'fillDraft' = 단체 대회 만들기 화면에서 연 대진표(모든 조를 조 목록에 채우기)
+let bracketMode = 'start';
 
 function bracketClean(value) {
   return String(value == null ? '' : value).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
@@ -6730,17 +6761,22 @@ function saveBracketCoursePref() {
   } catch (e) {}
 }
 
-function bracketRoundTypeSelectHtml(course, roundType) {
+function bracketRoundTypeSelectHtml(course, roundType, opts) {
+  const fillDraft = !!(opts && opts.fillDraft);
   const supported = getSupportedRoundTypes(course);
   if (supported.length <= 1) {
     const pars = getParsByCourseAndRound(course, 'AB');
     return `<div class="bracket-round-single">코스: ${pars.length}홀 (A-1 ~ ${pars.length > 9 ? 'B-' : 'A-'}${pars.length > 9 ? pars.length - 9 : pars.length})</div>`;
   }
+  // 단체 대회 만들기 화면에는 A·C 코스(전국대회 샷건) 선택이 없으므로 그 모드에서는 AB·CD·ALL36만 보여 준다
+  const acOption = fillDraft
+    ? ''
+    : `<option value="AC" ${roundType === 'AC' ? 'selected' : ''}>A·C 코스 (18홀 · A-1~C-9 · 전국대회 샷건)</option>`;
   return `
     <label for="bracketRoundSelect" class="bracket-label" style="margin-top:8px;">라운드 코스</label>
     <select id="bracketRoundSelect" class="input bracket-course-select" onchange="onBracketRoundChange(this.value)">
       <option value="AB" ${roundType === 'AB' ? 'selected' : ''}>A·B 코스 (18홀 · A-1~B-9)</option>
-      <option value="AC" ${roundType === 'AC' ? 'selected' : ''}>A·C 코스 (18홀 · A-1~C-9 · 전국대회 샷건)</option>
+      ${acOption}
       <option value="CD" ${roundType === 'CD' ? 'selected' : ''}>C·D 코스 (18홀 · C-1~D-9)</option>
       <option value="ALL36" ${roundType === 'ALL36' ? 'selected' : ''}>36홀 풀코스 (A-1~D-9)</option>
     </select>
@@ -6764,6 +6800,8 @@ function bracketSuggestRoundTypeForSheet(sheetName, course) {
 }
 
 function applyBracketSuggestedRoundType() {
+  // 단체 대회 만들기에서 연 경우: 화면에서 고른 구장·코스가 기준이므로 자동 추천으로 바꾸지 않는다.
+  if (bracketMode === 'fillDraft') return;
   const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
   if (!course) return;
   // 36홀 풀코스는 사용자가 고른 그대로 유지한다.
@@ -6779,9 +6817,11 @@ function applyBracketSuggestedRoundType() {
   saveBracketCoursePref();
 }
 
-function openBracketModal() {
+function openBracketModal(mode) {
   const modal = document.getElementById('modalContainer');
   if (!modal) return;
+  bracketMode = mode === 'fillDraft' ? 'fillDraft' : 'start';
+  const fillDraft = bracketMode === 'fillDraft';
   bracketWorkbook = null;
   bracketSheetNames = [];
   bracketActiveSheet = '';
@@ -6804,9 +6844,9 @@ function openBracketModal() {
   modal.style.display = 'flex';
   modal.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="modal-content bracket-modal" role="dialog" aria-modal="true" aria-label="엑셀 대진표 불러오기">
+      <div class="modal-content bracket-modal" role="dialog" aria-modal="true" aria-label="${fillDraft ? '엑셀 대진표로 조 채우기' : '엑셀 대진표 불러오기'}">
         <div class="bracket-modal-head">
-          <h3>📋 엑셀 대진표 불러오기</h3>
+          <h3>${fillDraft ? '📋 엑셀 대진표로 조 채우기' : '📋 엑셀 대진표 불러오기'}</h3>
           <button type="button" class="btn btn-sm btn-sub" onclick="closeModal()" aria-label="닫기">✕</button>
         </div>
 
@@ -6819,7 +6859,8 @@ function openBracketModal() {
               </option>
             `).join('')}
           </select>
-          <div id="bracketRoundWrap">${bracketRoundTypeSelectHtml(course, bracketSelectedRoundType)}</div>
+          <div id="bracketRoundWrap">${bracketRoundTypeSelectHtml(course, bracketSelectedRoundType, { fillDraft: fillDraft })}</div>
+          ${fillDraft ? `<p class="bracket-hint bracket-sync-hint">🤝 단체 대회 만들기 화면에서 고른 구장·코스·서든데스 설정과 자동으로 맞춰집니다. 여기서 바꾸면 단체 대회 설정도 함께 바뀝니다.</p>` : ''}
           <p class="bracket-hint">대진표의 출발홀(예: B4, A-4 → C-4)이 선택한 코스의 홀과 같으면 그 홀부터 샷건으로 9홀씩 순환합니다.<br>36홀 풀코스를 고르면 A-4는 오전(A·B 18홀), C-4는 오후(C·D 18홀) 출발로 순환합니다.</p>
         </div>
 
@@ -6854,8 +6895,14 @@ function onBracketCourseChange(cid) {
   bracketSelectedCourseId = String(cid);
   const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
   bracketSelectedRoundType = normalizeRoundTypeForCourse(course, bracketSelectedRoundType);
+  // 단체 대회 만들기에서 열었으면: 모달에서 바꾼 구장을 만들기 화면에도 그대로 반영(자동 동기화)
+  if (bracketMode === 'fillDraft' && draftConfig) {
+    selectDraftCourse(bracketSelectedCourseId);
+    bracketSelectedRoundType = normalizeRoundTypeForCourse(course, draftConfig.roundType);
+    renderCreateView();
+  }
   const wrap = document.getElementById('bracketRoundWrap');
-  if (wrap) wrap.innerHTML = bracketRoundTypeSelectHtml(course, bracketSelectedRoundType);
+  if (wrap) wrap.innerHTML = bracketRoundTypeSelectHtml(course, bracketSelectedRoundType, { fillDraft: bracketMode === 'fillDraft' });
   saveBracketCoursePref();
   applyBracketSuggestedRoundType();
   renderBracketList();
@@ -6863,6 +6910,17 @@ function onBracketCourseChange(cid) {
 
 function onBracketRoundChange(value) {
   if (!['AB', 'AC', 'CD', 'ALL36'].includes(value)) return;
+  if (bracketMode === 'fillDraft' && draftConfig) {
+    // 단체 대회 만들기 화면에는 A·C 코스가 없으므로 무시한다
+    if (!['AB', 'CD', 'ALL36'].includes(value)) return;
+    bracketSelectedRoundType = value;
+    selectDraftRoundType(value);
+    const course = getAllCourses().find(c => String(c.id) === bracketSelectedCourseId) || null;
+    bracketSelectedRoundType = normalizeRoundTypeForCourse(course, draftConfig.roundType);
+    saveBracketCoursePref();
+    renderBracketList();
+    return;
+  }
   bracketSelectedRoundType = value;
   saveBracketCoursePref();
   renderBracketList();
@@ -7063,7 +7121,7 @@ function bracketGroupCardHtml(g, idx, totalHoles) {
         `).join('')}
       </ul>
       ${extraCount > 0 ? `<div class="bracket-warn">이 조는 ${g.players.length}명입니다. 앱은 한 조 최대 4명까지 기록하므로 앞의 4명으로 시작합니다.</div>` : ''}
-      <button type="button" class="btn btn-green bracket-start-btn" data-bracket-start="${idx}" onclick="startBracketGroup(${idx})">이 조로 경기 시작 ⛳</button>
+      ${bracketMode === 'fillDraft' ? '' : `<button type="button" class="btn btn-green bracket-start-btn" data-bracket-start="${idx}" onclick="startBracketGroup(${idx})">이 조로 경기 시작 ⛳</button>`}
     </div>
   `;
 }
@@ -7103,15 +7161,28 @@ function renderBracketList() {
   const totalPlayers = data.groups.reduce((sum, g) => sum + g.players.length, 0);
   const summary = `<div class="bracket-summary">전체 <strong>${data.groups.length}개 조</strong> · <strong>${totalPlayers}명</strong>${q ? ` · 검색 결과 <strong>${matched.length}개 조</strong>` : ''}</div>`;
 
-  // 🚩 전체 조 한 번에 시작: 검색 필터와 상관없이 이 시트의 모든 조를 한 대회(한 방)로 시작한다.
+  // 🚩 전체 조 한 번에: 검색 필터와 상관없이 이 시트의 모든 조를 다룬다.
+  //   - 홈에서 연 경우('start'): 모든 조를 한 대회(한 방)로 바로 시작
+  //   - 단체 대회 만들기에서 연 경우('fillDraft'): 모든 조를 만들기 화면 조 목록에 채운 뒤 서든데스를 확인해 경기 시작
   const allCount = data.groups.length;
-  const bulkNote = q
-    ? `검색 중이어도 이 시트의 <strong>전체 ${allCount}개 조</strong>(${totalPlayers}명)를 한 번에 시작합니다`
-    : `한 번 누르면 ${totalPlayers}명 · ${allCount}개 조가 한 대회 방으로 열리고, 각 조는 자기 출발홀에서 시작합니다`;
-  const bulkHtml = `<div class="bracket-bulk-start-wrap">
+  let bulkHtml = '';
+  if (bracketMode === 'fillDraft') {
+    const fillNote = q
+      ? `검색 중이어도 이 시트의 <strong>전체 ${allCount}개 조</strong>(${totalPlayers}명)를 단체 대회에 채웁니다`
+      : `한 번 누르면 ${totalPlayers}명 · ${allCount}개 조의 선수와 출발홀이 단체 대회 만들기 화면에 채워집니다 · 채운 뒤 <strong>경기 시작하기 ⛳</strong>`;
+    bulkHtml = `<div class="bracket-bulk-start-wrap">
+      <button type="button" class="btn bracket-bulk-start-btn" id="btnBracketFillApply" data-bracket-fill-draft onclick="fillDraftGroupsFromBracket()">🚩 전체 ${allCount}개 조를 단체 대회에 채우기</button>
+      <div class="bracket-bulk-note">${fillNote}</div>
+    </div>`;
+  } else {
+    const bulkNote = q
+      ? `검색 중이어도 이 시트의 <strong>전체 ${allCount}개 조</strong>(${totalPlayers}명)를 한 번에 시작합니다`
+      : `한 번 누르면 ${totalPlayers}명 · ${allCount}개 조가 한 대회 방으로 열리고, 각 조는 자기 출발홀에서 시작합니다`;
+    bulkHtml = `<div class="bracket-bulk-start-wrap">
       <button type="button" class="btn bracket-bulk-start-btn" id="btnBracketStartAll" data-bracket-start-all onclick="startAllBracketGroups()">🚩 전체 ${allCount}개 조 한 번에 시작</button>
       <div class="bracket-bulk-note">${bulkNote}</div>
     </div>`;
+  }
 
   if (!matched.length) {
     list.innerHTML = summary + bulkHtml + `
@@ -7347,6 +7418,7 @@ function startAllBracketGroups() {
   bracketActiveSheet = '';
   bracketSearch = '';
   bracketFileName = '';
+  bracketMode = 'start';
 
   finalizeCreateGame();
   currentGroupIndex = 0;
@@ -7354,6 +7426,75 @@ function startAllBracketGroups() {
   render();
   const firstShot = records[0].shotgunStart;
   showToast(`🚩 전체 ${n}개 조 한 번에 시작 · ${records[0].name}${firstShot ? ' · 샷건 ' + firstShot.text : ''} — 조 탭으로 조를 바꿔요`);
+}
+
+// 📋 단체 대회 만들기 화면 안에서 연 대진표(bracketMode = 'fillDraft'):
+//   시트의 모든 조(이름 최대 4명 + 출발홀, 36홀은 오후 출발홀까지)를 만들기 화면 조 목록에 채운다.
+//   구장·코스·서든데스 설정(draftConfig.suddenDeathConfig)은 건드리지 않는다.
+function bracketDraftGroupRecord(g, pars, roundType) {
+  const names = g.players.map(p => bracketClean(p.name)).filter(Boolean).slice(0, 4);
+  const holeLabels = bracketGroupHoleLabels(g);
+  const isFull36 = roundType === 'ALL36' && pars.length === 36;
+  let startHole = '';
+  let startHolePm = '';
+  holeLabels.forEach(label => {
+    const idx = findBracketHoleIndex(label, pars.length, roundType);
+    if (idx < 0) return;
+    const disp = getHoleDisplayName(idx, pars.length, roundType);
+    if (isFull36) {
+      if (/^[AB]-/.test(disp)) { if (!startHole) startHole = disp; }
+      else if (/^[CD]-/.test(disp)) { if (!startHolePm) startHolePm = disp; }
+    } else if (!startHole) {
+      startHole = disp;
+    }
+  });
+  return {
+    name: bracketBulkGroupName(g) || '조',
+    recorderIndex: 0,
+    players: names,
+    scores: names.map(() => Array(pars.length).fill(0)),
+    startHole: startHole,
+    startHolePm: startHolePm
+  };
+}
+
+function fillDraftGroupsFromBracket() {
+  if (!draftConfig) return;
+  const data = bracketSheetsData[bracketActiveSheet];
+  if (!data || !data.ok || !Array.isArray(data.groups)) return;
+  const groups = data.groups.filter(g => g && Array.isArray(g.players) && g.players.some(p => bracketClean(p.name)));
+  if (!groups.length) { showToast('대진표에 선수가 없습니다.'); return; }
+
+  const course = getAllCourses().find(c => String(c.id) === String(draftConfig.courseId)) || null;
+  const roundType = normalizeRoundTypeForCourse(course, draftConfig.roundType);
+  const pars = Array.isArray(draftConfig.pars) ? draftConfig.pars : [];
+  if (!pars.length) { alert('선택한 구장의 코스 정보를 읽을 수 없습니다.'); return; }
+
+  const overGroups = groups
+    .map(g => ({ name: bracketBulkGroupName(g), count: g.players.map(p => bracketClean(p.name)).filter(Boolean).length }))
+    .filter(x => x.count > 4);
+  if (overGroups.length) {
+    const desc = overGroups.map(x => `${x.name}(${x.count}명)`).join(', ');
+    if (!confirm(`한 조는 최대 4명까지 기록합니다.\n\n4명이 넘는 조: ${desc}\n각 조 앞의 4명으로 단체 대회에 채웁니다.\n\n계속할까요?`)) return;
+  }
+
+  const records = groups.map(g => bracketDraftGroupRecord(g, pars, roundType));
+  draftConfig.matchType = 'team';
+  draftConfig.groups = records;
+  draftConfig.roundType = roundType;
+  draftConfig.pars = pars.slice();
+
+  closeModal();
+  bracketWorkbook = null;
+  bracketSheetNames = [];
+  bracketSheetsData = {};
+  bracketActiveSheet = '';
+  bracketSearch = '';
+  bracketFileName = '';
+  bracketMode = 'start';
+
+  renderCreateView();
+  showToast(`📋 ${records.length}개 조를 단체 대회에 채웠습니다 — 구장·코스·서든데스를 확인하고 경기 시작하기 ⛳`);
 }
 
 // ══════════════════════════════════════════════════════════════
