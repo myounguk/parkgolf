@@ -889,6 +889,129 @@
     }
     .mm-top-btn.mm-exit:active { background: #fee2e2; }
 
+    /* 🔒 터치 잠금 토글 (장갑 낀 손으로 누르기 쉬운 최소 44px) */
+    .mm-top-btn.mm-lock-btn {
+      min-height: 44px;
+      min-width: 84px;
+      padding: 0 9px;
+    }
+    .mm-top-btn.mm-lock-btn.mm-lock-on {
+      background: #ffd54f;
+      color: #142b18;
+      border-color: #ffd54f;
+      font-weight: 900;
+    }
+    /* ☀️ 화면 켜짐 유지 토글 */
+    .mm-top-btn.mm-wake-btn {
+      padding: 0 8px;
+    }
+    .mm-top-btn.mm-wake-btn.mm-wake-on {
+      background: rgba(255, 213, 79, 0.24);
+      border-color: #ffd54f;
+      color: #ffe89a;
+    }
+    .mm-top-btn.mm-wake-btn.mm-wake-off {
+      opacity: 0.55;
+    }
+
+    /* 잠금 상태: 조작 버튼은 흐리게 + 터치 차단, 홀·이름·타수·합계는 그대로 선명하게 */
+    .mm-overlay.mm-locked .mm-step,
+    .mm-overlay.mm-locked .mm-nav-btn,
+    .mm-overlay.mm-locked .mm-top-actions .mm-top-btn {
+      pointer-events: none;
+      opacity: 0.26;
+      filter: grayscale(0.7);
+      box-shadow: none;
+    }
+    .mm-overlay.mm-locked .mm-top-btn.mm-lock-btn.mm-lock-on {
+      opacity: 0.95;
+      filter: none;
+    }
+
+    /* 🔒 잠금 차단막: 모든 터치를 막고 하단에 잠금 배지 + 길게 눌러 해제 버튼만 노출 */
+    .mm-lock-shield {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 100%;
+      z-index: 20;
+      display: none;
+      container-type: size;
+      background: rgba(16, 38, 26, 0.05);
+    }
+    .mm-lock-shield.mm-show { display: block; }
+    .mm-overlay.mm-rotated .mm-lock-shield {
+      top: 0;
+      left: 100vw;
+      width: 100vh;
+      width: 100dvh;
+      height: 100vw;
+      height: 100dvw;
+      transform: rotate(90deg);
+      transform-origin: top left;
+    }
+    .mm-lock-bottom {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: clamp(56px, 15.5cqh, 88px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 3px 10px;
+      box-sizing: border-box;
+      background: #174728;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .mm-lock-badge {
+      flex: 0 0 auto;
+      color: #ffd54f;
+      font-size: clamp(15px, 4.4cqh, 24px);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .mm-unlock-btn {
+      position: relative;
+      flex: 1 1 auto;
+      max-width: 420px;
+      height: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border-radius: 12px;
+      border: 2.5px solid #ffd54f;
+      background: rgba(255, 213, 79, 0.16);
+      color: #fff;
+      font-size: clamp(16px, 4.6cqh, 26px);
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .mm-unlock-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 0%;
+      background: #ffd54f;
+      opacity: 0.55;
+      pointer-events: none;
+      transition: none;
+    }
+    .mm-unlock-label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 0 10px;
+      box-sizing: border-box;
+    }
+
     .mm-players {
       flex: 1 1 auto;
       min-height: 0;
@@ -1077,7 +1200,19 @@
       row-gap: 4px;
       padding: 5px 8px;
     }
-    .mm-overlay.mm-portrait-natural .mm-top-actions { margin-left: auto; }
+    .mm-overlay.mm-portrait-natural .mm-top-actions { margin-left: auto; gap: 5px; }
+    /* 세로 자연 배치: 상단 버튼 4개(잠금·화면유지·회전·나가기)가 390px 폭 한 줄에 겹침 없이 들어오게 압축 */
+    .mm-overlay.mm-portrait-natural .mm-top-btn {
+      height: 44px;
+      min-height: 44px;
+      padding: 0 7px;
+      font-size: 14px;
+    }
+    .mm-overlay.mm-portrait-natural .mm-top-btn.mm-lock-btn {
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 7px;
+    }
     .mm-overlay.mm-portrait-natural .mm-course { max-width: 56cqw; max-width: clamp(120px, 56cqw, 320px); }
     .mm-overlay.mm-portrait-natural .mm-row {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -1523,6 +1658,16 @@
 <!-- ⛳ 경기모드 전체화면 오버레이 (내용은 renderMatchMode()가 그림) -->
 <div id="matchModeOverlay" class="mm-overlay" role="dialog" aria-modal="true" aria-label="경기모드">
   <div class="mm-stage" id="matchModeStage"></div>
+  <!-- 🔒 잠금 차단막: 잠금 상태일 때만 표시, 하단의 길게 눌러 해제 버튼만 조작 가능 -->
+  <div id="mmLockShield" class="mm-lock-shield" aria-hidden="true">
+    <div class="mm-lock-bottom">
+      <span class="mm-lock-badge">🔒 터치 잠금 중</span>
+      <button type="button" id="mmUnlockBtn" class="mm-unlock-btn" onpointerdown="startMatchUnlockHold(event)" onpointerup="endMatchUnlockHold()" onpointercancel="endMatchUnlockHold()" onpointerleave="endMatchUnlockHold()" oncontextmenu="return false">
+        <span class="mm-unlock-fill" id="mmUnlockFill"></span>
+        <span class="mm-unlock-label">🔒 길게 눌러 해제 (1초)</span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -4744,6 +4889,7 @@ function switchGroup(idx) {
 }
 
 function changeHole(delta) {
+  if (matchModeOpen && isMatchLocked) return;
   if (!activeGame) return;
   // 샷건 출발 조는 출발홀부터 코스 9홀을 한 바퀴 순환(후반 출발홀이 있으면 그 코스도 순환)
   const shotgun = resolveShotgun(activeGame, currentGroupIndex);
@@ -4769,11 +4915,13 @@ function changeHole(delta) {
 }
 
 function setHole(idx) {
+  if (matchModeOpen && isMatchLocked) return;
   currentHoleIndex = idx;
   renderPlayView();
 }
 
 async function adjustScore(pIdx, delta) {
+  if (matchModeOpen && isMatchLocked) return;
   if (!activeGame) return;
 
   const roomCode = activeGame.roomCode;
@@ -6226,6 +6374,159 @@ function downloadDataUrl(url, filename) {
 let matchModeOpen = false;
 let matchModeRotateLocked = true; // true = 가로 고정(세로 화면이면 90° 회전)
 
+/* ── 🔒 터치 잠금 상태 ──────────────────────────────────────────
+   - 잠금 중에는 +/− · 홀 이동 · 회전 · 나가기 · 잠금/화면유지 토글 모두 차단
+   - 해제: 잠금 해제 버튼을 약 0.9초 길게 누르기 (진행 게이지 + 진동)
+   - 경기모드를 열거나 닫으면 항상 잠금 해제(false)로 초기화 */
+let isMatchLocked = false;
+const MM_UNLOCK_HOLD_MS = 900;
+let mmUnlockHoldStart = null;
+let mmUnlockHoldRaf = null;
+let mmUnlockTimer = null;
+
+/* ── ☀️ 화면 켜짐 유지 (Screen Wake Lock API) ────────────────────
+   - 경기모드 열기: 요청 / 닫기: release()
+   - 탭 전환 후 복귀(visibilitychange): 켜짐 유지 상태면 자동 재요청
+   - 미지원 브라우저: 조용히 폴백(토글 숨김 · 오류 없음) */
+let mmKeepAwake = true;
+let mmWakeLock = null;
+const mmWakeSupported = (typeof navigator !== 'undefined' && !!navigator.wakeLock && typeof navigator.wakeLock.request === 'function');
+
+function requestMatchWakeLock() {
+  if (!matchModeOpen || !mmKeepAwake || !mmWakeSupported) return;
+  try {
+    if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
+    if (mmWakeLock) return;
+    const pending = navigator.wakeLock.request('screen');
+    if (!pending || typeof pending.then !== 'function') return;
+    pending.then((sentinel) => {
+      if (!sentinel) return;
+      if (!matchModeOpen || !mmKeepAwake) {
+        try {
+          const rel = sentinel.release();
+          if (rel && typeof rel.catch === 'function') rel.catch(() => {});
+        } catch (e) {}
+        return;
+      }
+      mmWakeLock = sentinel;
+      try {
+        sentinel.addEventListener('release', () => {
+          if (mmWakeLock === sentinel) mmWakeLock = null;
+        });
+      } catch (e) {}
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+function releaseMatchWakeLock() {
+  const sentinel = mmWakeLock;
+  mmWakeLock = null;
+  if (!sentinel) return;
+  try {
+    const rel = sentinel.release();
+    if (rel && typeof rel.catch === 'function') rel.catch(() => {});
+  } catch (e) {}
+}
+
+function toggleMatchKeepAwake() {
+  if (isMatchLocked) return;
+  if (!mmWakeSupported) return;
+  mmKeepAwake = !mmKeepAwake;
+  if (mmKeepAwake) requestMatchWakeLock();
+  else releaseMatchWakeLock();
+  renderMatchMode();
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && matchModeOpen && mmKeepAwake) requestMatchWakeLock();
+  });
+}
+
+function cancelMatchUnlockHold() {
+  mmUnlockHoldStart = null;
+  if (mmUnlockTimer) {
+    try { clearTimeout(mmUnlockTimer); } catch (e) {}
+    mmUnlockTimer = null;
+  }
+  if (mmUnlockHoldRaf) {
+    try { cancelAnimationFrame(mmUnlockHoldRaf); } catch (e) {}
+    mmUnlockHoldRaf = null;
+  }
+  const fill = document.getElementById('mmUnlockFill');
+  if (fill) fill.style.width = '0%';
+}
+
+function updateMatchLockUi() {
+  const overlay = document.getElementById('matchModeOverlay');
+  if (overlay) overlay.classList.toggle('mm-locked', isMatchLocked);
+  const shield = document.getElementById('mmLockShield');
+  if (shield) {
+    shield.classList.toggle('mm-show', isMatchLocked);
+    shield.setAttribute('aria-hidden', isMatchLocked ? 'false' : 'true');
+  }
+  const btn = document.getElementById('mmLockBtn');
+  if (btn) {
+    btn.textContent = isMatchLocked ? '🔒 잠금중' : '🔓 잠금';
+    btn.setAttribute('aria-pressed', isMatchLocked ? 'true' : 'false');
+    btn.classList.toggle('mm-lock-on', isMatchLocked);
+  }
+  if (!isMatchLocked) cancelMatchUnlockHold();
+}
+
+function setMatchLock(locked) {
+  isMatchLocked = !!locked;
+  if (!isMatchLocked) cancelMatchUnlockHold();
+  updateMatchLockUi();
+}
+
+function matchLockClick() {
+  if (!matchModeOpen || isMatchLocked) return;
+  setMatchLock(true);
+}
+
+function completeMatchUnlock() {
+  mmUnlockTimer = null;
+  mmUnlockHoldStart = null;
+  if (mmUnlockHoldRaf) {
+    try { cancelAnimationFrame(mmUnlockHoldRaf); } catch (e) {}
+    mmUnlockHoldRaf = null;
+  }
+  const fill = document.getElementById('mmUnlockFill');
+  if (fill) fill.style.width = '100%';
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(30);
+  } catch (e) {}
+  setMatchLock(false);
+}
+
+function startMatchUnlockHold(e) {
+  if (!isMatchLocked) return;
+  if (e) {
+    if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+  }
+  cancelMatchUnlockHold();
+  const fill = document.getElementById('mmUnlockFill');
+  const nowFn = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+  mmUnlockHoldStart = nowFn();
+  if (fill) fill.style.width = '0%';
+  const step = () => {
+    if (!isMatchLocked || mmUnlockHoldStart === null) { mmUnlockHoldRaf = null; return; }
+    const elapsed = nowFn() - mmUnlockHoldStart;
+    const pct = Math.min(100, Math.max(0, (elapsed / MM_UNLOCK_HOLD_MS) * 100));
+    if (fill) fill.style.width = pct.toFixed(1) + '%';
+    mmUnlockHoldRaf = requestAnimationFrame(step);
+  };
+  mmUnlockHoldRaf = requestAnimationFrame(step);
+  mmUnlockTimer = setTimeout(completeMatchUnlock, MM_UNLOCK_HOLD_MS);
+}
+
+// 짧은 탭 · 주머니 스침 · 손가락 이탈: 해제하지 않고 게이지만 되돌림
+function endMatchUnlockHold() {
+  if (mmUnlockTimer !== null || mmUnlockHoldStart !== null) cancelMatchUnlockHold();
+}
+
 function tryLockMatchModeLandscape() {
   try {
     if (!matchModeRotateLocked) return;
@@ -6263,18 +6564,33 @@ function openMatchMode() {
   if (!overlay) return;
   matchModeOpen = true;
   matchModeRotateLocked = true;
+  isMatchLocked = false;
+  mmKeepAwake = true;
+  cancelMatchUnlockHold();
   document.body.classList.add('mm-active');
   overlay.classList.add('mm-open');
+  overlay.classList.remove('mm-locked');
   updateMatchModeOrientation();
   renderMatchMode();
+  updateMatchLockUi();
   tryLockMatchModeLandscape();
+  requestMatchWakeLock();
 }
 
 function closeMatchMode() {
   if (!matchModeOpen) return;
+  if (isMatchLocked) return; // 🔒 잠금 중에는 스크립트 호출로도 닫히지 않음
   matchModeOpen = false;
+  isMatchLocked = false;
+  cancelMatchUnlockHold();
+  releaseMatchWakeLock();
   const overlay = document.getElementById('matchModeOverlay');
-  if (overlay) overlay.classList.remove('mm-open', 'mm-rotated', 'mm-portrait-natural');
+  if (overlay) overlay.classList.remove('mm-open', 'mm-rotated', 'mm-portrait-natural', 'mm-locked');
+  const shield = document.getElementById('mmLockShield');
+  if (shield) {
+    shield.classList.remove('mm-show');
+    shield.setAttribute('aria-hidden', 'true');
+  }
   document.body.classList.remove('mm-active');
   releaseMatchModeOrientation();
   matchModeRotateLocked = true;
@@ -6282,7 +6598,14 @@ function closeMatchMode() {
   else render();
 }
 
+// 나가기 버튼: 잠금 중에는 동작하지 않음
+function matchExitClick() {
+  if (isMatchLocked) return;
+  closeMatchMode();
+}
+
 function toggleMatchModeRotation() {
+  if (isMatchLocked) return;
   matchModeRotateLocked = !matchModeRotateLocked;
   if (matchModeRotateLocked) tryLockMatchModeLandscape();
   else releaseMatchModeOrientation();
@@ -6303,6 +6626,7 @@ window.addEventListener('orientationchange', () => {
 // 경기모드에서 타수 ± : 기존 adjustScore()를 그대로 호출하되,
 // Firebase 왕복을 기다리지 않고 큰 숫자가 즉시 반응하도록 화면 상태를 먼저 반영한다.
 function matchAdjustScore(pIdx, delta) {
+  if (isMatchLocked) return;
   if (!activeGame) return;
   if (!evaluateMyRole()) {
     showToast('이 조의 기록원만 점수를 입력할 수 있습니다.');
@@ -6430,8 +6754,10 @@ function renderMatchMode() {
         ${shotgunInfo ? `<span class="mm-shotgun" data-shotgun-badge>샷건 ${escapeParkGolfRuleHtml(shotgunInfo.text)}</span>` : ''}
       </div>
       <div class="mm-top-actions">
+        <button type="button" id="mmLockBtn" class="mm-top-btn mm-lock-btn${isMatchLocked ? ' mm-lock-on' : ''}" aria-pressed="${isMatchLocked ? 'true' : 'false'}" onclick="matchLockClick()">${isMatchLocked ? '🔒 잠금중' : '🔓 잠금'}</button>
+        ${mmWakeSupported ? `<button type="button" id="mmWakeBtn" class="mm-top-btn mm-wake-btn${mmKeepAwake ? ' mm-wake-on' : ' mm-wake-off'}" aria-pressed="${mmKeepAwake ? 'true' : 'false'}" aria-label="화면 켜짐 유지 ${mmKeepAwake ? '켜짐' : '꺼짐'}" onclick="toggleMatchKeepAwake()">☀️ 화면유지</button>` : ''}
         <button type="button" class="mm-top-btn mm-rotate" aria-pressed="${rotatePressed}" onclick="toggleMatchModeRotation()">${rotateLabel}</button>
-        <button type="button" class="mm-top-btn mm-exit" onclick="closeMatchMode()">✕ 나가기</button>
+        <button type="button" class="mm-top-btn mm-exit" onclick="matchExitClick()">✕ 나가기</button>
       </div>
     </div>
     <div class="mm-players">${rowsHtml}</div>
